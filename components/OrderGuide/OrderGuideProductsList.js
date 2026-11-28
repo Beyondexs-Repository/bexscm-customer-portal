@@ -2998,7 +2998,7 @@ export function OrderGuideProductsList({
                 Sort by <ChevronDown className="size-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-58">
               <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
                 <DropdownMenuRadioItem value="custom">Custom order</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="name-asc">
@@ -3008,10 +3008,10 @@ export function OrderGuideProductsList({
                   Item name Z-A
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="code-asc">
-                  Item code A-Z
+                  Item code (Low to high)
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="code-desc">
-                  Item code Z-A
+                  Item code (High to low)
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
