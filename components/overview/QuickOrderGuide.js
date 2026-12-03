@@ -211,16 +211,25 @@ import { useTranslations } from "next-intl"
 import {
   BookOpen,
   ChevronRight,
+  Eye,
   FolderOpen,
   Loader2,
+  MoreVertical,
   ShoppingCart,
+  X,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { useCart } from "@/app/context/app-context"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { useCart, useQuickOrders } from "@/app/context/app-context"
 import { GetOrderGuideList } from "../../redux/slices/getSlice"
-import { QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
+import { PutOrderGuideQuikorders, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
 
 // Remembers which guides were added to the cart (survives navigation/refresh)
 const ADDED_KEY = "quickOrder.addedGuideIds"
@@ -230,12 +239,14 @@ export default function QuickOrderGuide() {
   const dispatch = useDispatch()
 
   const { fetchCustomerCart, items: cartItems, setCartOpen, selectedCartGroupID } = useCart()
+  const { setQuickOrders } = useQuickOrders()
 
   const [guides, setGuides] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [selectedGuideIds, setSelectedGuideIds] = useState([])
   const [addedGuideIds, setAddedGuideIds] = useState([])
   const [isAddingToCart, setIsAddingToCart] = useState(false)
+  const [removingGuideId, setRemovingGuideId] = useState(null)
   const prevCartCount = useRef(0)
 
   // Fetch order guides and keep only the quick-order ones
@@ -319,8 +330,38 @@ export default function QuickOrderGuide() {
     setSelectedGuideIds(allSelected ? [] : visibleGuideIds)
   }
 
+  async function handleRemoveGuide(guideId) {
+    if (removingGuideId || isAddingToCart) return
+
+    const userId = localStorage.getItem("loggedInUser")?.trim()
+    if (!userId) {
+      toast.error(t("toast.userNotFound"))
+      return
+    }
+
+    try {
+      setRemovingGuideId(guideId)
+      await dispatch(PutOrderGuideQuikorders({
+        orderGuideID: Number(guideId),
+        quickOrder: "N",
+        modifyBY: Number.isNaN(Number(userId)) ? userId : Number(userId),
+      })).unwrap()
+
+      setGuides((current) => current.filter((guide) => guide.id !== guideId))
+      setSelectedGuideIds((current) => current.filter((id) => id !== guideId))
+      setQuickOrders((current) => current.map((guide) =>
+        String(guide.id) === guideId ? { ...guide, quickOrder: "N" } : guide,
+      ))
+      toast.success(t("toast.removed"))
+    } catch (error) {
+      toast.error(typeof error === "string" ? error : error?.Msg || error?.message || t("toast.removeFailed"))
+    } finally {
+      setRemovingGuideId(null)
+    }
+  }
+
   async function handleAddToCart() {
-    if (pendingIds.length === 0 || isAddingToCart) return
+    if (pendingIds.length === 0 || isAddingToCart || removingGuideId) return
 
     const custNmbr = localStorage.getItem("custnmbr")
     if (!custNmbr) {
@@ -415,41 +456,54 @@ export default function QuickOrderGuide() {
                 return (
                   <article
                     key={guide.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => toggleGuide(guide.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault()
-                        toggleGuide(guide.id)
-                      }
-                    }}
-                    className="group flex cursor-pointer items-center gap-2 rounded-lg border bg-background p-3 transition-colors hover:border-primary/30 hover:bg-muted/40"
+                    className="flex items-center rounded-lg border bg-background pr-2 transition-colors hover:border-primary/30 hover:bg-muted/40"
                   >
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggleGuide(guide.id)}
-                      onClick={(event) => event.stopPropagation()}
-                      className="size-4 shrink-0 cursor-pointer rounded border-border accent-primary"
-                      aria-label={t("selectGuideAria", { name: guide.name })}
-                    />
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-3">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleGuide(guide.id)}
+                        className="size-4 shrink-0 cursor-pointer rounded border-border accent-primary"
+                        aria-label={t("selectGuideAria", { name: guide.name })}
+                      />
 
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <FolderOpen className="size-4" />
-                    </div>
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <FolderOpen className="size-4" />
+                      </span>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{guide.name}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        {t("groups", { count: guide.groupCount })} ·{" "}
-                        {t("products", { count: guide.itemsCount })}
-                      </p>
-                    </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{guide.name}</span>
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          {t("groups", { count: guide.groupCount })} ·{" "}
+                          {t("products", { count: guide.itemsCount })}
+                        </span>
+                      </span>
 
-                    {isAdded ? (
-                      <Badge className="ml-auto shrink-0">{t("added")}</Badge>
-                    ) : null}
+                      {isAdded && <Badge className="shrink-0">{t("added")}</Badge>}
+                    </label>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t("guideActionsAria", { name: guide.name })}>
+                          {removingGuideId === guide.id ? <Loader2 className="animate-spin" /> : <MoreVertical />}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={{ pathname: "/order-guide", query: { orderGuideId: guide.id } }}>
+                            <Eye />
+                            {t("view")}
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={Boolean(removingGuideId) || isAddingToCart}
+                          onSelect={() => handleRemoveGuide(guide.id)}
+                        >
+                          <X />
+                          {t("remove")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </article>
                 )
               })}
@@ -483,7 +537,7 @@ export default function QuickOrderGuide() {
             type="button"
             className="h-10 w-full"
             size="sm"
-            disabled={selectedIds.length === 0 || selectedAllAdded || isAddingToCart}
+            disabled={selectedIds.length === 0 || selectedAllAdded || isAddingToCart || Boolean(removingGuideId)}
             onClick={handleAddToCart}
           >
             {isAddingToCart ? (

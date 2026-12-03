@@ -744,6 +744,14 @@ function getInitials(profile: HeaderProfile) {
   return `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`.toUpperCase()
 }
 
+const headerActionClassName =
+  "relative flex size-11 shrink-0 items-center justify-center rounded-full bg-background outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+
+const labeledHeaderActionClassName = cn(
+  headerActionClassName,
+  "@min-[900px]/header:size-auto @min-[900px]/header:rounded-md @min-[900px]/header:bg-transparent @min-[900px]/header:px-1 @min-[900px]/header:text-left @min-[900px]/header:hover:bg-transparent @min-[900px]/header:hover:text-primary",
+)
+
 const formatDeliveryDate = (date: Date) =>
   date.toLocaleDateString("en-US", {
     month: "short",
@@ -1193,14 +1201,51 @@ async function handleCheckout() {
             <Separator orientation="vertical" className="hidden h-8 @min-[900px]/header:block" />
           </>
         )}
+        <div className="flex shrink-0 items-center gap-0 @min-[900px]/header:contents">
+          <button
+            type="button"
+            className={labeledHeaderActionClassName}
+            onClick={() => setUploadOpen(true)}
+            aria-label="Upload Files"
+          >
+            <UploadCloudIcon className="size-5 text-primary @min-[900px]/header:hidden" />
+            <HeaderInfoItem
+              icon={UploadCloudIcon}
+              caption={t("aiQuickAction")}
+              label={t("upload")}
+              className="hidden @min-[900px]/header:block"
+            />
+          </button>
+          <Separator orientation="vertical" className="hidden h-8 @min-[900px]/header:block" />
+
+          {!isMessagesPage && (
+            <button
+              type="button"
+              className={labeledHeaderActionClassName}
+              onClick={() => setCartOpen(true)}
+              aria-label={t("openCart")}
+            >
+              <ShoppingCartIcon className="size-5 text-primary @min-[900px]/header:hidden" />
+              <HeaderInfoItem
+                icon={ShoppingCartIcon}
+                caption={t("cart")}
+                label={formattedCartTotal}
+                className="hidden @min-[900px]/header:block"
+              />
+              <span className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold leading-none text-primary-foreground @min-[900px]/header:right-1 @min-[900px]/header:-top-1">
+                {itemCount}
+              </span>
+            </button>
+          )}
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="shrink-0 rounded-full outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring @min-[900px]/header:hidden"
+              className={cn(headerActionClassName, "@min-[900px]/header:hidden")}
               aria-label={t("openProfileMenu")}
             >
-              <Avatar className="size-8">
+              <Avatar>
                 <AvatarImage src={profile.avatar} alt={profileName} />
                 <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
                   {profileInitials}
@@ -1236,41 +1281,6 @@ async function handleCheckout() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <button
-          type="button"
-          className="relative flex size-9 shrink-0 items-center justify-center rounded-md text-left outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring @min-[900px]/header:size-auto @min-[900px]/header:px-1"
-          onClick={() => setUploadOpen(true)}
-          aria-label="Upload Files"
-        >
-          <UploadCloudIcon className="size-5 text-primary @min-[900px]/header:hidden" />
-          <HeaderInfoItem
-            icon={UploadCloudIcon}
-           caption={t("aiQuickAction")}
-            label={t("upload")}
-            className="hidden @min-[900px]/header:block"
-          />
-        </button>
-        <Separator orientation="vertical" className="hidden h-8 @min-[900px]/header:block" />
-
-        {!isMessagesPage && (
-          <button
-            type="button"
-            className="relative flex size-9 shrink-0 items-center justify-center rounded-md text-left outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring @min-[900px]/header:size-auto @min-[900px]/header:px-1"
-            onClick={() => setCartOpen(true)}
-            aria-label={t("openCart")}
-          >
-            <ShoppingCartIcon className="size-5 text-primary @min-[900px]/header:hidden" />
-            <HeaderInfoItem
-              icon={ShoppingCartIcon}
-              caption={t("cart")}
-              label={formattedCartTotal}
-              className="hidden @min-[900px]/header:block"
-            />
-            <span className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold leading-none text-primary-foreground @min-[900px]/header:right-1">
-              {itemCount}
-            </span>
-          </button>
-        )}
         {children}
       </div>
       <CartSidebar

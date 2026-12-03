@@ -1051,6 +1051,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, 
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   ArrowUpToLine,
@@ -1490,7 +1491,7 @@ function SavedProductCard({
   canPlaceOrder,
   isAllView,
 }) {
-
+  const t = useTranslations("catalog");
   const [draftQuantity, setDraftQuantity] = useState(1);
   const isInCart = cartQuantity > 0;
   const quantity = isInCart ? cartQuantity : draftQuantity;
@@ -1523,10 +1524,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
 
   const categoryLabel = product.category || product.subcategory;
   const orderControls = canPlaceOrder ? (
-    <div className={cn(
-      "grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2",
-      listLayout && "max-sm:-ml-[5.5rem] max-sm:w-[calc(100%_+_5.5rem)]",
-    )}>
+    <div className="grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
       <div className="grid h-8 grid-cols-3 overflow-hidden rounded-md border bg-background">
         <Button
           variant="ghost"
@@ -1572,7 +1570,8 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
 
       <Button
         variant={isInCart ? "secondary" : "default"}
-        className="h-8 min-w-0 rounded-md px-2 text-[0.65rem] font-bold lg:text-xs"
+        aria-label={t(isInCart ? "addedToCart" : "addToCart")}
+        className="h-8 min-w-0 rounded-md px-2 text-[0.65rem] font-bold leading-tight lg:text-xs"
         onClick={() => {
           if (!isInCart) {
             onAddToCart(product, draftQuantity);
@@ -1580,9 +1579,10 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
         }}
       >
         <ShoppingCart />
-        <span className="min-w-0 whitespace-nowrap">
-          {isInCart ? "Added" : "Add to Cart"}
+        <span className={cn("min-w-0", !listLayout && "sm:hidden")}>
+          {t(isInCart ? "addedShort" : listLayout ? "addToCart" : "addShort")}
         </span>
+        {!listLayout && <span className="hidden min-w-0 sm:inline">{t(isInCart ? "addedShort" : "addToCart")}</span>}
       </Button>
     </div>
   ) : null;
@@ -1598,23 +1598,20 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         "relative min-w-0 overflow-hidden rounded-lg border bg-card text-card-foreground",
-        listLayout && "flex items-start gap-2 p-2.5 sm:gap-3",
+        listLayout && "grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-2 p-2.5 sm:flex sm:gap-3",
         listLayout && canEdit && "sm:pr-11",
         isDragging && "opacity-40",
         listLayout && selected && "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40",
       )}
     >
-      {(canEdit || canPlaceOrder) && (
-        <div className={cn(
-          "flex shrink-0 flex-col items-center",
-          listLayout ? "w-6 self-start justify-start gap-3 py-1" : "absolute left-2 top-2 z-10",
-        )}>
+      {listLayout && (canEdit || canPlaceOrder) && (
+        <div className="contents sm:flex sm:w-6 sm:shrink-0 sm:flex-col sm:items-center sm:gap-3 sm:py-1">
           <input
             type="checkbox"
             checked={selected}
             onChange={onSelect}
             aria-label={`Select ${product.name}`}
-            className="size-4 shrink-0 cursor-pointer accent-blue-600"
+            className="hidden size-4 shrink-0 cursor-pointer accent-blue-600 sm:block"
           />
           {/* {listLayout && canEdit && ( */}
           {canDrag && (
@@ -1622,7 +1619,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
               ref={setActivatorNodeRef}
               type="button"
               aria-label={`Drag ${product.name}`}
-              className="grid size-6 shrink-0 touch-none cursor-grab place-items-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+              className="grid size-6 shrink-0 touch-none cursor-grab place-items-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing max-sm:absolute max-sm:left-3.5 max-sm:top-16 max-sm:z-10 max-sm:bg-background/90"
               {...attributes}
               {...listeners}
             >
@@ -1669,7 +1666,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       <div
         className={cn(
           "relative",
-          listLayout && "w-12 shrink-0",
+          listLayout && "w-20 shrink-0 sm:w-12",
         )}
       >
         <ProductDetailsLink
@@ -1677,11 +1674,20 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
           aria-label={`View details for ${product.name}`}
           className={cn(
             "block overflow-hidden rounded-sm",
-            listLayout ? "h-12" : "h-full",
+            listLayout ? "h-20 sm:h-12" : "h-full",
           )}
         >
           <ProductImage product={product} listLayout={listLayout} />
         </ProductDetailsLink>
+        {(canEdit || canPlaceOrder) && (
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onSelect}
+            aria-label={`Select ${product.name}`}
+            className={cn("absolute left-1.5 top-1.5 z-10 size-4 cursor-pointer accent-blue-600", listLayout && "sm:hidden")}
+          />
+        )}
 
         {parValue != null && parValue !== "" && !listLayout ? (
           <div className="absolute bottom-2 right-2 rounded-md bg-blue-500/90 px-2 py-1 text-xs font-semibold text-white shadow-sm">
@@ -1699,7 +1705,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       <div
         className={cn(
           "relative space-y-1.5 p-2 lg:space-y-2 ",
-          listLayout && "grid min-w-0 flex-1 grid-cols-1 gap-2 self-stretch space-y-0 p-0 sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-center sm:gap-4",
+          listLayout && "contents min-w-0 flex-1 self-stretch space-y-0 p-0 sm:grid sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-center sm:gap-4",
         )}
       >
         <div className={cn("min-w-0 space-y-1", listLayout && "flex-1", listLayout && canEdit && "max-sm:pr-8")}>
@@ -1761,12 +1767,9 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
         </div>
 
         {canPlaceOrder && (
-          <div className="min-w-0 space-y-4">
+          <div className={cn("min-w-0 space-y-4", listLayout && "max-sm:col-span-2")}>
             {orderControls}
-            <div className={cn(
-              "flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2",
-              listLayout && "max-sm:-ml-[5.5rem] max-sm:w-[calc(100%_+_5.5rem)]",
-            )}>
+            <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2">
               <button
                 type="button"
                 className="inline-flex items-center gap-1.5 bg-transparent p-0 text-xs font-normal text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2944,7 +2947,7 @@ export function OrderGuideProductsList({
 
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 [&>a]:flex-1 [&>button]:flex-1 sm:w-auto sm:self-center sm:[&>a]:flex-none sm:[&>button]:flex-none">
            {canAddProducts && can(role, "orderGuide.products") ? (
-              <Button asChild variant="outline" size="sm" className="h-8">
+              <Button asChild variant="outline" size="sm" className="min-h-11 leading-tight sm:min-h-8">
                 {/* <Link href="/catalog"> */}
                 <Link
                   href={
@@ -2964,7 +2967,7 @@ export function OrderGuideProductsList({
                 type="button"
                 variant={isOnDashboard ? "destructive" : "outline"}
                 size="sm"
-                className="h-8"
+                className="min-h-11 leading-tight sm:min-h-8"
                 disabled={isUpdatingQuickOrder}
                 onClick={toggleDashboardQuickOrder}
               >

@@ -67,18 +67,18 @@ export default function PaginationCustom({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 border-t py-3 sm:flex-row sm:items-center sm:justify-between",
+        "flex items-center justify-between gap-2 border-t py-3 sm:gap-3",
         className
       )}
     >
       {/* Page Navigation Controls - Matches the design in the provided image */}
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:shrink sm:flex-wrap sm:gap-2">
         {/* Previous Page Button */}
         <button
           type="button"
           disabled={currentPage <= 1}
           onClick={() => onPageChange && onPageChange(currentPage - 1)}
-          className="inline-flex size-9 items-center justify-center rounded-md border border-input bg-card text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex size-8 items-center justify-center rounded-md border border-input bg-card text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-40 sm:size-9"
           aria-label="Previous page"
         >
           <ChevronLeft className="size-4 text-muted-foreground" />
@@ -90,7 +90,7 @@ export default function PaginationCustom({
             return (
               <span
                 key={`ellipsis-${idx}`}
-                className="inline-flex size-9 items-center justify-center rounded-md border border-input bg-card text-xs text-muted-foreground select-none"
+                className="hidden size-9 items-center justify-center rounded-md border border-input bg-card text-xs text-muted-foreground select-none sm:inline-flex"
               >
                 ...
               </span>
@@ -103,9 +103,11 @@ export default function PaginationCustom({
             <button
               key={`page-${page}`}
               type="button"
+              aria-current={isCurrent ? "page" : undefined}
               onClick={() => onPageChange && onPageChange(Number(page))}
               className={cn(
-                "inline-flex h-9 min-w-9 px-2.5 items-center justify-center rounded-md text-xs font-semibold shadow-xs transition-colors",
+                "h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-xs font-semibold shadow-xs transition-colors sm:inline-flex sm:h-9 sm:min-w-9 sm:px-2.5",
+                isCurrent ? "inline-flex" : "hidden",
                 isCurrent
                   ? "bg-primary text-primary-foreground border border-primary"
                   : "border border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
@@ -121,7 +123,7 @@ export default function PaginationCustom({
           type="button"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange && onPageChange(currentPage + 1)}
-          className="inline-flex size-9 items-center justify-center rounded-md border border-input bg-card text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex size-8 items-center justify-center rounded-md border border-input bg-card text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-40 sm:size-9"
           aria-label="Next page"
         >
           <ChevronRight className="size-4 text-muted-foreground" />
@@ -129,7 +131,7 @@ export default function PaginationCustom({
       </div>
 
       {/* Right Side Controls: Item count & Page Size Selector */}
-      <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-6">
         {showItemRange && totalItems > 0 && (
           <span className="text-xs text-muted-foreground">
             Showing <span className="font-semibold text-foreground">{startItem}</span> to{" "}
@@ -138,13 +140,13 @@ export default function PaginationCustom({
           </span>
         )}
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-1 text-[11px] leading-tight text-muted-foreground sm:gap-2 sm:text-xs">
           <span>{showLabel}</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-input bg-card px-1.5 text-xs font-semibold text-foreground shadow-xs hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring sm:h-9 sm:gap-2 sm:px-2.5"
               >
                 <span>{pageSize}</span>
                 <ChevronDown className="size-3.5 text-muted-foreground" />

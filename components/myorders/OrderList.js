@@ -823,6 +823,9 @@ function StatCard({ icon: Icon, value, label, tone, active, onClick }) {
 
 export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showChevron = true }) {
   const t = useTranslations("myOrders")
+  const deliveryDate = typeof order.deliveryDate === "string"
+    ? order.deliveryDate.replace(/(\d{1,2}:\d{2}):\d{2}(?:\.\d+)?/, "$1")
+    : order.deliveryDate
 
   return (
     <button
@@ -853,10 +856,10 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
           )}
         </p>
 
-        <div className="mt-3 grid grid-cols-2 gap-3 md:hidden">
+        <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2 md:hidden">
           <div>
             <p className="text-[11px] text-muted-foreground">{t("delivery")}</p>
-            <p className="text-xs font-bold leading-snug">{order.deliveryDate}</p>
+            <p className="text-xs font-bold leading-snug">{deliveryDate}</p>
           </div>
 
           <div>

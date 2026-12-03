@@ -191,7 +191,7 @@ import { ProductDetailsLink } from "./ProductDetailsLink";
 
 export function ProductImage({ product, compact = false }) {
   return (
-    <div className={compact ? "relative size-14 shrink-0 overflow-hidden rounded-md bg-muted" : "relative aspect-[1.25] overflow-hidden bg-muted sm:aspect-[1.35] xl:aspect-[1.45]"}>
+    <div className={compact ? "relative size-20 shrink-0 overflow-hidden rounded-md bg-muted lg:size-14" : "relative aspect-square overflow-hidden bg-muted sm:aspect-[1.35] xl:aspect-[1.45]"}>
       <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,var(--muted),var(--background))] text-primary/70">
         <Package2 className="size-8 sm:size-10" />
       </div>
@@ -313,21 +313,18 @@ const t = useTranslations("catalog");
           <Button
             variant={isInCart ? "secondary" : "default"}
             disabled={isAdding || isInCart}
-            className="h-8 min-w-0 rounded-md px-2 text-[0.68rem] font-bold lg:text-xs"
+            aria-label={t(isInCart ? "addedToCart" : "addToCart")}
+            aria-busy={isAdding}
+            className="h-8 min-w-0 gap-1 rounded-md px-1 text-[0.68rem] font-bold leading-tight lg:px-2 lg:text-xs"
             onClick={() => onAddToCart(product)}
           >
             {isAdding ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <ShoppingCart />
+              <ShoppingCart className={cn("size-3.5", isInCart && "hidden lg:block")} />
             )}
-            <span className="truncate">
-              {isInCart
-                ? t("addedToCart")
-                : isAdding
-                  ? "Adding..."
-                  : t("addToCart")}
-            </span>
+            <span className="lg:hidden">{t(isInCart ? "addedShort" : "addShort")}</span>
+            <span className="hidden lg:inline">{t(isInCart ? "addedToCart" : "addToCart")}</span>
           </Button>
         </div>
       </div>

@@ -25,13 +25,13 @@ function BannerSkeleton() {
 function QuickActionsSkeleton() {
   return (
     <section aria-hidden="true" className="@container min-w-0">
-      <div className="grid grid-cols-1 gap-2 @min-[22rem]:grid-cols-2 @min-[64rem]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 @min-[64rem]:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
           <div key={index} className="flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 shadow-sm sm:gap-3 sm:p-3">
             <Shimmer className="size-9 shrink-0 rounded-full sm:size-10" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Shimmer className="h-3.5 w-24" />
-              <Shimmer className="h-3 w-32 max-w-full" />
+            <div className="min-w-0 flex-1">
+              <Shimmer className="h-3.5 w-24 max-w-full" />
+              <Shimmer className="mt-1 hidden h-3 w-32 max-w-full sm:block" />
             </div>
           </div>
         ))}

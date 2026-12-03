@@ -2340,6 +2340,33 @@ const rawItems = useMemo(() => {
     scrollCatalogToTop();
   }
 
+  const resultsBar = !itemsLoading && itemsStatus !== "failed" && products.length > 0 ? (
+    <div className="flex min-h-10 min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm">
+      <p aria-live="polite">
+        {t("showingProducts", { start: startIndex + 1, end: endIndex, total: products.length })}
+      </p>
+      {selectedIds.length > 0 && (
+        <Button
+          type="button"
+          size="sm"
+          className="h-11 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-2.5 text-xs font-semibold hover:bg-primary/90 md:h-8 md:px-3"
+          onClick={() => {
+            const picked = allProducts.filter((product) => selectedIds.includes(product.id));
+            if (targetGroup) {
+              handleDirectAdd(picked);
+            } else {
+              setOrderGuideProducts(picked);
+              setOrderGuideOpen(true);
+            }
+          }}
+        >
+          <Star className="size-3.5" />
+          {t("addToOrderGuide")}
+        </Button>
+      )}
+    </div>
+  ) : null;
+
   return (
     <main className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden p-2 sm:p-3 lg:p-4">
       {voiceStatus !== "idle" ? (
@@ -2369,11 +2396,11 @@ const rawItems = useMemo(() => {
       </div>
 
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <div className="mb-3 flex shrink-0 items-center gap-2 md:hidden">
+        <div className="mb-2 flex shrink-0 items-center gap-2 md:hidden">
         <SheetTrigger asChild>
           <Button
             variant="outline"
-            className="h-10 min-w-0 flex-1 justify-center rounded-md text-sm font-semibold"
+            className="h-11 min-w-0 flex-1 justify-center rounded-md text-sm font-semibold"
           >
             <SlidersHorizontal className="size-4" />
             {t("showFilters")}
@@ -2441,10 +2468,12 @@ const rawItems = useMemo(() => {
         />
       </section>
 
+      {resultsBar && <div className="mb-2 shrink-0 md:hidden">{resultsBar}</div>}
+
       <div
         ref={catalogScrollRef}
         className={cn(
-          "no-scrollbar mt-3 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-1",
+          "no-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-1 md:mt-3",
           itemsLoading && "flex items-center justify-center",
         )}
       >
@@ -2519,31 +2548,7 @@ const rawItems = useMemo(() => {
               </div>
             ) : (
             <>
-            <div className="mb-3 flex min-h-10 min-w-0 items-center justify-between gap-3 text-xs text-muted-foreground sm:text-sm">
-              <p aria-live="polite">
-                {t("showingProducts", { start: products.length === 0 ? 0 : startIndex + 1, end: endIndex, total: products.length })}
-              </p>
-              {selectedIds.length > 0 && (
-                <Button type="button" size="sm" 
-                // onClick={() => {
-                //   setOrderGuideProducts(allProducts.filter((product) => selectedIds.includes(product.id)));
-                //   setOrderGuideOpen(true);
-                // }} 
-                onClick={() => {
-  const picked = allProducts.filter((product) => selectedIds.includes(product.id));
-  if (targetGroup) {
-    handleDirectAdd(picked);
-  } else {
-    setOrderGuideProducts(picked);
-    setOrderGuideOpen(true);
-  }
-}}
-                className="h-8 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-3 text-xs font-semibold hover:bg-primary/90">
-                  <Star className="size-3.5" />
-                  {t("addToOrderGuide")}
-                </Button>
-              )}
-            </div>
+            <div className="mb-3 hidden md:block">{resultsBar}</div>
             {layout === "list" ? (
               <CatalogListView
                 products={visibleProducts}

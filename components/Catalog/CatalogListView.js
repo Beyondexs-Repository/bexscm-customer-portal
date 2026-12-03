@@ -180,9 +180,9 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
               return (
                 <tr
                   key={product.id}
-                  className={`relative grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 rounded-lg border p-2.5 sm:gap-x-3 lg:table-row lg:rounded-none lg:border-0 lg:p-0 ${selected ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-muted/30"}`}
+                  className={`relative grid min-w-0 grid-cols-1 rounded-lg border p-2.5 lg:table-row lg:rounded-none lg:border-0 lg:p-0 ${selected ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-muted/30"}`}
                 >
-                  <td className="self-start pt-1 lg:px-3 lg:py-3">
+                  <td className="hidden px-3 py-3 lg:table-cell">
                     <input
                       type="checkbox"
                       aria-label={`Select ${product.name}`}
@@ -193,9 +193,18 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                   </td>
                   <td className="min-w-0 lg:px-3 lg:py-3">
                     <div className="flex items-start gap-3 lg:items-center">
-                      <ProductDetailsLink productId={product.id} aria-label={`View details for ${product.name}`} className="block shrink-0 rounded-md">
-                        <ProductImage product={product} compact />
-                      </ProductDetailsLink>
+                      <div className="relative shrink-0">
+                        <ProductDetailsLink productId={product.id} aria-label={`View details for ${product.name}`} className="block rounded-md">
+                          <ProductImage product={product} compact />
+                        </ProductDetailsLink>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${product.name}`}
+                          checked={selected}
+                          className="absolute left-1.5 top-1.5 z-10 size-4 cursor-pointer accent-primary lg:hidden"
+                          onChange={() => onSelect(product.id)}
+                        />
+                      </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-start justify-between gap-2">
                           <ProductDetailsLink productId={product.id} className="min-w-0 flex-1 break-words text-xs font-semibold hover:text-primary lg:truncate lg:text-sm">
@@ -220,7 +229,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                   <td className="hidden px-3 py-3 font-semibold lg:table-cell">
                     ${product.price.toFixed(2)}
                   </td>
-                  <td className="col-start-2 min-w-0 pt-2 pl-[68px] lg:px-3 lg:py-3">
+                  <td className="min-w-0 pt-2 pl-[5.75rem] lg:px-3 lg:py-3">
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-2 lg:flex">
                       <div className="grid h-8 min-w-0 grid-cols-3 overflow-hidden rounded-md border bg-background text-foreground lg:w-20 lg:shrink-0">
                         <button
@@ -256,11 +265,12 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                             : `Add ${product.name} to cart`
                         }
                         disabled={isAdding || isInCart}
-                        className={`${buttonClass} min-w-0 max-lg:gap-1 max-lg:px-1 max-lg:text-[10px] lg:min-w-28 ${isInCart ? "bg-secondary text-secondary-foreground" : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"}`}
+                        aria-busy={isAdding}
+                        className={`${buttonClass} min-w-0 max-lg:gap-1 max-lg:px-1 max-lg:text-[10px] max-lg:leading-tight max-lg:whitespace-normal lg:min-w-28 ${isInCart ? "bg-secondary text-secondary-foreground" : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"}`}
                         onClick={() => onAddToCart(product)}
                       >
-                        {isAdding ? <Loader2 className="size-3.5 animate-spin" /> : <ShoppingCart className="size-3.5" />}
-                        {isInCart ? t("addedToCart") : isAdding ? "Adding..." : t("addToCart")}
+                        {isAdding ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : <ShoppingCart className="size-3.5 shrink-0" />}
+                        <span>{t(isInCart ? "addedToCart" : "addToCart")}</span>
                       </button>
                     </div>
                   </td>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Loader2, Plus, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +28,14 @@ import { useQuickOrders } from "@/app/context/app-context";
 import { OrderGuideList } from "./OrderGuideList";
 import { OrderGuideProductsList } from "./OrderGuideProductsList";
 import { getConfig } from "@/lib/config";
+
 export function OrderGuide() {
+  const orderGuideId = useSearchParams().get("orderGuideId");
+
+  return <OrderGuideContent key={orderGuideId} initialOrderGuideId={orderGuideId} />;
+}
+
+function OrderGuideContent({ initialOrderGuideId }) {
   const t = useTranslations("orderGuide");
   const config = getConfig();
 
@@ -41,8 +49,8 @@ export function OrderGuide() {
   const { quickOrders, setQuickOrders, createQuickOrder } = useQuickOrders();
   const [open, setOpen] = useState(false);
   const [quickOrderName, setQuickOrderName] = useState("");
-  const [selectedOrderId, setSelectedOrderId] = useState(null);
-  const [selectedGroupId, setSelectedGroupId] = useState(null);
+  const [selectedOrderId, setSelectedOrderId] = useState(initialOrderGuideId);
+  const [selectedGroupId, setSelectedGroupId] = useState(initialOrderGuideId ? "all" : null);
 
   const [userId, setUserId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
