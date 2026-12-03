@@ -12,7 +12,6 @@ import {
   Star,
 } from "lucide-react";
 
-import { resolveItemImageUrl } from "@/lib/api/itemsApi";
 import { useCart, useQuickOrders } from "@/app/context/app-context";
 import { OrderGuidePickerDialog } from "@/components/Catalog/OrderGuidePickerDialog";
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images";
@@ -23,49 +22,55 @@ import { cn } from "@/lib/utils";
 import { QuantityInput } from "@/components/Catalog/Quantityinput";
 import ProductImage from "@/components/product-image";
 
+const orderButtonClassName =
+  "h-11 gap-1 rounded-full px-2 py-0 text-[13px] font-bold leading-tight md:h-10 md:px-1 md:text-[10px] md:@min-[400px]:px-2 md:@min-[400px]:text-xs md:@min-[480px]:text-sm";
+
 function formatPrice(price, unit) {
   return `$${Number(price).toFixed(2)} / ${unit}`;
 }
 
-function ProductGallery({ product, images }) {
-  const [selectedImage, setSelectedImage] = useState(images[0]);
+function ProductGallery({ product }) {
+  const { images } = product;
+  const [selectedImage, setSelectedImage] = useState(null);
+  const activeImage = images.includes(selectedImage) ? selectedImage : product.image;
 
   return (
-    <div className="grid gap-4 md:grid-cols-[72px_1fr]">
-      <div className="order-2 flex gap-2 overflow-x-auto md:order-1 md:flex-col md:overflow-visible">
-        {images.map((image, index) => {
-          const selected = image === selectedImage;
+    <div className="mx-auto grid w-full min-w-0 max-w-[26rem] grid-cols-1 gap-4 self-start">
+      <ProductImage
+        item={product}
+        src={activeImage}
+        className="mx-auto h-auto max-h-[17rem] max-w-full object-contain sm:max-h-[21.5rem]"
+      />
 
-          return (
-            <button
-              key={`${image}-${index}`}
-              type="button"
-              className={cn(
-                "relative size-16 shrink-0 overflow-hidden rounded-md border",
-                selected
-                  ? "border-primary ring-2 ring-primary/20"
-                  : "hover:border-primary",
-              )}
-              onClick={() => setSelectedImage(image)}
-            >
-              <ProductImage
-                item={product}
-                src={image}
-                alt={`${product.name} image ${index + 1}`}
-                className="absolute inset-0 size-full object-contain"
-              />
-            </button>
-          );
-        })}
-      </div>
+      {images.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto p-1">
+          {images.map((image, index) => {
+            const selected = image === activeImage;
 
-      <div className="order-1 grid min-h-[320px] place-items-center rounded-lg md:order-2 lg:min-h-[520px]">
-        <ProductImage
-          item={product}
-          src={selectedImage}
-          className="h-full min-h-[300px] w-full object-contain"
-        />
-      </div>
+            return (
+              <button
+                key={image}
+                type="button"
+                aria-pressed={selected}
+                className={cn(
+                  "relative size-16 shrink-0 overflow-hidden rounded-md border",
+                  selected
+                    ? "border-primary ring-2 ring-primary/20"
+                    : "hover:border-primary",
+                )}
+                onClick={() => setSelectedImage(image)}
+              >
+                <ProductImage
+                  item={product}
+                  src={image}
+                  alt={`${product.name} image ${index + 1}`}
+                  className="absolute inset-0 size-full object-contain"
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -133,11 +138,13 @@ useEffect(() => {
           const brand = (item.ppc_Brand || item.brand || item.itmshnam)?.trim() || "";
           const name = (item.ItemName || item.itemName || item.ITEMDESC || item.itemdesc)?.trim() || "";
           const unit = (item.UOMSCHDL || item.uomschdl)?.trim() || "unit";
-          const packSize = (item.ppc_PackSize || item.ppc_packSize || item.packSize)?.trim() || unit;
+          const packSize = String(item.ppc_PackSize || item.ppc_packSize || item.packSize || "").trim();
           const price = Number(item.QTYBSUOM ?? item.qtybsuom ?? item.avgWeight) || 0;
-          const rawImage = item.image ?? item.Image ?? item.IMAGE;
-          const resolvedImg = resolveItemImageUrl(rawImage);
-          const image = resolvedImg || getCategoryPlaceholderImage(categoryName);
+          const images = getProductGalleryImages({
+            image: item.image ?? item.Image ?? item.IMAGE,
+            images: Array.isArray(item.images) ? item.images : [],
+          });
+          const image = images[0] ?? getCategoryPlaceholderImage(categoryName);
 
           return {
             category: categoryName,
@@ -146,10 +153,12 @@ useEffect(() => {
             name,
             sku: id,
             unit,
+            packSize,
             price,
             subcategory: subcategoryName,
             fallbackImageIndex: index,
             image,
+            images,
           };
         })
         .find((item) => item.id === productId),
@@ -158,10 +167,6 @@ useEffect(() => {
   const [draftQuantity, setDraftQuantity] = useState(1);
   const [orderGuideOpen, setOrderGuideOpen] = useState(false);
 
-  const galleryImages = useMemo(
-    () => getProductGalleryImages(product),
-    [product],
-  );
   const cartItem = cartItems.find((item) => item.id === product?.id);
   const isInCart = Boolean(cartItem);
   const quantity = cartItem?.quantity ?? draftQuantity;
@@ -237,19 +242,20 @@ if (!product) {
 
   return (
     <main className="min-h-screen bg-background">
-      <div className="sticky top-0 z-30 border-b bg-background/95 px-4 py-3 backdrop-blur">
-        <Button asChild variant="ghost" size="sm" className="px-0">
-          <Link href={catalogPath}>
-            <ArrowLeft className="size-4" />
-            Back
-          </Link>
-        </Button>
+      <div className="sticky top-0 z-30 bg-background/95 px-4 py-3 backdrop-blur">
+        <Link
+          href={catalogPath}
+          className="inline-flex h-7 items-center gap-1 rounded-sm text-[0.8rem] font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        >
+          <ArrowLeft className="size-4" />
+          Back
+        </Link>
       </div>
 
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:px-6">
-        <ProductGallery product={product} images={galleryImages} />
+        <ProductGallery key={product.id} product={product} />
 
-        <section className="min-w-0">
+        <section className="@container min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{product.category}</Badge>
             <Badge variant="outline">{product.subcategory}</Badge>
@@ -279,8 +285,8 @@ if (!product) {
             </div>
 
             <div className="grid grid-cols-[120px_1fr] gap-3">
-              <span className="font-semibold">{t("packSize")}</span>
-              <span>{product.packSize}</span>
+              <span className="font-semibold">{t("packSizeLabel")}</span>
+              <span>{product.packSize || "—"}</span>
             </div>
 
             <div className="grid grid-cols-[120px_1fr] gap-3">
@@ -288,12 +294,12 @@ if (!product) {
               <span>{product.category}</span>
             </div>
           </div>
-          <div className="mt-6 flex items-center gap-2">
-            <div className="flex h-9 w-[100px] shrink-0 overflow-hidden rounded-md border bg-background">
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 md:grid-cols-[minmax(0,1fr)_repeat(2,minmax(0,2fr))]">
+            <div className="grid h-11 grid-cols-[1fr_1.8fr_1fr] overflow-hidden rounded-md border bg-background md:h-10">
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="h-full w-8 shrink-0 rounded-none p-0 font-bold"
+                className="h-full w-full rounded-none p-0 font-bold"
                 onClick={() => {
                   if (isInCart) {
                     decrementItem(product.id);
@@ -310,13 +316,13 @@ if (!product) {
                 value={quantity}
                 label={`${product.name} quantity`}
                 onCommit={handleQuantitySet}
-                className="flex-1 bg-transparent text-sm font-bold"
+                className="w-full bg-transparent text-xs font-bold md:text-[10px] md:@min-[400px]:text-sm"
               />
 
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="h-full w-8 shrink-0 rounded-none p-0 font-bold"
+                className="h-full w-full rounded-none p-0 font-bold"
                 onClick={() => {
                   if (isInCart) {
                     incrementItem(product.id);
@@ -331,29 +337,27 @@ if (!product) {
             </div>
 
             <Button
-              className="h-9 flex-1 rounded-full text-sm font-bold"
+              className={orderButtonClassName}
               variant={isInCart ? "secondary" : "default"}
               onClick={() => {
                 if (!isInCart) {
-                  addItem({ ...product, image: galleryImages[0] }, draftQuantity);
+                  addItem(product, draftQuantity);
                 }
               }}
             >
-              <ShoppingCart />
+              <ShoppingCart className="size-4 md:hidden md:@min-[400px]:block" />
               {isInCart ? t("addedToCart") : t("addToCart")}
             </Button>
-          </div>
-
-          <div className="mt-3">
             <Button
               variant={isInOrderGuide ? "default" : "outline"}
               className={cn(
-                "h-10 w-full rounded-full text-sm font-bold",
+                orderButtonClassName,
+                "col-span-2 md:col-span-1",
                 isInOrderGuide && "border-sky-500 bg-sky-500 text-white hover:bg-sky-500 hover:text-white dark:border-sky-400 dark:bg-sky-500 dark:text-white dark:hover:bg-sky-500 dark:hover:text-white",
               )}
               onClick={() => setOrderGuideOpen(true)}
             >
-              <Star className={cn("size-4", isInOrderGuide && "fill-current")} />
+              <Star className={cn("size-4 md:hidden md:@min-[400px]:block", isInOrderGuide && "fill-current")} />
               {t("addToOrderGuide")}
             </Button>
           </div>

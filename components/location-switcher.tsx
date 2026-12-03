@@ -1303,8 +1303,8 @@ export function LocationSwitcher() {
         )}
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5 text-left group-data-[collapsible=icon]:hidden">
-        <span className="truncate text-xs font-semibold">{triggerName}</span>
-        {triggerSubtitle && <span className="truncate text-xs text-muted-foreground">{triggerSubtitle}</span>}
+        <span className=" text-xs font-semibold">{triggerName}</span>
+        {/* {triggerSubtitle && <span className="truncate text-xs text-muted-foreground">{triggerSubtitle}</span>} */}
       </span>
     </>
   );

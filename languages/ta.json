@@ -348,7 +348,7 @@
     "backToCatalog": "பட்டியலுக்கு திரும்பு",
     "inStock": "கையிருப்பில் உள்ளது",
     "unit": "அலகு",
-    "packSize": "பொதி அளவு",
+    "packSizeLabel": "பொதி அளவு",
     "category": "வகை",
     "addedToCartCount": "சேர்க்கப்பட்டது ({count})",
     "addToCart": "வண்டியில் சேர்",

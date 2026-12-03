@@ -187,6 +187,7 @@ import { Button } from "@/components/ui/button";
 import { QuantityInput } from "../Catalog/Quantityinput";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { OrderGuidePickerDialog, isProductInGroup } from "./OrderGuidePickerDialog";
+import { ProductDetailsLink } from "./ProductDetailsLink";
 
 export function ProductImage({ product, compact = false }) {
   return (
@@ -225,9 +226,13 @@ const t = useTranslations("catalog");
           onChange={onSelect}
           className="absolute left-2 top-2 z-10 size-4 cursor-pointer accent-primary"
         />
-        <div className="block">
+        <ProductDetailsLink
+          productId={product.id}
+          aria-label={`View details for ${product.name}`}
+          className="block"
+        >
           <ProductImage product={product} />
-        </div>
+        </ProductDetailsLink>
 
         <TooltipProvider>
           <Tooltip>
@@ -259,9 +264,9 @@ const t = useTranslations("catalog");
           <p className="block truncate text-xs text-muted-foreground uppercase font-bold lg:text-sm">
             {product.brand}
           </p>
-          <p className="block truncate text-xs font-bold lg:text-sm">
+          <ProductDetailsLink productId={product.id} className="block truncate text-xs font-bold hover:text-primary lg:text-sm">
             {product.name}
-          </p>
+          </ProductDetailsLink>
           <p className="truncate text-[0.68rem] font-semibold text-muted-foreground lg:text-xs">
             {product.category}
           </p>

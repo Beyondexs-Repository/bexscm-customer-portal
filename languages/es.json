@@ -348,7 +348,7 @@
     "backToCatalog": "Volver al catálogo",
     "inStock": "En stock",
     "unit": "Unidad",
-    "packSize": "Tamaño del paquete",
+    "packSizeLabel": "Tamaño del paquete",
     "category": "Categoría",
     "addedToCartCount": "Agregado ({count})",
     "addToCart": "Agregar al carrito",

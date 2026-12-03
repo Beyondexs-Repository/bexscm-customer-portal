@@ -1096,6 +1096,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useCart, useQuickOrders } from "@/app/context/app-context";
+import { ProductDetailsLink } from "@/components/Catalog/ProductDetailsLink";
 import ItemProductImage from "@/components/product-image";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -1495,6 +1496,7 @@ function SavedProductCard({
   const quantity = isInCart ? cartQuantity : draftQuantity;
   const parValue = product.par;
   const listLayout = layout === "list";
+  const itemNumber = String(product.itemNumber ?? "").trim() || String(product.sku ?? "").trim();
   const canDrag = canEdit && listLayout && !isAllView;   // add this
   const [activeDialog, setActiveDialog] = useState(null);
   // const [savedNote, setSavedNote] = useState({ text: "", preserve: false });
@@ -1670,16 +1672,16 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
           listLayout && "w-12 shrink-0",
         )}
       >
-        <Link
-          href={`/catalog/details/?id=${encodeURIComponent(product.id)}`}
+        <ProductDetailsLink
+          productId={itemNumber}
           aria-label={`View details for ${product.name}`}
           className={cn(
-            "block overflow-hidden rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "block overflow-hidden rounded-sm",
             listLayout ? "h-12" : "h-full",
           )}
         >
           <ProductImage product={product} listLayout={listLayout} />
-        </Link>
+        </ProductDetailsLink>
 
         {parValue != null && parValue !== "" && !listLayout ? (
           <div className="absolute bottom-2 right-2 rounded-md bg-blue-500/90 px-2 py-1 text-xs font-semibold text-white shadow-sm">
@@ -1702,12 +1704,12 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       >
         <div className={cn("min-w-0 space-y-1", listLayout && "flex-1", listLayout && canEdit && "max-sm:pr-8")}>
           <div className="min-w-0 sm:flex sm:items-center sm:gap-2">
-            <Link
-              href={`/catalog/details/?id=${encodeURIComponent(product.id)}`}
-              className="block min-w-0 truncate text-xs font-bold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring lg:text-sm"
+            <ProductDetailsLink
+              productId={itemNumber}
+              className="block min-w-0 truncate text-xs font-bold hover:text-primary lg:text-sm"
             >
               {product.name}
-            </Link>
+            </ProductDetailsLink>
             {listLayout && categoryLabel ? (
               <Badge
                 variant="secondary"

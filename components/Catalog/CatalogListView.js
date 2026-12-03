@@ -139,6 +139,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, ShoppingCart } from "lucide-react";
 import { ProductImage } from "./CatalogCard";
 import { QuantityInput } from "../Catalog/Quantityinput";
+import { ProductDetailsLink } from "./ProductDetailsLink";
 
 const buttonClass =
   "inline-flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -192,10 +193,14 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                   </td>
                   <td className="min-w-0 lg:px-3 lg:py-3">
                     <div className="flex items-start gap-3 lg:items-center">
-                      <ProductImage product={product} compact />
+                      <ProductDetailsLink productId={product.id} aria-label={`View details for ${product.name}`} className="block shrink-0 rounded-md">
+                        <ProductImage product={product} compact />
+                      </ProductDetailsLink>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-start justify-between gap-2">
-                          <p className="min-w-0 flex-1 break-words text-xs font-semibold lg:truncate lg:text-sm">{product.name}</p>
+                          <ProductDetailsLink productId={product.id} className="min-w-0 flex-1 break-words text-xs font-semibold hover:text-primary lg:truncate lg:text-sm">
+                            {product.name}
+                          </ProductDetailsLink>
                           <p className="shrink-0 whitespace-nowrap text-sm font-bold lg:hidden">${product.price.toFixed(2)}</p>
                         </div>
                         <span className="mt-1 inline-block rounded bg-secondary px-1.5 text-[10px] text-secondary-foreground lg:hidden">{product.category}</span>

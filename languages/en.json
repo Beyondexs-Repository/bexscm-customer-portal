@@ -383,7 +383,7 @@
     "backToCatalog": "Back to Catalog",
     "inStock": "In stock",
     "unit": "Unit",
-    "packSize": "Pack Size",
+    "packSizeLabel": "Pack Size",
     "category": "Category",
     "addedToCartCount": "Added ({count})",
     "addToCart": "Add to Cart",
