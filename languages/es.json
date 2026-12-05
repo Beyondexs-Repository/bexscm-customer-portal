@@ -539,7 +539,7 @@
   "clearSearchAria": "Borrar búsqueda",
   "searchButton": "Buscar",
   "title": "Facturas",
-  "description": "Revisa los totales, pagos, saldos y estado de las facturas.",
+  "allStatuses": "Todos los estados",
   "columns": {
     "invoice": "Factura",
     "invoiceDate": "Fecha de factura",

@@ -575,7 +575,7 @@
     "clearSearchAria": "Clear search",
     "searchButton": "Search",
     "title": "Invoices",
-    "description": "Review invoice totals, payments, balances, and status.",
+    "allStatuses": "All statuses",
     "columns": {
       "invoice": "Invoice No.",
       "invoiceDate": "Invoice date",

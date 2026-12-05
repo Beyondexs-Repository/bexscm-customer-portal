@@ -204,7 +204,7 @@
 //changed by Radhika 30-09-2026 
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useDispatch } from "react-redux"
 import { useTranslations } from "next-intl"
@@ -231,23 +231,48 @@ import { useCart, useQuickOrders } from "@/app/context/app-context"
 import { GetOrderGuideList } from "../../redux/slices/getSlice"
 import { PutOrderGuideQuikorders, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
 
-// Remembers which guides were added to the cart (survives navigation/refresh)
 const ADDED_KEY = "quickOrder.addedGuideIds"
+
+function getCartLineId(item) {
+  return String(item.cartId ?? item.id)
+}
+
+function readAddedGuides() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ADDED_KEY))
+    // Older saved entries contain only guide IDs and cannot be matched to a cart.
+    if (saved?.byCart && saved.custNmbr === localStorage.getItem("custnmbr") &&
+      Object.values(saved.byCart).every((entry) => Array.isArray(entry?.guideIds) && Array.isArray(entry.lineIds))) {
+      return saved
+    }
+  } catch {
+    // Unavailable or invalid storage does not affect adding to the cart.
+  }
+  return null
+}
 
 export default function QuickOrderGuide() {
   const t = useTranslations("quickOrderGuide")
   const dispatch = useDispatch()
 
-  const { fetchCustomerCart, items: cartItems, setCartOpen, selectedCartGroupID } = useCart()
+  const { fetchCustomerCart, items: cartItems, setCartOpen, selectedCartGroupID, cartGroups } = useCart()
   const { setQuickOrders } = useQuickOrders()
 
   const [guides, setGuides] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [selectedGuideIds, setSelectedGuideIds] = useState([])
-  const [addedGuideIds, setAddedGuideIds] = useState([])
+  const [addedGuides, setAddedGuides] = useState(null)
   const [isAddingToCart, setIsAddingToCart] = useState(false)
   const [removingGuideId, setRemovingGuideId] = useState(null)
-  const prevCartCount = useRef(0)
+
+  const defaultCartGroupId = (cartGroups.find((group) => group.isDefault) ?? cartGroups[0])?.cartGroupID
+  const cartGroupId = selectedCartGroupID ?? defaultCartGroupId ?? null
+  const cartKey = String(cartGroupId)
+  const cartEntry = addedGuides?.byCart[cartKey]
+  const cartLineIds = new Set(cartItems.map(getCartLineId))
+  const addedGuideIds = cartEntry?.lineIds?.length && cartEntry.lineIds.every((id) => cartLineIds.has(id))
+    ? cartEntry.guideIds
+    : []
 
   // Fetch order guides and keep only the quick-order ones
   useEffect(() => {
@@ -271,6 +296,7 @@ export default function QuickOrderGuide() {
           }))
 
         setGuides(quickGuides)
+        setAddedGuides(readAddedGuides())
       } catch (error) {
         if (ignore) return
         console.error("Failed to load quick order guides:", error)
@@ -291,24 +317,14 @@ export default function QuickOrderGuide() {
     }
   }, [dispatch, t])
 
-  // Load previously added guides after mount (localStorage isn't available during SSR)
-  useEffect(() => {
+  function saveAddedGuides(next) {
+    setAddedGuides(next)
     try {
-      const saved = JSON.parse(localStorage.getItem(ADDED_KEY))
-      if (Array.isArray(saved)) setAddedGuideIds(saved)
+      localStorage.setItem(ADDED_KEY, JSON.stringify(next))
     } catch {
-      // ignore corrupted storage
+      // The cart update succeeded even if browser storage is unavailable.
     }
-  }, [])
-
-  // Cart went from having items to empty (checkout / cleared) -> reset "Added" badges
-  useEffect(() => {
-    if (prevCartCount.current > 0 && cartItems.length === 0) {
-      setAddedGuideIds([])
-      localStorage.removeItem(ADDED_KEY)
-    }
-    prevCartCount.current = cartItems.length
-  }, [cartItems])
+  }
 
   const visibleGuideIds = guides.map((guide) => guide.id)
   const selectedIds = selectedGuideIds.filter((id) => visibleGuideIds.includes(id))
@@ -349,6 +365,13 @@ export default function QuickOrderGuide() {
 
       setGuides((current) => current.filter((guide) => guide.id !== guideId))
       setSelectedGuideIds((current) => current.filter((id) => id !== guideId))
+      if (addedGuides) {
+        const byCart = Object.fromEntries(Object.entries(addedGuides.byCart).map(([key, entry]) => [
+          key,
+          { ...entry, guideIds: entry.guideIds.filter((id) => id !== guideId) },
+        ]))
+        saveAddedGuides({ ...addedGuides, byCart })
+      }
       setQuickOrders((current) => current.map((guide) =>
         String(guide.id) === guideId ? { ...guide, quickOrder: "N" } : guide,
       ))
@@ -377,23 +400,31 @@ export default function QuickOrderGuide() {
           data: {
             custNmbr,
             orderGuideIDs: pendingIds.map(Number),
-            cartGroupId: selectedCartGroupID,
+            cartGroupId,
           },
         }),
       ).unwrap()
 
-      // Re-fetch the cart so the header badge and cart sidebar update immediately
-      await fetchCustomerCart(custNmbr)
-
-      // Mark these guides as added and remember them
-      const next = Array.from(new Set([...addedGuideIds, ...pendingIds]))
-      setAddedGuideIds(next)
-      localStorage.setItem(ADDED_KEY, JSON.stringify(next))
-
-      const added = result?.totalAdded ?? result?.added?.length ?? 0
+      const added = result?.totalAdded ?? result?.added?.length
       const skipped = result?.skipped?.length ?? 0
+      if (Number(added) === 0) {
+        if (skipped > 0) toast.warning(t("toast.addedSkipped", { added, skipped }))
+        else toast.error(t("toast.addFailed"))
+        return
+      }
 
-      if (skipped > 0) toast.warning(t("toast.addedSkipped", { added, skipped }))
+      // Keep the Added marker only while these cart lines still exist.
+      const updatedCart = await fetchCustomerCart(custNmbr)
+      const lineIds = updatedCart?.filter((item) =>
+        cartGroupId === null || String(item.cartGroupID ?? defaultCartGroupId) === cartKey,
+      ).map(getCartLineId)
+      if (lineIds?.length) {
+        const byCart = addedGuides?.custNmbr === custNmbr ? addedGuides.byCart : {}
+        const guideIds = Array.from(new Set([...addedGuideIds, ...pendingIds]))
+        saveAddedGuides({ custNmbr, byCart: { ...byCart, [cartKey]: { guideIds, lineIds } } })
+      }
+
+      if (skipped > 0) toast.warning(t("toast.addedSkipped", { added: added ?? 0, skipped }))
       else
         toast.success(
           added > 0 ? t("toast.itemsAdded", { count: added }) : t("toast.addedToCart"),

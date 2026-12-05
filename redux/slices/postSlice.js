@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit"
 import axios from "axios"
+import { getPastSunday } from "./configSlice";
 
 // ============================================================
 // INITIAL STATE  (Crea pattern — Data / Loading / Status / Error per thunk)
@@ -126,6 +127,7 @@ export const proceedtoCheckoutPOST = createAsyncThunk(
         discountCode,
         poNumber,
         createType: "Web",
+        contractDate:getPastSunday()
       }
 
       const response = await axios.post(URL, requestBody, {

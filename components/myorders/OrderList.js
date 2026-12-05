@@ -755,6 +755,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react"
+import { LuNotepadText } from "react-icons/lu"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -1048,9 +1049,10 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
         <div className="flex flex-col gap-3 border-b pb-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold leading-tight sm:text-xl ">{t("recentOrders")}</h2>
-              </div>
+              <h2 className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl">
+                <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-orange-600 dark:text-orange-400" />
+                {t("recentOrders")}
+              </h2>
               <p className="mt-1 text-xs text-muted-foreground">{t("filterHint")}</p>
             </div>
 
@@ -1071,10 +1073,10 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
           </div>
 
           {/* Filters & Actions Bar */}
-          <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-between gap-2 pt-1 sm:gap-3">
             {/* Search / Customer ID Input Form */}
-            <form onSubmit={handleCustomerSubmit} className="flex items-center gap-2">
-              <div className="relative flex-1 sm:w-64">
+            <form onSubmit={handleCustomerSubmit} className="flex min-w-0 flex-1 items-center sm:max-w-64">
+              <div className="relative min-w-0 flex-1">
                 <Input
                   type="text"
                   // placeholder="Search Order or Customer ID"
@@ -1124,10 +1126,16 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
             <div className="flex items-center gap-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 min-w-0 justify-between gap-2 px-3 text-xs">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Filter className="size-3.5 shrink-0" />
-                      <span className="truncate">{typeFilter === "All Types" ? t("orderType") : typeFilter}</span>
+                  <Button
+                    type="button"
+                    variant={typeFilter === "All Types" ? "outline" : "secondary"}
+                    size="sm"
+                    className="h-9 w-9 px-0 text-xs sm:w-auto sm:gap-2 sm:px-3"
+                    aria-label={typeFilter === "All Types" ? t("orderType") : `${t("orderType")} (${typeFilter})`}
+                  >
+                    <Filter aria-hidden="true" className="size-3.5" />
+                    <span className="hidden max-w-40 truncate sm:inline">
+                      {typeFilter === "All Types" ? t("orderType") : typeFilter}
                     </span>
                   </Button>
                 </DropdownMenuTrigger>

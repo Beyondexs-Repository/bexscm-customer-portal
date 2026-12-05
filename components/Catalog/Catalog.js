@@ -1285,6 +1285,7 @@ import {
   RotateCcw,
   Search,
   SearchX,
+  Filter,
   SlidersHorizontal,
   Loader2,
   List,
@@ -2341,7 +2342,7 @@ const rawItems = useMemo(() => {
   }
 
   const resultsBar = !itemsLoading && itemsStatus !== "failed" && products.length > 0 ? (
-    <div className="flex min-h-10 min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm">
+    <div className="mb-2 flex min-h-10 min-w-0 shrink-0 items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm md:mb-3 md:pr-1">
       <p aria-live="polite">
         {t("showingProducts", { start: startIndex + 1, end: endIndex, total: products.length })}
       </p>
@@ -2349,7 +2350,7 @@ const rawItems = useMemo(() => {
         <Button
           type="button"
           size="sm"
-          className="h-11 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-2.5 text-xs font-semibold hover:bg-primary/90 md:h-8 md:px-3"
+          className="h-9 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-2.5 text-xs font-semibold hover:bg-primary/90 md:h-8 md:px-3"
           onClick={() => {
             const picked = allProducts.filter((product) => selectedIds.includes(product.id));
             if (targetGroup) {
@@ -2418,7 +2419,10 @@ const rawItems = useMemo(() => {
           className="max-h-[85svh] overflow-y-auto p-4 md:hidden"
         >
           <SheetHeader>
-            <SheetTitle>{t("catalogFilters")}</SheetTitle>
+            <SheetTitle className="flex items-center gap-2 text-lg">
+              <Filter aria-hidden="true" className="size-4 shrink-0" />
+              {t("catalogFilters")}
+            </SheetTitle>
           </SheetHeader>
 
           <div className=" space-y-4">
@@ -2446,7 +2450,7 @@ const rawItems = useMemo(() => {
         </SheetContent>
       </Sheet>
 
-      <section className="hidden min-w-0 shrink-0 rounded-lg border bg-background p-3 shadow-sm md:block lg:p-4">
+      <section className="mb-3 hidden min-w-0 shrink-0 rounded-lg border bg-background p-3 shadow-sm md:block lg:p-4">
         <CatalogFilterControls
           productLayout={layout}
           onLayoutChange={handleLayoutChange}
@@ -2468,12 +2472,12 @@ const rawItems = useMemo(() => {
         />
       </section>
 
-      {resultsBar && <div className="mb-2 shrink-0 md:hidden">{resultsBar}</div>}
+      {resultsBar}
 
       <div
         ref={catalogScrollRef}
         className={cn(
-          "no-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-1 md:mt-3",
+          "no-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-1",
           itemsLoading && "flex items-center justify-center",
         )}
       >
@@ -2548,7 +2552,6 @@ const rawItems = useMemo(() => {
               </div>
             ) : (
             <>
-            <div className="mb-3 hidden md:block">{resultsBar}</div>
             {layout === "list" ? (
               <CatalogListView
                 products={visibleProducts}

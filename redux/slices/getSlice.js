@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit"
 import axios from "axios"
+import { getPastSunday } from "./configSlice";
 
 // ─── Inline API helper (no lib/api dependency — Crea pattern) ───────────────
 // All axios calls are written directly inside each thunk's try block.
@@ -164,6 +165,8 @@ paymentsError: null,
 // ============================================================
 
 
+
+
 // ── GetCart ─────────────────────────────────────
 export const GetCart = createAsyncThunk(
   "Overview/GetCartAPI",
@@ -171,7 +174,7 @@ export const GetCart = createAsyncThunk(
     try {
       const custnmbr = localStorage.getItem("custnmbr");
 
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/cart/customer/${custnmbr}`;
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/cart/customer/${custnmbr}?contractDate=${getPastSunday()}`;
 
       const response = await axios.get(URL, {
         headers: {
@@ -213,7 +216,7 @@ export const GetCartGroups = createAsyncThunk(
     try {
       const custnmbr = localStorage.getItem("custnmbr");
 
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/cartgroups/customer/${custnmbr}`;
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/cartgroups/customer/${custnmbr}?contractDate=${getPastSunday()}`;
 
       const response = await axios.get(URL, {
         headers: {

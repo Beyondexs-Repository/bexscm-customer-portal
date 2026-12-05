@@ -23,6 +23,18 @@ export const fetchGlobalConfig = createAsyncThunk(
   }
 )
 
+
+export function getPastSunday(date = new Date()) {
+  const sunday = new Date(date);
+  sunday.setDate(sunday.getDate() - (sunday.getDay() || 7));
+
+  const year = String(sunday.getFullYear()).padStart(4, "0");
+  const month = String(sunday.getMonth() + 1).padStart(2, "0");
+  const day = String(sunday.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 // ─── SLICE ───────────────────────────────────────────────────────────────────
 export const configSlice = createSlice({
   name: "config",

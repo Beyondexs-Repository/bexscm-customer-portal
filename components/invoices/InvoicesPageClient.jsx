@@ -1,30 +1,43 @@
 "use client"
 
+import Form from "next/form"
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
-import { useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { useLocale, useTranslations } from "next-intl"
-import { Search, X, ReceiptText, DollarSign, CircleCheck, Clock, Download, Loader2 } from "lucide-react"
+import { Search, X, Filter, ReceiptText, DollarSign, CircleCheck, Clock, Download, Loader2 } from "lucide-react"
 
 import { GetCustomerInvoiceItems, GetinvoicePDF } from "../../redux/slices/getSlice"
 import InvoicePagination from "@/components/invoices/InvoicePagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { can } from "@/lib/permissions"
 
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
 const rowOptions = [10, 20, 50, 100]
+const invoiceStatuses = ["open", "paid", "closed", "overdue"]
 
 export default function InvoicesPageClient() {
   const t = useTranslations("invoicesPage")
   const locale = useLocale()
 
+  const router = useRouter()
   const searchParams = useSearchParams()
+  const searchFormRef = useRef(null)
   const query = (searchParams.get("query") ?? "").trim()
+  const requestedStatus = (searchParams.get("status") ?? "").trim().toLowerCase()
   const requestedPage = Number.parseInt(searchParams.get("page") ?? "", 10) || 1
   const requestedPageSize = Number.parseInt(searchParams.get("rows") ?? "", 10) || 10
   const pageSize = rowOptions.includes(requestedPageSize) ? requestedPageSize : 10
@@ -91,7 +104,8 @@ export default function InvoicesPageClient() {
     () =>
       (customerInvoicesdata ?? []).map((inv) => {
         const invoiceNumber = String(inv.invoiceNumber ?? "").trim() // API has trailing spaces
-        const status = String(inv.status ?? "Open")
+        const status = String(inv.status ?? "").trim() || "Open"
+        const statusKey = status.toLowerCase()
         return {
           id: invoiceNumber,
           invoiceNumber,
@@ -103,20 +117,32 @@ export default function InvoicesPageClient() {
           paidAmount: Number(inv.paidAmount) || 0,
           balance: Number(inv.balance) || 0,
           status,
-          statusTone: status.toLowerCase() === "open" ? "blue" : "orange",
+          statusKey,
+          statusTone: statusKey === "open" ? "blue" : "orange",
         }
       }),
     [customerInvoicesdata, formatDate],
   )
 
-  // Search still matches the raw API status (e.g. "open"), not the translated label
+  const statusOptions = new Map(invoiceStatuses.map((status) => [status, status]))
+  for (const { status, statusKey } of allInvoices) {
+    statusOptions.set(statusKey, status)
+  }
+  const statusFilter = statusOptions.has(requestedStatus) ? requestedStatus : ""
+  const statusLabel = statusFilter ? translateStatus(statusOptions.get(statusFilter)) : t("allStatuses")
+  const filterParams = new URLSearchParams()
+  if (statusFilter) filterParams.set("status", statusFilter)
+  const clearSearchParams = new URLSearchParams(filterParams)
+  clearSearchParams.set("rows", String(pageSize))
+
   const normalizedQuery = query.toLowerCase()
   const filteredInvoices = allInvoices.filter(
     (invoice) =>
-      !normalizedQuery ||
-      invoice.invoiceNumber.toLowerCase().includes(normalizedQuery) ||
-      invoice.status.toLowerCase().includes(normalizedQuery) ||
-      translateStatus(invoice.status).toLowerCase().includes(normalizedQuery),
+      (!statusFilter || invoice.statusKey === statusFilter) &&
+      (!normalizedQuery ||
+        invoice.invoiceNumber.toLowerCase().includes(normalizedQuery) ||
+        invoice.statusKey.includes(normalizedQuery) ||
+        translateStatus(invoice.status).toLowerCase().includes(normalizedQuery)),
   )
 
   const totals = filteredInvoices.reduce(
@@ -146,6 +172,17 @@ export default function InvoicesPageClient() {
   }, [])
   // role is null until localStorage is read; treat the list as visible until then
   const showList = role === null || can(role, "invoice.list")
+
+  const handleStatusChange = (status) => {
+    const form = searchFormRef.current
+    if (!form) return
+
+    const query = String(new FormData(form).get("query") ?? "").trim()
+    const params = new URLSearchParams({ rows: String(pageSize) })
+    if (query) params.set("query", query)
+    if (status) params.set("status", status)
+    router.push(`/invoices?${params}`, { scroll: false })
+  }
 
   const handleDownloadPdf = (invoiceNumber) => {
     setDownloadingId(invoiceNumber)
@@ -192,40 +229,68 @@ export default function InvoicesPageClient() {
         ))}
       </div>
 
-      <form className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative w-full sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <Form ref={searchFormRef} action="/invoices" scroll={false} className="relative min-w-0 flex-1 sm:max-w-64">
           <Input
+            key={query}
             name="query"
             defaultValue={query}
-            className="pl-9 pr-9"
+            className="h-9 pr-14 text-xs md:text-xs"
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchAria")}
+            enterKeyHint="search"
           />
+          <button
+            type="submit"
+            aria-label={t("searchButton")}
+            className="absolute inset-y-0 right-1 grid w-7 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+          >
+            <Search aria-hidden="true" className="size-4" />
+          </button>
           {query ? (
             <Link
-              href={`/invoices?rows=${pageSize}`}
+              href={`/invoices?${clearSearchParams}`}
               aria-label={t("clearSearchAria")}
-              className="absolute right-3 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="absolute right-8 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="size-4" />
             </Link>
           ) : null}
           <input type="hidden" name="rows" value={pageSize} />
-        </div>
-        <Button type="submit">{t("searchButton")}</Button>
-      </form>
-
+          <input type="hidden" name="status" value={statusFilter} />
+        </Form>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant={statusFilter ? "secondary" : "outline"}
+              size="sm"
+              className="h-9 w-9 px-0 text-xs sm:w-auto sm:gap-2 sm:px-3"
+              aria-label={`${t("columns.status")} (${statusLabel})`}
+            >
+              <Filter aria-hidden="true" className="size-3.5" />
+              <span className="hidden max-w-40 truncate sm:inline">{statusLabel}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-40">
+            <DropdownMenuLabel>{t("columns.status")}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={statusFilter} onValueChange={handleStatusChange}>
+              <DropdownMenuRadioItem value="">{t("allStatuses")}</DropdownMenuRadioItem>
+              {Array.from(statusOptions, ([value, status]) => (
+                <DropdownMenuRadioItem key={value} value={value}>
+                  {translateStatus(status)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       {showList && (
         <Card className="overflow-hidden py-0">
-          <CardHeader className="border-b px-4 py-4 sm:px-6">
-            <CardTitle className="text-base">{t("title")}</CardTitle>
-            <p className="text-sm text-muted-foreground">{t("description")}</p>
-          </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1040px] text-left text-sm">
+              <table aria-label={t("title")} className="w-full min-w-[1040px] text-left text-sm">
                 <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
                   <tr>
                     <th className="px-6 py-3 font-medium">{t("columns.invoice")}</th>
@@ -326,6 +391,7 @@ export default function InvoicesPageClient() {
                 totalPages={totalPages}
                 pageSize={pageSize}
                 query={query}
+                basePath={statusFilter ? `/invoices?${filterParams}` : "/invoices"}
               />
             </div>
           </CardContent>
