@@ -5,7 +5,7 @@ export function ProductDetailsLink({ productId, children, className, ...props })
   const id = String(productId ?? "").trim()
 
   if (!id) {
-    return <span className={className}>{children}</span>
+    return <span {...props} className={className}>{children}</span>
   }
 
   return (

@@ -43,7 +43,7 @@ function QuickActionsSkeleton() {
 // ───────────── Recommended items ─────────────
 function RecommendedSkeleton() {
   return (
-    <section aria-hidden="true" className="min-w-0">
+    <section aria-hidden="true" className="@container min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Shimmer className="size-10 shrink-0 rounded-full" />
@@ -52,19 +52,19 @@ function RecommendedSkeleton() {
             <Shimmer className="h-3 w-32" />
           </div>
         </div>
-        <Shimmer className="ml-auto h-8 w-32 shrink-0" />
+        <Shimmer className="h-8 w-full shrink-0 sm:ml-auto sm:w-32" />
       </div>
 
       {/* same grid classes as RecommendedItems so the cards line up */}
-      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 xl:grid-cols-5 xl:[&>:nth-child(n+6)]:hidden">
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 @min-[58rem]:grid-cols-6">
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="flex w-[80%] max-w-64 min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-lg border bg-background md:w-auto md:max-w-none">
+          <div key={index} className="@container/card flex w-[80%] max-w-64 min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-lg border bg-background md:w-auto md:max-w-none">
             <Shimmer className="h-32 w-full rounded-none" />
             <div className="flex flex-1 flex-col gap-1 p-3">
               <div className="flex h-5 items-center"><Shimmer className="h-4 w-3/4" /></div>
               <div className="flex h-4 items-center"><Shimmer className="h-3 w-1/2" /></div>
               <div className="mb-2 mt-auto pt-2"><Shimmer className="h-5 w-20" /></div>
-              <div className="grid grid-cols-[3.8rem_minmax(0,1fr)] gap-1.5">
+              <div className="grid gap-1.5 @min-[12rem]/card:grid-cols-[3.8rem_minmax(0,1fr)]">
                 <Shimmer className="h-8" />
                 <Shimmer className="h-8" />
               </div>

@@ -149,10 +149,10 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
   const t = useTranslations("catalog");
   return (
     <section aria-label="Catalog list" className="min-w-0">
-      <div className="lg:overflow-x-auto lg:rounded-lg lg:border">
-        <table className="block w-full text-left text-sm lg:table lg:min-w-[880px]">
-          <thead className="hidden border-b bg-muted/50 text-xs text-muted-foreground lg:table-header-group">
-            <tr>
+      <div className="lg:relative lg:isolate lg:min-w-[880px] lg:overflow-clip lg:rounded-lg lg:after:pointer-events-none lg:after:absolute lg:after:inset-0 lg:after:z-[1] lg:after:rounded-lg lg:after:border-x lg:after:border-b lg:after:border-border">
+        <table className="block w-full text-left text-sm lg:table">
+          <thead className="hidden bg-background text-xs text-muted-foreground after:pointer-events-none after:absolute after:inset-0 after:rounded-t-lg after:border after:border-border lg:sticky lg:top-0 lg:z-10 lg:table-header-group lg:shadow-[0_-2px_0_var(--background)]">
+            <tr className="bg-muted/50 lg:[clip-path:inset(0_round_var(--radius)_var(--radius)_0_0)]">
               <th scope="col" className="w-10 px-3 py-3">
                 <span className="sr-only">Select product</span>
               </th>
@@ -194,9 +194,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                   <td className="min-w-0 lg:px-3 lg:py-3">
                     <div className="flex items-start gap-3 lg:items-center">
                       <div className="relative shrink-0">
-                        <ProductDetailsLink productId={product.id} aria-label={`View details for ${product.name}`} className="block rounded-md">
-                          <ProductImage product={product} compact />
-                        </ProductDetailsLink>
+                        <ProductImage product={product} compact />
                         <input
                           type="checkbox"
                           aria-label={`Select ${product.name}`}

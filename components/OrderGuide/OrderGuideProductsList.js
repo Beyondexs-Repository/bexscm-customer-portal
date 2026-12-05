@@ -3027,7 +3027,7 @@ export function OrderGuideProductsList({
             className="flex items-center rounded-lg border bg-muted/40 p-1"
           >
             <Button
-              variant={layout === "list" ? "secondary" : "ghost"}
+              variant={layout === "list" ? "default" : "ghost"}
               size="icon-sm"
               className={
                 layout === "list" ? "shadow-sm" : "text-muted-foreground"
@@ -3041,7 +3041,7 @@ export function OrderGuideProductsList({
             </Button>
             <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
             <Button
-              variant={layout === "card" ? "secondary" : "ghost"}
+              variant={layout === "card" ? "default" : "ghost"}
               size="icon-sm"
               className={
                 layout === "card" ? "shadow-sm" : "text-muted-foreground"

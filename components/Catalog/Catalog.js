@@ -1273,9 +1273,10 @@
 "use client";
 import { useDispatch, useSelector } from "react-redux";
 import { GetItems } from "../../redux/slices/getSlice"; 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  ArrowDownWideNarrow,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -1286,6 +1287,8 @@ import {
   Search,
   SearchX,
   Filter,
+  FolderTree,
+  Layers,
   SlidersHorizontal,
   Loader2,
   List,
@@ -1355,6 +1358,7 @@ const isSameDay = (first, second) =>
 
 function SelectMenu({
   label,
+  icon: Icon,
   value,
   options,
   onChange,
@@ -1378,11 +1382,14 @@ function SelectMenu({
   return (
     <div
       className={cn(
-        "grid min-w-0 gap-1.5 text-xs font-semibold text-foreground sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-2",
+        "grid min-w-0 gap-1.5 text-xs font-semibold text-foreground sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-2 md:grid-cols-1 md:gap-1.5",
         className,
       )}
     >
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="flex items-center gap-1.5 whitespace-nowrap md:wrap-anywhere md:whitespace-normal">
+        {Icon && <Icon aria-hidden="true" className="hidden size-3.5 shrink-0 text-muted-foreground md:block" />}
+        {label}
+      </span>
       <DropdownMenu
         open={open}
         onOpenChange={(nextOpen) => {
@@ -1667,14 +1674,14 @@ function getVisibleProductsForAi(products) {
 }
 
 function CatalogLayoutToggle({ layout, onChange }) {
-   const t = useTranslations("catalog")
+  const t = useTranslations("catalog");
   return (
-         <div role="group" aria-label={t("productLayout")} className="flex shrink-0 items-center rounded-lg border bg-muted/40 p-1">
-      <Button variant={layout === "list" ? "secondary" : "ghost"} size="icon-sm" aria-label={t("listLayout")} title={t("listLayout")} aria-pressed={layout === "list"} onClick={() => onChange("list")}>
+    <div role="group" aria-label={t("productLayout")} className="flex shrink-0 items-center justify-self-end rounded-lg border bg-muted/40 p-1">
+      <Button variant={layout === "list" ? "default" : "ghost"} size="icon-sm" aria-label={t("listLayout")} title={t("listLayout")} aria-pressed={layout === "list"} onClick={() => onChange("list")}>
         <List className="size-4" />
       </Button>
       <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-      <Button variant={layout === "card" ? "secondary" : "ghost"} size="icon-sm" aria-label={t("cardLayout")} title={t("cardLayout")} aria-pressed={layout === "card"} onClick={() => onChange("card")}>
+      <Button variant={layout === "card" ? "default" : "ghost"} size="icon-sm" aria-label={t("cardLayout")} title={t("cardLayout")} aria-pressed={layout === "card"} onClick={() => onChange("card")}>
         <LayoutGrid className="size-4" />
       </Button>
     </div>
@@ -1703,27 +1710,33 @@ function CatalogFilterControls({
 }) {
   const isMobile = layout === "mobile";
   const t = useTranslations("catalog");
+  const searchId = useId();
   const getAllLabel = (option) => (option === "All" ? t("all") : option);
   const getSortLabel = (option) => t(sortLabelKeys[option]);
 
   return (
-    <div className="min-w-0 space-y-4">
-      <div
-        className={cn(
-          "grid min-w-0 gap-2",
-          isMobile
-            ? "grid-cols-1"
-            : "sm:grid-cols-[minmax(0,1fr)_8.5rem_auto]",
-        )}
-      >
+    <div
+      className={cn(
+        "min-w-0",
+        isMobile
+          ? "space-y-4"
+          : "grid grid-cols-2 items-end gap-3 @min-[32rem]/catalog-filters:grid-cols-[minmax(8rem,1.7fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(6.5rem,0.8fr)] xl:@min-[58rem]/catalog-filters:grid-cols-[minmax(0,3fr)_minmax(6rem,1fr)_minmax(7.5rem,1fr)_minmax(7.5rem,0.75fr)_auto_auto]",
+      )}
+    >
+      <div className="min-w-0 md:grid md:gap-1.5">
+        <label htmlFor={searchId} className="sr-only text-xs font-semibold text-foreground md:not-sr-only md:flex md:items-center md:gap-1.5">
+          <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          {t("searchLabel")}
+        </label>
         <div className="relative min-w-0">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:hidden" />
           <Input
+            id={searchId}
             type="search"
             value={searchQuery}
             onChange={onSearchChange}
             placeholder={t("searchProducts")}
-            className="h-10 rounded-md pl-9 text-sm"
+            className="h-10 rounded-md pl-9 text-sm md:pr-12 md:pl-3"
           />
           <VoiceSearch
             voiceStatus={voiceStatus}
@@ -1731,43 +1744,12 @@ function CatalogFilterControls({
             onTranscript={onVoiceTranscript}
           />
         </div>
-
-        {/* {!isMobile && (
-          <Button
-            variant="outline"
-            className="relative mt-1 h-10 min-w-0 justify-start rounded-md text-xs font-semibold sm:mt-0"
-          >
-            <SlidersHorizontal className="shrink-0" />
-            <span className="truncate">{t("filters")}</span>
-            {activeFilterCount > 0 && (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-primary text-[0.65rem] font-bold text-primary-foreground">
-                {activeFilterCount}
-              </span>
-            )}
-          </Button>
-        )} */}
-
-        {!isMobile && (
-          <Button
-            variant="ghost"
-            className="h-10 justify-start px-3 text-xs font-semibold text-muted-foreground hover:text-foreground"
-            onClick={onClearAll}
-            disabled={activeFilterCount === 0}
-          >
-            <RotateCcw className="size-4" />
-            {t("clearAll")}
-          </Button>
-        )}
       </div>
 
-      <div
-        className={cn(
-          "grid min-w-0 gap-2",
-          isMobile ? "grid-cols-2" : "md:grid-cols-3 md:gap-3",
-        )}
-      >
+      <div className={isMobile ? "grid min-w-0 grid-cols-2 gap-2" : "contents"}>
         <SelectMenu
           label={t("category")}
+          icon={Layers}
           value={categoryName}
           options={categoryNames}
           onChange={onCategoryChange}
@@ -1776,60 +1758,39 @@ function CatalogFilterControls({
         />
         <SelectMenu
           label={t("subcategory")}
+          icon={FolderTree}
           value={subcategoryName}
           options={subcategoryNames}
           onChange={onSubcategoryChange}
           searchable
           getOptionLabel={getAllLabel}
         />
-        <div
-          className={cn(
-            "flex min-w-0 items-end gap-2",
-            isMobile ? "col-span-2" : "md:col-span-1",
-          )}
-        >
-          {/* {isMobile && (
-            <Button
-              variant="outline"
-              className="relative h-9 shrink-0 gap-1 rounded-md px-2 text-xs font-semibold"
-            >
-              <SlidersHorizontal className="size-3.5" />
-              {t("filters")}
-              {activeFilterCount > 0 && (
-                <span className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] text-primary-foreground">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-          )} */}
-          <SelectMenu
-            className="flex-1"
-            label={t("sortBy")}
-            value={sortBy}
-            options={sortOptions}
-            onChange={onSortChange}
-            getOptionLabel={getSortLabel}
-          />
-          {!isMobile && (
-            <CatalogLayoutToggle
-              layout={productLayout}
-              onChange={onLayoutChange}
-            />
-          )}
-        </div>
+        <SelectMenu
+          className={isMobile ? "col-span-2" : undefined}
+          label={t("sortBy")}
+          icon={ArrowDownWideNarrow}
+          value={sortBy}
+          options={sortOptions}
+          onChange={onSortChange}
+          getOptionLabel={getSortLabel}
+        />
       </div>
 
-      {isMobile && (
+      <div className={isMobile ? "grid" : "col-span-full flex items-end justify-between gap-2 xl:@min-[58rem]/catalog-filters:contents"}>
         <Button
-          variant="ghost"
-          className="h-9 w-full justify-center text-xs font-semibold text-muted-foreground hover:text-foreground"
+          type="button"
+          variant="outline"
+          className={cn("text-xs font-semibold", isMobile ? "h-9 w-full" : "h-10 px-3")}
           onClick={onClearAll}
           disabled={activeFilterCount === 0}
         >
           <RotateCcw className="size-4" />
           {t("clearAll")}
         </Button>
-      )}
+        {!isMobile && (
+          <CatalogLayoutToggle layout={productLayout} onChange={onLayoutChange} />
+        )}
+      </div>
     </div>
   );
 }
@@ -1872,7 +1833,7 @@ async function handleDirectAdd(productsToAdd) {
       products: productsToAdd,
       onAdd: addProductToQuickOrder,
     });
-    if (count > 0) setSelectedIds([]);
+    if (count > 0) clearProductSelection(productsToAdd);
   } catch (err) {
     toast.error(err?.message || "Unable to add products. Please try again.");
   } finally {
@@ -1956,6 +1917,11 @@ const rawItems = useMemo(() => {
     setSelectedIds((current) => current.includes(productId)
       ? current.filter((id) => id !== productId)
       : [...current, productId]);
+  }
+
+  function clearProductSelection(productsToClear) {
+    const idsToClear = new Set(productsToClear.map((product) => product.id));
+    setSelectedIds((current) => current.filter((id) => !idsToClear.has(id)));
   }
 
   async function handleAddToCart(product) {
@@ -2163,6 +2129,7 @@ const rawItems = useMemo(() => {
   const startIndex = products.length === 0 ? 0 : (safePage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, products.length);
   const visibleProducts = products.slice(startIndex, endIndex);
+  const selectedProducts = visibleProducts.filter((product) => selectedIds.includes(product.id));
   const visiblePages = getVisiblePages(safePage, totalPages);
 
   function handleCategoryChange(nextCategoryName) {
@@ -2341,29 +2308,39 @@ const rawItems = useMemo(() => {
     scrollCatalogToTop();
   }
 
-  const resultsBar = !itemsLoading && itemsStatus !== "failed" && products.length > 0 ? (
-    <div className="mb-2 flex min-h-10 min-w-0 shrink-0 items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm md:mb-3 md:pr-1">
-      <p aria-live="polite">
-        {t("showingProducts", { start: startIndex + 1, end: endIndex, total: products.length })}
+  const resultsRange = !itemsLoading && itemsStatus !== "failed" && products.length > 0
+    ? t("showingProducts", { start: startIndex + 1, end: endIndex, total: products.length })
+    : null;
+  const resultsBar = resultsRange ? (
+    <div className={cn(
+      "mb-2 min-h-10 min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-muted-foreground sm:text-sm md:mb-3 md:flex md:pr-1",
+      selectedProducts.length > 0 ? "flex" : "hidden",
+    )}>
+      <p aria-live="polite" className="hidden md:block">
+        {resultsRange}
       </p>
-      {selectedIds.length > 0 && (
-        <Button
-          type="button"
-          size="sm"
-          className="h-9 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-2.5 text-xs font-semibold hover:bg-primary/90 md:h-8 md:px-3"
-          onClick={() => {
-            const picked = allProducts.filter((product) => selectedIds.includes(product.id));
-            if (targetGroup) {
-              handleDirectAdd(picked);
-            } else {
-              setOrderGuideProducts(picked);
-              setOrderGuideOpen(true);
-            }
-          }}
-        >
-          <Star className="size-3.5" />
-          {t("addToOrderGuide")}
-        </Button>
+      {selectedProducts.length > 0 && (
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 md:ml-auto md:w-auto md:justify-end">
+          <span role="status" className="whitespace-nowrap font-medium text-foreground">
+            {t("selectedCount", { count: selectedProducts.length })}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            className="ml-auto h-9 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-2.5 text-xs font-semibold hover:bg-primary/90 md:ml-0 md:h-8 md:px-3"
+            onClick={() => {
+              if (targetGroup) {
+                handleDirectAdd(selectedProducts);
+              } else {
+                setOrderGuideProducts(selectedProducts);
+                setOrderGuideOpen(true);
+              }
+            }}
+          >
+            <Star className="size-3.5" />
+            {t("addToOrderGuide")}
+          </Button>
+        </div>
       )}
     </div>
   ) : null;
@@ -2450,7 +2427,7 @@ const rawItems = useMemo(() => {
         </SheetContent>
       </Sheet>
 
-      <section className="mb-3 hidden min-w-0 shrink-0 rounded-lg border bg-background p-3 shadow-sm md:block lg:p-4">
+      <section className="@container/catalog-filters mb-3 hidden min-w-0 shrink-0 rounded-lg border bg-background p-3 shadow-sm md:block lg:p-4">
         <CatalogFilterControls
           productLayout={layout}
           onLayoutChange={handleLayoutChange}
@@ -2478,6 +2455,7 @@ const rawItems = useMemo(() => {
         ref={catalogScrollRef}
         className={cn(
           "no-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-1",
+          layout === "list" && "lg:overflow-x-auto",
           itemsLoading && "flex items-center justify-center",
         )}
       >
@@ -2581,8 +2559,8 @@ const rawItems = useMemo(() => {
               </section>
             )}
 
-            <div className="mt-6 flex flex-row items-center justify-between gap-2 pb-1 text-xs text-muted-foreground sm:text-sm">
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+            <div className="mt-6 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-12 text-xs text-muted-foreground sm:pb-1 sm:text-sm md:pr-20">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
             <Button
               variant="outline"
               size="icon-sm"
@@ -2614,7 +2592,9 @@ const rawItems = useMemo(() => {
                   <Button
                     variant={page === safePage ? "default" : "outline"}
                     size="icon-sm"
-                   aria-label={t("pageAria", { page })}
+                    className="w-auto min-w-7 px-1"
+                    aria-label={t("pageAria", { page })}
+                    aria-current={page === safePage ? "page" : undefined}
                     onClick={() => {
                       setCurrentPage(page);
                       scrollCatalogToTop();
@@ -2639,7 +2619,7 @@ const rawItems = useMemo(() => {
             </Button>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <span>{t("show")}</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -2671,11 +2651,15 @@ const rawItems = useMemo(() => {
         )}
       </div>
 
+      {resultsRange && (
+        <p aria-live="polite" className="-mx-2 -mb-2 shrink-0 border-t bg-background px-2 py-2 text-xs text-muted-foreground max-sm:pr-20 sm:-mx-3 sm:-mb-3 sm:px-3 md:hidden">
+          {resultsRange}
+        </p>
+      )}
+
       <OrderGuidePickerDialog
         products={orderGuideProducts}
-        onAddComplete={() => {
-          setSelectedIds([]);
-        }}
+        onAddComplete={() => clearProductSelection(orderGuideProducts)}
         quickOrders={quickOrders}
         open={orderGuideOpen}
         onOpenChange={setOrderGuideOpen}

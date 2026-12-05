@@ -189,6 +189,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { OrderGuidePickerDialog, isProductInGroup } from "./OrderGuidePickerDialog";
 import { ProductDetailsLink } from "./ProductDetailsLink";
 
+function preventTooltipForVisibleName(event) {
+  const { clientWidth, scrollWidth } = event.currentTarget;
+  if (scrollWidth <= clientWidth) event.preventDefault();
+}
+
 export function ProductImage({ product, compact = false }) {
   return (
     <div className={compact ? "relative size-20 shrink-0 overflow-hidden rounded-md bg-muted lg:size-14" : "relative aspect-square overflow-hidden bg-muted sm:aspect-[1.35] xl:aspect-[1.45]"}>
@@ -226,13 +231,7 @@ const t = useTranslations("catalog");
           onChange={onSelect}
           className="absolute left-2 top-2 z-10 size-4 cursor-pointer accent-primary"
         />
-        <ProductDetailsLink
-          productId={product.id}
-          aria-label={`View details for ${product.name}`}
-          className="block"
-        >
-          <ProductImage product={product} />
-        </ProductDetailsLink>
+        <ProductImage product={product} />
 
         <TooltipProvider>
           <Tooltip>
@@ -264,9 +263,18 @@ const t = useTranslations("catalog");
           <p className="block truncate text-xs text-muted-foreground uppercase font-bold lg:text-sm">
             {product.brand}
           </p>
-          <ProductDetailsLink productId={product.id} className="block truncate text-xs font-bold hover:text-primary lg:text-sm">
-            {product.name}
-          </ProductDetailsLink>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild onPointerMove={preventTooltipForVisibleName} onFocus={preventTooltipForVisibleName}>
+                <ProductDetailsLink productId={product.id} className="block truncate text-xs font-bold hover:text-primary lg:text-sm">
+                  {product.name}
+                </ProductDetailsLink>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={4} className="wrap-anywhere">
+                {product.name}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <p className="truncate text-[0.68rem] font-semibold text-muted-foreground lg:text-xs">
             {product.category}
           </p>

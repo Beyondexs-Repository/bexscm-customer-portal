@@ -16,7 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import routes from "@/data/routes.json";
 
-export function FooterNav() {
+export function FooterNav({ inFlow = false } = {}) {
   const pathname = usePathname();
   const t = useTranslations("footerNav");
   const routeGroup = routes.customer;
@@ -59,7 +59,10 @@ export function FooterNav() {
   return (
     <nav
       aria-label={t("ariaLabel")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden"
+      className={cn(
+        "z-40 border-t bg-background/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden",
+        inFlow ? "shrink-0" : "fixed inset-x-0 bottom-0",
+      )}
     >
       <div
         className={cn(

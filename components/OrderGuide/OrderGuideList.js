@@ -1508,7 +1508,7 @@ export function OrderGuideList({
   };
 
   async function saveGroupPar() {
-    if (dialog?.type !== "edit-group-par") return;
+    if (dialog?.type !== "edit-group-par" || isSavingName) return;
 
     const value = parDraft.trim() === "" ? null : Number(parDraft);
     if (value !== null && (!Number.isFinite(value) || value < 0)) return;
@@ -2109,43 +2109,9 @@ export function OrderGuideList({
             >
               {t("cancel")}
             </Button>
-            <Button onClick={saveGroupPar}>{t("saveAction")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={dialog?.type === "edit-group-par"}
-        onOpenChange={(open) => !open && closeDialog()}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("editPar")}</DialogTitle>
-            <DialogDescription>
-              This PAR value will be applied to every product in{" "}
-              {dialog?.group?.isAll ? "all groups" : dialog?.group?.name}.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-2 py-2">
-            <Label htmlFor="groupParValue">{t("parValue")}</Label>
-            <Input
-              id="groupParValue"
-              type="number"
-              min="0"
-              value={parDraft}
-              onChange={(event) => setParDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") saveGroupPar();
-              }}
-            />
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={closeDialog}>
-              {t("cancel")}
+            <Button onClick={saveGroupPar} disabled={isSavingName} aria-busy={isSavingName}>
+              {t("saveAction")}
             </Button>
-            <Button onClick={saveGroupPar} disabled={isSavingName}>{t("save")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
