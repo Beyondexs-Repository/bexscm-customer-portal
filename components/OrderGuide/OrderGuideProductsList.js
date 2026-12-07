@@ -1592,6 +1592,13 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       setRole(localStorage.getItem("roles"))
     }, [])
 
+  const groupBadge = (
+    <Badge variant="secondary" className="bg-blue-100 text-[0.65rem] font-semibold text-blue-900 dark:bg-blue-950 dark:text-blue-100">
+      <Folder data-icon="inline-start" aria-hidden="true" />
+      Group name
+    </Badge>
+  );
+
   return (
     <article
       ref={setNodeRef}
@@ -1689,9 +1696,14 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
           />
         )}
 
-        {parValue != null && parValue !== "" && !listLayout ? (
-          <div className="absolute bottom-2 right-2 rounded-md bg-blue-500/90 px-2 py-1 text-xs font-semibold text-white shadow-sm">
-            PAR {parValue}
+        {!listLayout ? (
+          <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-end justify-end gap-2">
+            {parValue != null && parValue !== "" ? (
+              <div className="mr-auto truncate rounded-md bg-blue-500/90 px-2 py-1 text-xs font-semibold text-white shadow-sm">
+                PAR {parValue}
+              </div>
+            ) : null}
+            {groupBadge}
           </div>
         ) : null}
 
@@ -1709,17 +1721,18 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
         )}
       >
         <div className={cn("min-w-0 space-y-1", listLayout && "flex-1", listLayout && canEdit && "max-sm:pr-8")}>
-          <div className="min-w-0 sm:flex sm:items-center sm:gap-2">
+          <div className={cn("min-w-0 items-center gap-1.5 sm:flex sm:gap-2", listLayout && "flex")}>
             <ProductDetailsLink
               productId={itemNumber}
               className="block min-w-0 truncate text-xs font-bold hover:text-primary lg:text-sm"
             >
               {product.name}
             </ProductDetailsLink>
+            {listLayout ? groupBadge : null}
             {listLayout && categoryLabel ? (
               <Badge
                 variant="secondary"
-                className="hidden h-5 shrink-0 px-1.5 text-[0.6rem] font-semibold sm:inline-flex"
+                className="hidden h-5 max-w-[35%] px-1.5 text-[0.6rem] font-semibold sm:inline-flex"
               >
                 <span className="truncate">{categoryLabel}</span>
               </Badge>
