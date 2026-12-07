@@ -26,6 +26,7 @@ import {
 
 
 export const createOrderGroupItemApiv1_POST = async ({
+  orderGuideID,
   orderGuideGroupID,
   itemNumber,
   itemName,
@@ -37,11 +38,18 @@ export const createOrderGroupItemApiv1_POST = async ({
       `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems`;
 
     const requestBody = {
-      orderGuideGroupID,
-      itemNumber,
-      itemName,
-      quantity,
-      createdBY,
+        orderGuideID,
+  // omitted completely for "Ungrouped" (null/undefined)
+  ...(orderGuideGroupID != null && { orderGuideGroupID }),
+  itemNumber,
+  itemName,
+  quantity,
+  createdBY,
+      // orderGuideGroupID,
+      // itemNumber,
+      // itemName,
+      // quantity,
+      // createdBY,
     };
 
     console.log("POST URL:", url);
@@ -126,6 +134,28 @@ export async function addProductsToGroup({ order, group, products, onAdd, silent
   }
 
   if (!silent) toast.success(`Products added to ${group.name}`);
+  return toAdd.length;
+}
+
+export async function addProductsToUngrouped({ order, products }) {
+  const storedUser = localStorage.getItem("loggedInUser");
+  if (!storedUser) throw new Error("Logged-in user not found.");
+
+  // skip items already ungrouped in this guide (needs ungroupedItems, see step 4)
+  const existing = new Set(
+    (order.ungroupedItems ?? []).map((i) => String(i.itemNumber).trim()),
+  );
+  const toAdd = products.filter((p) => !existing.has(String(p.id).trim()));
+
+  for (const item of toAdd) {
+    await createOrderGroupItemApiv1_POST({
+      orderGuideID: Number(order.id),
+      itemNumber: item.id,
+      itemName: item.name,
+      quantity: 1,
+      createdBY: storedUser,
+    });
+  }
   return toAdd.length;
 }
 
@@ -343,6 +373,10 @@ export function OrderGuidePickerDialog({
   const [error, setError] = useState("");
   // { [groupId]: true | false } -> what the user ticked/unticked, not saved yet
   const [pending, setPending] = useState({});
+
+  // local-only state for the "Ungrouped" checkbox: { [orderId]: true | false }
+const [localUngrouped, setLocalUngrouped] = useState({});
+
   const [prevOpen, setPrevOpen] = useState(open);
   const selectedProducts = products ?? (product ? [product] : []);
   const selectionKey = selectedProducts.map((item) => item.id).join(",");
@@ -352,6 +386,7 @@ export function OrderGuidePickerDialog({
     setPrevOpen(open);
     if (open) {
       setPending({});
+      setLocalUngrouped({});
       setError("");
     }
   }
@@ -456,11 +491,38 @@ export function OrderGuidePickerDialog({
 }
 
 const { adds: pendingAdds, removes: pendingRemoves } = getChanges();
-const hasChanges = pendingAdds.length > 0 || pendingRemoves.length > 0;
+const hasChanges = pendingAdds.length > 0 || pendingRemoves.length > 0 || Object.keys(localUngrouped).length > 0;
 
+// async function handleConfirm() {
+//   const { adds, removes } = getChanges();
+//   if (!adds.length && !removes.length) {
+//     onOpenChange(false);
+//     return;
+//   }
+
+//   setSaving(true);
+//   setError("");
+//   try {
+//     for (const { order, group } of removes) await removeProductsFromGroup(order, group);
+//     for (const { order, group } of adds) {
+//       await addProductsToGroup({ order, group, products: selectedProducts, onAdd, silent: true });
+//     }
+//     if (adds.length) toast.success(`Products added to ${adds.map((a) => a.group.name).join(", ")}`);
+//     if (removes.length) toast.success(`Products removed from ${removes.map((r) => r.group.name).join(", ")}`);
+//     setPending({});
+//     if (adds.length) onAddComplete?.();
+//     onOpenChange(false);
+//   } catch (err) {
+//     setError(typeof err === "string" ? err : err?.message || "Unable to save changes. Please try again.");
+//   } finally {
+//     setSaving(false);
+//   }
+// }
 async function handleConfirm() {
   const { adds, removes } = getChanges();
-  if (!adds.length && !removes.length) {
+  const ungroupedAdds = quickOrders.filter((o) => localUngrouped[o.id]);
+
+  if (!adds.length && !removes.length && !ungroupedAdds.length) {
     onOpenChange(false);
     return;
   }
@@ -472,10 +534,17 @@ async function handleConfirm() {
     for (const { order, group } of adds) {
       await addProductsToGroup({ order, group, products: selectedProducts, onAdd, silent: true });
     }
+    for (const order of ungroupedAdds) {
+      await addProductsToUngrouped({ order, products: selectedProducts });
+    }
+
     if (adds.length) toast.success(`Products added to ${adds.map((a) => a.group.name).join(", ")}`);
+    if (ungroupedAdds.length) toast.success(`Products added to Ungrouped in ${ungroupedAdds.map((o) => o.name).join(", ")}`);
     if (removes.length) toast.success(`Products removed from ${removes.map((r) => r.group.name).join(", ")}`);
+
     setPending({});
-    if (adds.length) onAddComplete?.();
+    setLocalUngrouped({});
+    if (adds.length || ungroupedAdds.length) onAddComplete?.();
     onOpenChange(false);
   } catch (err) {
     setError(typeof err === "string" ? err : err?.message || "Unable to save changes. Please try again.");
@@ -647,6 +716,28 @@ function handleOpenChange(nextOpen) {
                             </label>
                           );
                         })}
+
+                        {/* Local-only "Ungrouped" entry */}
+<label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/35 p-2 text-sm transition-colors hover:bg-muted/60">
+  <input
+    type="checkbox"
+    checked={Boolean(localUngrouped[order.id])}
+    disabled={saving}
+    onChange={(event) =>
+      setLocalUngrouped((current) => ({
+        ...current,
+        [order.id]: event.target.checked,
+      }))
+    }
+    className="mt-0.5 size-4 accent-blue-600"
+  />
+  <span className="grid min-w-0 gap-1">
+    <span className="truncate font-medium">Ungrouped</span>
+    <span className="truncate text-xs text-muted-foreground">
+      {t("otherItems", { count: order.ungroupedCount ?? 0 })}
+    </span>
+  </span>
+</label>
                       </div>
                     </AccordionContent>
                   </AccordionItem>

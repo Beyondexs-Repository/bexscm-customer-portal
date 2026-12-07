@@ -323,7 +323,8 @@ export const GetOrderGuideList = createAsyncThunk(
     try {
       const custnmbr = localStorage.getItem("custnmbr");
 
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/customer/${custnmbr}`;
+      // const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/customer/${custnmbr}`;
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/customer/full/${custnmbr}`;
 
       const response = await axios.get(URL, {
         headers: {

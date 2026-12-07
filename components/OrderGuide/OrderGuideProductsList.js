@@ -1460,7 +1460,7 @@ function EmptyProductsCard({ canAddProducts }) {
           <Button asChild className="mt-5 h-9">
             <Link href="/catalog">
               <Plus className="size-4" />
-              Add Products
+              Add Products 
             </Link>
           </Button>
         ) : null}
@@ -2957,7 +2957,7 @@ export function OrderGuideProductsList({
                   }
                 >
                   <Plus className="size-4" />
-                  Add Products
+                  Add items
                 </Link>
               </Button>
             ) : null}

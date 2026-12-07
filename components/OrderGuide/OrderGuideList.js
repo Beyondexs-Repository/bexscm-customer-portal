@@ -236,6 +236,9 @@ function OrderGuideCard({
           <div className="min-w-0 space-y-1">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="truncate text-sm font-semibold">{order.name}</h3>
+            <span className="shrink-0 rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400">
+      Ungrouped: {order.ungroupedCount ?? 0}
+    </span>
             </div>
             <p className="truncate text-xs text-muted-foreground">
               {countOrderProducts(order)} items -{" "}
@@ -1162,6 +1165,8 @@ export function OrderGuideList({
             updatedAt: item.updatedDTS || item.createdDTS,
             quickOrder: item.quickOrder,
             groups: [],
+            // count of the response's top-level "items" array (ungrouped items)
+            ungroupedCount: Array.isArray(item.items) ? item.items.length : 0,
           };
 
           try {
