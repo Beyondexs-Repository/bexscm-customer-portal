@@ -1475,6 +1475,8 @@ function getCartProductId(product) {
 
 function SavedProductCard({
   product,
+  groupName,
+  isUngrouped,
   layout,
   selected,
   onSelect,
@@ -1592,12 +1594,21 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       setRole(localStorage.getItem("roles"))
     }, [])
 
-  const groupBadge = (
-    <Badge variant="secondary" className="bg-blue-100 text-[0.65rem] font-semibold text-blue-900 dark:bg-blue-950 dark:text-blue-100">
-      <Folder data-icon="inline-start" aria-hidden="true" />
-      Group name
+  const groupBadge = groupName ? (
+    <Badge
+      variant="secondary"
+      title={groupName}
+      className={cn(
+        "max-w-[60%] text-[0.65rem] font-semibold sm:max-w-[45%]",
+        listLayout && isUngrouped
+          ? "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+          : "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-100",
+      )}
+    >
+      <Folder className="shrink-0" data-icon="inline-start" aria-hidden="true" />
+      <span className="truncate">{groupName}</span>
     </Badge>
-  );
+  ) : null;
 
   return (
     <article
@@ -1948,6 +1959,7 @@ export function OrderGuideProductsList({
 }) {
 
   const dispatch = useDispatch();
+  const t = useTranslations("orderGuide");
   const [isUpdatingQuickOrder, setIsUpdatingQuickOrder] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
   const [isDeletingProduct, setIsDeletingProduct] = useState(false);
@@ -1972,6 +1984,7 @@ export function OrderGuideProductsList({
   const [productToEditPar, setProductToEditPar] = useState(null);
   const [parDraft, setParDraft] = useState("");
   const [productSearch, setProductSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState({ orderId: null, value: "all" });
   const [sortBy, setSortBy] = useState("custom");
   const isMobile = useIsMobile();
   const [preferredLayout, setLayout] = useState(null);
@@ -1979,9 +1992,36 @@ export function OrderGuideProductsList({
 
   const allProducts = selectedGroup?.products ?? [];
   const isAllView = Boolean(selectedGroup?.isAll);
+  const orderGroups = selectedOrder?.groups ?? [];
+  const totalGuideItems = orderGroups.reduce(
+    (total, group) => total + group.products.length,
+    selectedOrder?.ungroupedItems?.length ?? 0,
+  );
+  const groupsByProductId = isAllView
+    ? new Map(orderGroups.flatMap((group) =>
+      group.products.map((product) => [product.id, group]),
+    ))
+    : null;
+  const fallbackGroupName = isAllView ? t("ungrouped") : undefined;
+  const groupOptions = isAllView
+    ? new Map([
+      ["all", t("allGroups")],
+      ...orderGroups.map((group) => [group.id, group.name]),
+      ["ungrouped", fallbackGroupName],
+    ])
+    : null;
+  const activeGroupFilter = groupFilter.orderId === selectedOrder?.id && groupOptions?.has(groupFilter.value)
+    ? groupFilter.value
+    : "all";
+  const isGroupFiltered = activeGroupFilter !== "all";
+  const groupProducts = isGroupFiltered
+    ? allProducts.filter((product) =>
+      (groupsByProductId.get(product.id)?.id ?? "ungrouped") === activeGroupFilter,
+    )
+    : allProducts;
   const normalizedSearch = productSearch.trim().toLowerCase();
   const filteredProducts = normalizedSearch
-    ? allProducts.filter((product) =>
+    ? groupProducts.filter((product) =>
       [product.name, product.sku, product.category, product.subcategory].some(
         (value) =>
           String(value ?? "")
@@ -1989,7 +2029,7 @@ export function OrderGuideProductsList({
             .includes(normalizedSearch),
       ),
     )
-    : allProducts;
+    : groupProducts;
   const [sortField, sortDirection] = sortBy.split("-");
   const products = [...filteredProducts].sort((a, b) => {
     if (sortBy === "custom") return 0;
@@ -2163,45 +2203,43 @@ export function OrderGuideProductsList({
   function removeFromGroup(productToRemove) {
     if (!selectedOrder || !selectedGroup) return;
 
+    const keepProduct = (product) => product.id !== productToRemove.id;
     setQuickOrders((orders) =>
-      orders.map((order) =>
-        order.id === selectedOrder.id
-          ? touchOrder({
-            ...order,
-            groups: order.groups.map((group) => ({
-              ...group,
-              products: group.products.filter(
-                (product) =>
-                  String(product.orderGroupItemID) !==
-                  String(productToRemove.orderGroupItemID),
-              ),
-            })),
-          })
-          : order,
-      ),
+      orders.map((order) => {
+        if (order.id !== selectedOrder.id) return order;
+
+        const ungroupedItems = order.ungroupedItems?.filter(keepProduct);
+        return touchOrder({
+          ...order,
+          ungroupedItems,
+          ungroupedCount: ungroupedItems?.length ?? order.ungroupedCount,
+          groups: order.groups.map((group) => ({
+            ...group,
+            products: group.products.filter(keepProduct),
+          })),
+        });
+      }),
     );
   }
 
   function updateProductInGroup(productId, updates) {
     if (!selectedOrder || !selectedGroup) return;
 
+    const updateProduct = (product) =>
+      product.id === productId ? { ...product, ...updates } : product;
     setQuickOrders((orders) =>
       orders.map((order) =>
         order.id === selectedOrder.id
           ? touchOrder({
             ...order,
+            ungroupedItems: selectedGroup.isAll
+              ? order.ungroupedItems?.map(updateProduct)
+              : order.ungroupedItems,
             groups: order.groups.map((group) =>
               selectedGroup.isAll || group.id === selectedGroup.id
                 ? {
                   ...group,
-                  products: group.products.map((product) =>
-                    product.id === productId
-                      ? {
-                        ...product,
-                        ...updates,
-                      }
-                      : product,
-                  ),
+                  products: group.products.map(updateProduct),
                 }
                 : group,
             ),
@@ -2948,20 +2986,19 @@ export function OrderGuideProductsList({
                   {selectedGroup.name}
                 </h2>
                 <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
-                  {normalizedSearch
+                  {normalizedSearch || isGroupFiltered
                     ? `${products.length} of ${allProducts.length} items`
                     : selectedGroup.isAll
-                      ? `${selectedOrder.groups.reduce((total, group) => total + group.products.length, 0)} items · ${allProducts.length} unique`
+                      ? `${totalGuideItems} items · ${allProducts.length} unique`
                       : `${allProducts.length} items`}
                 </Badge>
               </div>
             </div>
           </div>
 
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 [&>a]:flex-1 [&>button]:flex-1 sm:w-auto sm:self-center sm:[&>a]:flex-none sm:[&>button]:flex-none">
-           {canAddProducts && can(role, "orderGuide.products") ? (
-              <Button asChild variant="outline" size="sm" className="min-h-11 leading-tight sm:min-h-8">
-                {/* <Link href="/catalog"> */}
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0 sm:self-center">
+            {canAddProducts && can(role, "orderGuide.products") ? (
+              <Button asChild size="sm" className="h-9 min-w-max grow whitespace-nowrap sm:h-8 sm:grow-0">
                 <Link
                   href={
                     selectedGroup.isAll
@@ -2970,7 +3007,7 @@ export function OrderGuideProductsList({
                   }
                 >
                   <Plus className="size-4" />
-                  Add items
+                  Add Items
                 </Link>
               </Button>
             ) : null}
@@ -2978,9 +3015,9 @@ export function OrderGuideProductsList({
             {canAddProducts ? (
               <Button
                 type="button"
-                variant={isOnDashboard ? "destructive" : "outline"}
+                variant={isOnDashboard ? "destructive" : "default"}
                 size="sm"
-                className="min-h-11 leading-tight sm:min-h-8"
+                className="h-9 min-w-max grow whitespace-nowrap sm:h-8 sm:grow-0"
                 disabled={isUpdatingQuickOrder}
                 onClick={toggleDashboardQuickOrder}
               >
@@ -2998,8 +3035,8 @@ export function OrderGuideProductsList({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-2 pb-2 pt-0 lg:px-3 lg:pb-3">
-          <div className="relative min-w-0 basis-full sm:basis-auto sm:flex-1">
+        <div className="flex shrink-0 flex-col gap-2 border-b px-2 pb-2 sm:flex-row sm:items-center lg:px-3 lg:pb-3">
+          <div className="relative min-w-0 sm:flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={productSearch}
@@ -3010,64 +3047,90 @@ export function OrderGuideProductsList({
             />
           </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-9">
-                Sort by <ChevronDown className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-58">
-              <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
-                <DropdownMenuRadioItem value="custom">Custom order</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="name-asc">
-                  Item name A-Z
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="name-desc">
-                  Item name Z-A
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="code-asc">
-                  Item code (Low to high)
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="code-desc">
-                  Item code (High to low)
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <div
-            role="group"
-            aria-label="Product layout"
-            className="flex items-center rounded-lg border bg-muted/40 p-1"
-          >
-            <Button
-              variant={layout === "list" ? "default" : "ghost"}
-              size="icon-sm"
-              className={
-                layout === "list" ? "shadow-sm" : "text-muted-foreground"
-              }
-              aria-label="List layout"
-              title="List layout"
-              aria-pressed={layout === "list"}
-              onClick={() => setLayout("list")}
-            >
-              <List className="size-4" />
-            </Button>
-            <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-            <Button
-              variant={layout === "card" ? "default" : "ghost"}
-              size="icon-sm"
-              className={
-                layout === "card" ? "shadow-sm" : "text-muted-foreground"
-              }
-              aria-label="Card layout"
-              title="Card layout"
-              aria-pressed={layout === "card"}
-              onClick={() => setLayout("card")}
-            >
-              <LayoutGrid className="size-4" />
-            </Button>
-          </div>
+          <div className="flex min-w-0 items-center gap-1.5 sm:shrink-0 sm:gap-2">
+            {groupOptions ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="h-9 w-36 shrink justify-between max-sm:gap-1 max-sm:px-2 sm:shrink-0">
+                    <span className="sr-only">{t("filterByGroup")}: </span>
+                    <span className="truncate">{groupOptions.get(activeGroupFilter)}</span>
+                    <ChevronDown className="size-3.5 sm:size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-58">
+                  <DropdownMenuRadioGroup
+                    value={activeGroupFilter}
+                    onValueChange={(value) => setGroupFilter({ orderId: selectedOrder.id, value })}
+                  >
+                    {[...groupOptions].map(([value, label]) => (
+                      <DropdownMenuRadioItem key={value} value={value}>
+                        <span className="truncate">{label}</span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
 
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="h-9 whitespace-nowrap max-sm:px-2">
+                  Sort by <ChevronDown className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-58">
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
+                  <DropdownMenuRadioItem value="custom">Custom order</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="name-asc">
+                    Item name A-Z
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="name-desc">
+                    Item name Z-A
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="code-asc">
+                    Item code (Low to high)
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="code-desc">
+                    Item code (High to low)
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <div
+              role="group"
+              aria-label="Product layout"
+              className="ml-auto flex shrink-0 items-center rounded-lg border bg-muted/40 p-1 sm:ml-0"
+            >
+              <Button
+                variant={layout === "list" ? "default" : "ghost"}
+                size="icon-sm"
+                className={
+                  layout === "list" ? "shadow-sm" : "text-muted-foreground"
+                }
+                aria-label="List layout"
+                title="List layout"
+                aria-pressed={layout === "list"}
+                onClick={() => setLayout("list")}
+              >
+                <List className="size-4" />
+              </Button>
+              <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+              <Button
+                variant={layout === "card" ? "default" : "ghost"}
+                size="icon-sm"
+                className={
+                  layout === "card" ? "shadow-sm" : "text-muted-foreground"
+                }
+                aria-label="Card layout"
+                title="Card layout"
+                aria-pressed={layout === "card"}
+                onClick={() => setLayout("card")}
+              >
+                <LayoutGrid className="size-4" />
+              </Button>
+            </div>
+          </div>
         </div>
 
         {products.length > 0 && (canEdit || canPlaceOrder) && (
@@ -3166,7 +3229,7 @@ export function OrderGuideProductsList({
             <EmptyProductsCard canAddProducts={canAddProducts} />
           ) : products.length === 0 ? (
             <div className="grid min-h-[240px] place-items-center text-sm text-muted-foreground">
-              No products match your search.
+              {isGroupFiltered ? "No products match your filters." : "No products match your search."}
             </div>
           ) : (
             <DndContext
@@ -3206,6 +3269,8 @@ export function OrderGuideProductsList({
                       <SavedProductCard
                         key={product.id}
                         product={product}
+                        groupName={groupsByProductId?.get(product.id)?.name ?? fallbackGroupName}
+                        isUngrouped={isAllView && !groupsByProductId.has(product.id)}
                         layout={layout}
                         selected={selectedIds.includes(product.id)}
                         onSelect={() => setSelection({ group: selectionKey, ids: selectedIds.includes(product.id) ? selectedIds.filter((id) => id !== product.id) : [...selectedIds, product.id] })}

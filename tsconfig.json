@@ -29,7 +29,8 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts",
-    "app/page.jsx",
+    "app/(overview)/page.jsx",
+    "app/(overview)/layout.jsx",
     "app/layout.jsx"
 , "components/team-switcher.jsx", "components/nav-user.jsx", "components/mode-toggle.jsx"  ],
   "exclude": ["node_modules"]

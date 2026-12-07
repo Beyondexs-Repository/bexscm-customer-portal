@@ -59,19 +59,15 @@ import { cn } from "@/lib/utils";
 
 
 
-function countOrderProducts(order) {
-  return order.groups.reduce(
-    (total, group) => total + group.products.length,
-    0,
-  );
-}
+export function getAllOrderGuideProducts(order) {
+  const groupedProducts = order.groups.flatMap((group) => group.products);
+  const products = new Map(groupedProducts.map((product) => [product.id, product]));
 
-function countUniqueOrderProducts(order) {
-  return new Set(
-    order.groups.flatMap((group) =>
-      group.products.map((product) => product.id),
-    ),
-  ).size;
+  for (const product of order.ungroupedItems ?? []) {
+    if (!products.has(product.id)) products.set(product.id, product);
+  }
+
+  return [...products.values()];
 }
 
 function touchOrder(order) {
@@ -185,6 +181,7 @@ function OrderGuideCard({
   canDelete,
 }) {
   const t = useTranslations("orderGuide");
+  const allProducts = getAllOrderGuideProducts(order);
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -236,12 +233,12 @@ function OrderGuideCard({
           <div className="min-w-0 space-y-1">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="truncate text-sm font-semibold">{order.name}</h3>
-            <span className="shrink-0 rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400">
-      Ungrouped: {order.ungroupedCount ?? 0}
-    </span>
+              <span className="shrink-0 rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400">
+                {t("ungrouped")}: {order.ungroupedCount ?? 0}
+              </span>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {countOrderProducts(order)} items -{" "}
+              {allProducts.length} items -{" "}
               {formatUpdatedAt(order.updatedAt)}
             </p>
           </div>
@@ -273,7 +270,7 @@ function OrderGuideCard({
               All
             </button>
             <span className="rounded-full bg-background/75 px-2 py-0.5 text-xs font-semibold">
-              {countUniqueOrderProducts(order)}
+              {allProducts.length}
             </span>
             {canEdit ? (
               <DropdownMenu>
@@ -293,9 +290,7 @@ function OrderGuideCard({
                         id: "all",
                         name: "All",
                         isAll: true,
-                        products: order.groups.flatMap(
-                          (group) => group.products,
-                        ),
+                        products: allProducts,
                       })
                     }
                     disabled={!canAct(role, "orderGuide.groups")}
@@ -1154,6 +1149,9 @@ export function OrderGuideList({
 
       const formattedOrderGuides = await Promise.all(
         apiOrderGuides.map(async (item) => {
+          const ungroupedItems = Array.isArray(item.items)
+            ? item.items.map(mapOrderGroupItemToProduct)
+            : [];
           const order = {
             id: String(item.orderGuideID),
             name: item.name,
@@ -1165,8 +1163,8 @@ export function OrderGuideList({
             updatedAt: item.updatedDTS || item.createdDTS,
             quickOrder: item.quickOrder,
             groups: [],
-            // count of the response's top-level "items" array (ungrouped items)
-            ungroupedCount: Array.isArray(item.items) ? item.items.length : 0,
+            ungroupedItems,
+            ungroupedCount: ungroupedItems.length,
           };
 
           try {
@@ -1527,17 +1525,13 @@ export function OrderGuideList({
     const currentOrder =
       quickOrders.find((o) => o.id === dialog.order.id) ?? dialog.order;
 
-    // "All" -> every group's items, otherwise only this group's items
-    const targetGroups = dialog.group.isAll
-      ? currentOrder.groups
-      : currentOrder.groups.filter((g) => g.id === dialog.group.id);
-
-    const items = targetGroups
-      .flatMap((g) => g.products)
-      .map((p) => ({
-        orderGroupItemID: Number(p.orderGroupItemID),
-        parValue: value,
-      }));
+    const targetProducts = dialog.group.isAll
+      ? getAllOrderGuideProducts(currentOrder)
+      : currentOrder.groups.find((group) => group.id === dialog.group.id)?.products ?? [];
+    const items = targetProducts.map((product) => ({
+      orderGroupItemID: Number(product.orderGroupItemID),
+      parValue: value,
+    }));
 
     if (items.length === 0) {
       setNameDialogError("There are no products to update.");
@@ -1556,20 +1550,21 @@ export function OrderGuideList({
       console.log("Bulk PAR updated:", result);
 
       // API succeeded -> update the UI
+      const updatePar = (product) => ({ ...product, par: value });
       setQuickOrders((orders) =>
         orders.map((order) =>
           order.id === dialog.order.id
             ? touchOrder({
               ...order,
+              ungroupedItems: dialog.group.isAll
+                ? order.ungroupedItems?.map(updatePar)
+                : order.ungroupedItems,
               groups: order.groups.map((group) =>
                 dialog.group.isAll || group.id === dialog.group.id
                   ? {
                     ...group,
                     par: value,
-                    products: group.products.map((product) => ({
-                      ...product,
-                      par: value,
-                    })),
+                    products: group.products.map(updatePar),
                   }
                   : group,
               ),
@@ -1974,7 +1969,7 @@ export function OrderGuideList({
                       setExpandedOrderId(orderId);
                       setSelectedOrderId(orderId);
                       setSelectedGroupId(groupId);
-                      loadItemsForGroup(orderId, groupId);
+                      if (groupId !== "all") loadItemsForGroup(orderId, groupId);
                     }}
                     onOpenRenameOrder={openRenameOrder}
                     onOpenRenameGroup={openRenameGroup}
@@ -2014,7 +2009,7 @@ export function OrderGuideList({
                         </h3>
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
-                        {countOrderProducts(activeOrder)} items -{" "}
+                        {getAllOrderGuideProducts(activeOrder).length} items -{" "}
                         {formatUpdatedAt(activeOrder.updatedAt)}
                       </p>
                     </div>

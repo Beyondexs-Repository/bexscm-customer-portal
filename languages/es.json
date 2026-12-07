@@ -336,6 +336,9 @@
     "parValue": "Valor PAR",
     "loading": "Cargando guías de pedidos...",
 "allGroup": "Todos",
+    "allGroups": "Todos los grupos",
+    "filterByGroup": "Filtrar por grupo",
+    "ungrouped": "Sin grupo",
 "toast": {
   "userNotFound": "No se pudo identificar al usuario que inició sesión.",
   "customerNotFound": "No se pudo identificar al cliente.",

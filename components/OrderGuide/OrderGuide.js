@@ -25,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useQuickOrders } from "@/app/context/app-context";
-import { OrderGuideList } from "./OrderGuideList";
+import { getAllOrderGuideProducts, OrderGuideList } from "./OrderGuideList";
 import { OrderGuideProductsList } from "./OrderGuideProductsList";
 import { getConfig } from "@/lib/config";
 
@@ -81,15 +81,6 @@ function OrderGuideContent({ initialOrderGuideId }) {
   const selectedOrder = selectedOrderId
     ? (quickOrders.find((order) => order.id === selectedOrderId) ?? null)
     : null;
-  const allProducts = selectedOrder
-    ? Array.from(
-      new Map(
-        selectedOrder.groups
-          .flatMap((group) => group.products)
-          .map((product) => [product.id, product]),
-      ).values(),
-    )
-    : [];
   const storedSelectedGroup =
     selectedOrder?.groups.find((group) => group.id === selectedGroupId) ??
     selectedOrder?.groups[0] ??
@@ -98,8 +89,8 @@ function OrderGuideContent({ initialOrderGuideId }) {
     selectedOrder && selectedGroupId === "all"
       ? {
         id: "all",
-       name: t("allGroup"),
-        products: allProducts,
+        name: t("allGroup"),
+        products: getAllOrderGuideProducts(selectedOrder),
         isAll: true,
       }
       : storedSelectedGroup;

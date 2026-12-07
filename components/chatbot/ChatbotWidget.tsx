@@ -1,6 +1,6 @@
 "use client"
 import { getCustomerNumber } from "@/lib/customer"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
 
 import * as React from "react"
 import {
@@ -120,7 +120,6 @@ const formatFileSize = (bytes: number) => {
 
 export function ChatbotWidget() {
   const router = useRouter()
-  const pathname = usePathname()
   const cartContext = (useCart() as unknown) as {
     importDocumentCartApi?: (params: { file: File; custnmbr?: string }) => Promise<unknown>
     fetchCustomerCart?: (custnmbr?: string) => Promise<unknown>
@@ -150,7 +149,7 @@ export function ChatbotWidget() {
     if (isOpen) {
       scrollToBottom()
     }
-  }, [messages, isOpen, pendingAttachments, pathname])
+  }, [messages, isOpen, pendingAttachments])
 
   const renderFileIcon = (type: AttachedFileItem["type"], ext: string) => {
     switch (type) {
@@ -509,8 +508,6 @@ export function ChatbotWidget() {
       handleSendMessage()
     }
   }
-
-  if (pathname === "/messages" || pathname === "/messages/") return null
 
   return (
     <>

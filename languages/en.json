@@ -371,6 +371,9 @@
     "parValue": "PAR value",
     "loading": "Loading order guides...",
     "allGroup": "All",
+    "allGroups": "All groups",
+    "filterByGroup": "Filter by group",
+    "ungrouped": "Ungrouped",
     "toast": {
       "userNotFound": "Unable to identify the logged-in user.",
       "customerNotFound": "Unable to identify the customer.",
