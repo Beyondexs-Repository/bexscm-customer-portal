@@ -186,16 +186,51 @@ function isChanged(fb, prev) {
   return false                                // same like → skip
 }
 
-export function buildRatingsFormData(items, ratings, savedRatings = {}) {
+// export function buildRatingsFormData(items, ratings, savedRatings = {}) {
+//   const formData = new FormData()
+//   let index = 0
+
+//   items.forEach((item) => {
+//     const fb = ratings[item.id]
+//     // if (!isChanged(fb, savedRatings[item.id])) return
+//       if (!fb?.rating) return
+//     if (isItemLocked(item, savedRatings)) return   // already rated → never send
+
+
+//     const isPositive = fb.rating === "up"
+//     const prefix = `items[${index}]`
+//     const orderDetailId = String(item.orderDetailID ?? item.id).replace(/^item-/, "")
+
+//     formData.append(`${prefix}.OrderDetailID`, orderDetailId)
+//     formData.append(`${prefix}.IsPositive`, String(isPositive))
+
+//     if (!isPositive) {
+//       if (fb.review?.trim()) formData.append(`${prefix}.Review`, fb.review.trim())
+//       if (fb.imageFile) formData.append(`${prefix}.ReviewImageFile`, fb.imageFile, fb.imageFile.name)
+//     }
+//     index++
+//   })
+
+//   return { formData, count: index }
+// }
+
+// export function isItemLocked(item, savedRatings = {}) {
+//   const saved = savedRatings[item.id]
+//   return !!(saved?.rating || saved?.locked || item.alreadyRated)
+// }
+// export function isItemLocked(item, savedRatings = {}) {
+//   const saved = savedRatings[item.id]
+//   return !!(item.isRated || saved?.rating || saved?.locked)
+// }
+
+export function buildRatingsFormData(items, drafts, savedRatings = {}) {
   const formData = new FormData()
   let index = 0
 
   items.forEach((item) => {
-    const fb = ratings[item.id]
-    // if (!isChanged(fb, savedRatings[item.id])) return
-      if (!fb?.rating) return
-    if (isItemLocked(item, savedRatings)) return   // already rated → never send
-
+    const fb = drafts[item.id]
+    if (!fb?.rating) return
+    if (isItemLocked(item, savedRatings)) return
 
     const isPositive = fb.rating === "up"
     const prefix = `items[${index}]`
@@ -213,14 +248,9 @@ export function buildRatingsFormData(items, ratings, savedRatings = {}) {
 
   return { formData, count: index }
 }
-
-// export function isItemLocked(item, savedRatings = {}) {
-//   const saved = savedRatings[item.id]
-//   return !!(saved?.rating || saved?.locked || item.alreadyRated)
-// }
 export function isItemLocked(item, savedRatings = {}) {
   const saved = savedRatings[item.id]
-  return !!(item.isRated || saved?.rating || saved?.locked)
+  return !!(item.isRated || saved?.locked)   // remove saved?.rating
 }
 
 export default function OrderItemRatings({ open, onOpenChange, items = [], ratings = {}, onSubmit }) {
@@ -238,6 +268,8 @@ export default function OrderItemRatings({ open, onOpenChange, items = [], ratin
       setSubmitting(false);
     }
   }
+
+
   
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -275,7 +307,10 @@ export default function OrderItemRatings({ open, onOpenChange, items = [], ratin
           {/* <Button disabled={loadingImages > 0 || submitting} onClick={handleSubmit}>
   {submitting ? "Submitting…" : "Submit"}
 </Button> */}
- <Button disabled={loadingImages > 0 || submitting || allLocked} onClick={handleSubmit}>
+ <Button disabled={loadingImages > 0 || submitting || allLocked} 
+ onClick={handleSubmit}
+// onClick={() => handleSubmitRatings(drafts)}
+ >
     {submitting ? "Submitting…" : allLocked ? "All items rated" : "Submit"}
   </Button>
         </DialogFooter>
