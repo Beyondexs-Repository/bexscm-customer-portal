@@ -358,6 +358,47 @@ export const GetOrderGuideList = createAsyncThunk(
   }
 );
 
+export const GetoverviewquickorderGuideList = createAsyncThunk(
+  "overview/quickorder",
+  async (_, { rejectWithValue }) => {
+    try {
+      const custnmbr = localStorage.getItem("custnmbr");
+
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/customer/${custnmbr}`;
+      // const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/customer/full/${custnmbr}`;
+
+      const response = await axios.get(URL, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      });
+
+      const result = response.data;
+
+      if (result?.success === false) {
+        throw new Error(
+          result?.Msg ||
+          result?.message ||
+          "Failed to fetch order guides."
+        );
+      }
+
+      const list = Array.isArray(result)
+        ? result
+        : Array.isArray(result?.data)
+          ? result.data
+          : [];
+
+      return list;
+    } catch (error) {
+      return rejectWithValue(
+        error.response ? error.response.data : error.message
+      );
+    }
+  }
+);
+
 
 // ── GET /orderguidegroups/orderguide/{orderGuideID} ──────────────────────────
 export const GetOrderGuideGroups = createAsyncThunk(

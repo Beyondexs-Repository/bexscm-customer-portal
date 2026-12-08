@@ -810,23 +810,59 @@ export const PutBulkPar = createAsyncThunk(
 )
 
 // ── PUT /ordergroupitems/sequence  (drag-and-drop reorder) ───────────────────
+// export const PutItemSequence = createAsyncThunk(
+//   "orderGuide/PutItemSequence",
+//   async ({ orderGuideGroupID, orderGroupItemIds, modifyBY }, { rejectWithValue }) => {
+//     try {
+//       // const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems/sequence`
+//       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems/reorder`
+//       console.log("PutItemSequence URL:", URL)
+
+//       const response = await axios.put(
+//         URL,
+//         { orderGuideGroupID, orderGroupItemIds, modifyBY },
+//         {
+//           headers: {
+//             Accept: "application/json",
+//             Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+//           },
+//         }
+//       )
+
+//       if (response.data?.success === false) {
+//         throw new Error(response.data?.Msg || response.data?.message || "Failed to reorder items.")
+//       }
+
+//       return response.data
+//     } catch (error) {
+//       return rejectWithValue(error.response ? error.response.data : error.message)
+//     }
+//   }
+// )
 export const PutItemSequence = createAsyncThunk(
   "orderGuide/PutItemSequence",
-  async ({ orderGuideGroupID, orderGroupItemIds, modifyBY }, { rejectWithValue }) => {
+  async (
+    { orderGuideID, orderGuideGroupID, orderGroupItemIds, modifyBY },
+    { rejectWithValue }
+  ) => {
     try {
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems/sequence`
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems/reorder`
       console.log("PutItemSequence URL:", URL)
 
-      const response = await axios.put(
-        URL,
-        { orderGuideGroupID, orderGroupItemIds, modifyBY },
-        {
-          headers: {
-            Accept: "application/json",
-            Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
-          },
-        }
-      )
+      // Default (ungrouped) -> orderGuideID, real group -> orderGuideGroupID
+      const body =
+        orderGuideID != null
+          ? { orderGuideID, orderGroupItemIds, modifyBY }
+          : { orderGuideGroupID, orderGroupItemIds, modifyBY }
+
+      console.log("PutItemSequence body:", body)
+
+      const response = await axios.put(URL, body, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
 
       if (response.data?.success === false) {
         throw new Error(response.data?.Msg || response.data?.message || "Failed to reorder items.")

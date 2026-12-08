@@ -539,7 +539,7 @@ async function handleConfirm() {
     }
 
     if (adds.length) toast.success(`Products added to ${adds.map((a) => a.group.name).join(", ")}`);
-    if (ungroupedAdds.length) toast.success(`Products added to Ungrouped in ${ungroupedAdds.map((o) => o.name).join(", ")}`);
+    if (ungroupedAdds.length) toast.success(`Products added to Default in ${ungroupedAdds.map((o) => o.name).join(", ")}`);
     if (removes.length) toast.success(`Products removed from ${removes.map((r) => r.group.name).join(", ")}`);
 
     setPending({});
@@ -691,6 +691,27 @@ function handleOpenChange(nextOpen) {
                     </AccordionTrigger>
                     <AccordionContent className="pb-3">
                       <div className="ml-3 space-y-2 border-l pl-3">
+                                                {/* Local-only "Ungrouped" entry */}
+<label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/35 p-2 text-sm transition-colors hover:bg-muted/60">
+  <input
+    type="checkbox"
+    checked={Boolean(localUngrouped[order.id])}
+    disabled={saving}
+    onChange={(event) =>
+      setLocalUngrouped((current) => ({
+        ...current,
+        [order.id]: event.target.checked,
+      }))
+    }
+    className="mt-0.5 size-4 accent-blue-600"
+  />
+  <span className="grid min-w-0 gap-1">
+    <span className="truncate font-medium">Default</span>
+    <span className="truncate text-xs text-muted-foreground">
+      {t("otherItems", { count: order.ungroupedCount ?? 0 })}
+    </span>
+  </span>
+</label>
                         {order.groups.map((group) => {
                           const otherItemCount = group.products.filter(
                             (item) => !selectedProducts.some((s) => isProductInGroup({ products: [item] }, s.id)),
@@ -717,27 +738,7 @@ function handleOpenChange(nextOpen) {
                           );
                         })}
 
-                        {/* Local-only "Ungrouped" entry */}
-<label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/35 p-2 text-sm transition-colors hover:bg-muted/60">
-  <input
-    type="checkbox"
-    checked={Boolean(localUngrouped[order.id])}
-    disabled={saving}
-    onChange={(event) =>
-      setLocalUngrouped((current) => ({
-        ...current,
-        [order.id]: event.target.checked,
-      }))
-    }
-    className="mt-0.5 size-4 accent-blue-600"
-  />
-  <span className="grid min-w-0 gap-1">
-    <span className="truncate font-medium">Ungrouped</span>
-    <span className="truncate text-xs text-muted-foreground">
-      {t("otherItems", { count: order.ungroupedCount ?? 0 })}
-    </span>
-  </span>
-</label>
+
                       </div>
                     </AccordionContent>
                   </AccordionItem>

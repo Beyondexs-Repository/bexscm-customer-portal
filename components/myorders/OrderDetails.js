@@ -228,29 +228,81 @@ function formatDisplayDate(value) {
 
   const ratings = { ...serverRatings, ...(ratingsByOrder[order.id] || {}) }
 
-  const handleSubmitRatings = async (drafts) => {
-    const { formData, count } = buildRatingsFormData(order.items, drafts, ratings)
-    if (!count) {
-      toast.error("Please like or dislike at least one item.")
-      return false                       // keeps the dialog open
-    }
-    try {
-      await dispatch(myOrderitemsRating(formData)).unwrap()
-      toast.success("Thanks for your feedback.")
+  // const handleSubmitRatings = async (drafts) => {
+  //   const { formData, count } = buildRatingsFormData(order.items, drafts, ratings)
+  //   if (!count) {
+  //     toast.error("Please like or dislike at least one item.")
+  //     return false                       // keeps the dialog open
+  //   }
+  //   try {
+  //     await dispatch(myOrderitemsRating(formData)).unwrap()
+  //     toast.success("Thanks for your feedback.")
 
-      const locked = {}
-      Object.entries(drafts).forEach(([id, fb]) => {
-        if (fb?.rating) locked[id] = { ...fb, locked: true }
+  //     const locked = {}
+  //     Object.entries(drafts).forEach(([id, fb]) => {
+  //       if (fb?.rating) locked[id] = { ...fb, locked: true }
+  //     })
+  //     setRatingsByOrder((cur) => ({ ...cur, [order.id]: { ...(cur[order.id] || {}), ...locked } }))
+  //     return true
+  //   } catch (error) {
+  //     toast.error(
+  //       typeof error === "string" ? error : error?.Msg || error?.message || "Unable to submit ratings."
+  //     )
+  //     return false
+  //   }
+  // }
+  const handleSubmitRatings = async (drafts) => {
+  const { formData, count } = buildRatingsFormData(order.items, drafts, ratings)  // ratings, not savedRatings
+
+  // debug: confirm what's actually being sent
+  for (const [k, v] of formData.entries()) console.log(k, v)
+
+  if (count === 0) {
+    toast.error("Please like or dislike at least one item.")
+    return false
+  }
+
+  try {
+    const res = await dispatch(myOrderitemsRating({ data: formData })).unwrap()
+
+    if (res?.savedCount > 0) {
+      const lockedMap = {}
+      res.data.saved.forEach((s) => {
+        // key must match item.id used by the dialog
+        const item = order.items.find(
+          (i) => String(i.orderDetailID ?? i.id).replace(/^item-/, "") === String(s.orderDetailID)
+        )
+        if (!item) return
+        lockedMap[item.id] = {
+          rating: s.isPositive ? "up" : "down",
+          review: s.review || "",
+          image: s.reviewImageUrl || "",
+          locked: true,
+        }
       })
-      setRatingsByOrder((cur) => ({ ...cur, [order.id]: { ...(cur[order.id] || {}), ...locked } }))
-      return true
-    } catch (error) {
-      toast.error(
-        typeof error === "string" ? error : error?.Msg || error?.message || "Unable to submit ratings."
-      )
+      setRatingsByOrder((cur) => ({
+        ...cur,
+        [order.id]: { ...(cur[order.id] || {}), ...lockedMap },
+      }))
+      toast.success("Thanks for your feedback.")
+    }
+
+    if (res?.errorCount > 0) {
+      console.error(res.data.errors)
+      toast.error(`${res.errorCount} item(s) failed to save.`)
       return false
     }
+    if (!res?.savedCount) {
+      toast.error("Nothing was saved.")
+      return false
+    }
+    return true
+  } catch (err) {
+    console.error(err)
+    toast.error(typeof err === "string" ? err : err?.Msg || err?.message || "Unable to submit ratings.")
+    return false
   }
+}
 
   return (
     <section className="flex h-full min-h-0 flex-col rounded-lg border bg-card shadow-sm">
