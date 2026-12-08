@@ -46,7 +46,7 @@ export function LocaleSwitcher() {
     <SidebarMenu>
       <SidebarMenuItem>
         <div className="flex h-7 w-full items-center gap-1.5 overflow-hidden rounded-md px-2 py-1 text-xs group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2!">
-          <LanguagesIcon className="size-4 shrink-0 text-violet-600 dark:text-violet-400" />
+          <LanguagesIcon className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
           <span className="truncate group-data-[collapsible=icon]:hidden"> {t("language")}</span>
           {/* <span className="truncate group-data-[collapsible=icon]:hidden">Language</span> */}
           <span className="ml-auto truncate text-muted-foreground group-data-[collapsible=icon]:hidden">{localeLabels[selectedLocale] ?? localeLabels.en}</span>

@@ -646,7 +646,6 @@ import {
   SearchIcon,
   ShoppingCartIcon,
   Trash2Icon,
-  UploadCloudIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 import { useDispatch } from "react-redux"
@@ -655,7 +654,7 @@ import { cn } from "@/lib/utils"
 import { clearSession } from "@/lib/auth"
 import { useCart } from "@/app/context/app-context"
 import { CartSidebar } from "@/components/cart-sidebar"
-import { GlobalUploadModal } from "@/components/upload/GlobalUploadModal"
+import { AccountMenuPreferences } from "@/components/nav-user"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -663,12 +662,11 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-
+import { LocationSwitcher } from "./location-switcher";
 
 const CUTOFF_TIME = "8:00 AM"
 const CUTOFF_DATE = "6/6"
@@ -892,7 +890,6 @@ const description = headerKey ? tPage(`${headerKey}.description`) : ""
 
   const calendarRef = React.useRef<HTMLDivElement>(null)
   const calendarTriggerRef = React.useRef<HTMLButtonElement>(null)
-  const [uploadOpen, setUploadOpen] = React.useState(false)
   const [cartOpen, setCartOpen] = React.useState(false)
   const [isCheckingOut, setIsCheckingOut] = React.useState(false)
   // const [checkoutDeliveryDate, setCheckoutDeliveryDate] = React.useState("2026-09-21")
@@ -1037,7 +1034,7 @@ async function handleCheckout() {
     <header
       data-slot="site-header"
       className={cn(
-        "@container/header sticky top-0 z-30 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b bg-background px-3 py-2 transition-[width] ease-linear sm:px-4 lg:px-6",
+        "@container/header sticky top-0 z-30 flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-primary/15 bg-background bg-linear-to-r from-primary/4 to-primary/2 px-3 py-2 shadow-xs transition-[width] ease-linear sm:gap-4 sm:px-4 lg:px-6",
         className
       )}
       {...props}
@@ -1046,9 +1043,10 @@ async function handleCheckout() {
         <SidebarTrigger className="-ml-1 shrink-0" />
         <Separator
           orientation="vertical"
-          className="mr-2 data-vertical:h-4 data-vertical:self-auto"
+          className="data-vertical:h-4 data-vertical:self-auto"
         />
-        {(title || description) && (
+        <LocationSwitcher />
+        {/* {(title || description) && (
           <div className="min-w-0 flex-1">
             {title && (
               <h1 className="truncate text-sm font-semibold leading-tight sm:text-base sm:leading-5">
@@ -1061,7 +1059,7 @@ async function handleCheckout() {
               </p>
             )}
           </div>
-        )}
+        )} */}
       </div>
       <div className="flex min-w-0 shrink-0 items-center justify-end gap-2 pr-1 @min-[900px]/header:gap-4">
         {isMessagesPage ? (
@@ -1201,43 +1199,25 @@ async function handleCheckout() {
             <Separator orientation="vertical" className="hidden h-8 @min-[900px]/header:block" />
           </>
         )}
-        <div className="flex shrink-0 items-center gap-0 @min-[900px]/header:contents">
+        {!isMessagesPage && (
           <button
             type="button"
             className={labeledHeaderActionClassName}
-            onClick={() => setUploadOpen(true)}
-            aria-label="Upload Files"
+            onClick={() => setCartOpen(true)}
+            aria-label={t("openCart")}
           >
-            <UploadCloudIcon className="size-5 text-primary @min-[900px]/header:hidden" />
+            <ShoppingCartIcon className="size-5 text-primary @min-[900px]/header:hidden" />
             <HeaderInfoItem
-              icon={UploadCloudIcon}
-              caption={t("aiQuickAction")}
-              label={t("upload")}
+              icon={ShoppingCartIcon}
+              caption={t("cart")}
+              label={formattedCartTotal}
               className="hidden @min-[900px]/header:block"
             />
+            <span className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold leading-none text-primary-foreground @min-[900px]/header:right-1 @min-[900px]/header:-top-1">
+              {itemCount}
+            </span>
           </button>
-          <Separator orientation="vertical" className="hidden h-8 @min-[900px]/header:block" />
-
-          {!isMessagesPage && (
-            <button
-              type="button"
-              className={labeledHeaderActionClassName}
-              onClick={() => setCartOpen(true)}
-              aria-label={t("openCart")}
-            >
-              <ShoppingCartIcon className="size-5 text-primary @min-[900px]/header:hidden" />
-              <HeaderInfoItem
-                icon={ShoppingCartIcon}
-                caption={t("cart")}
-                label={formattedCartTotal}
-                className="hidden @min-[900px]/header:block"
-              />
-              <span className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold leading-none text-primary-foreground @min-[900px]/header:right-1 @min-[900px]/header:-top-1">
-                {itemCount}
-              </span>
-            </button>
-          )}
-        </div>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -1253,9 +1233,9 @@ async function handleCheckout() {
               </Avatar>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-3 px-3 py-2 text-left text-sm">
+              <div className="flex items-center gap-3 px-2.5 py-2 text-left text-sm">
                 <Avatar className="size-9">
                   <AvatarImage src={profile.avatar} alt={profileName} />
                   <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
@@ -1265,18 +1245,21 @@ async function handleCheckout() {
                 <span className="truncate font-medium">{profileName}</span>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem asChild className="px-3 py-2.5">
+              <DropdownMenuItem asChild className="cursor-pointer gap-2 px-2.5 py-2">
                 <Link href={profileUrl}>
-                  <BadgeCheckIcon />
+                  <BadgeCheckIcon className="text-brand" />
                   {t("myProfile")}
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="px-3 py-2.5" onClick={handleLogout}>
-              <LogOutIcon />
+            <AccountMenuPreferences />
+            <DropdownMenuItem
+              variant="destructive"
+              className="mt-1.5 cursor-pointer gap-2 bg-destructive/4 px-2.5 py-2 data-[variant=destructive]:focus:bg-destructive/7 dark:data-[variant=destructive]:focus:bg-destructive/12"
+              onClick={handleLogout}
+            >
+              <LogOutIcon className="text-destructive" />
               {t("logOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -1310,10 +1293,6 @@ async function handleCheckout() {
        onSelectCartGroup={setSelectedCartGroupID}
         onCreate={createCartGroup}
         isCreating={creatingCartGroup}
-      />
-      <GlobalUploadModal
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
       />
     </header>
   )

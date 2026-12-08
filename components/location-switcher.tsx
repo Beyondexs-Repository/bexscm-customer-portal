@@ -1022,11 +1022,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Check, ChevronRight, Loader2, RefreshCw, Search, Store as StoreIcon } from "lucide-react";
+import { Check, ChevronDown, Loader2, RefreshCw, Search, Store as StoreIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { LoadingState } from "@/components/ui/loading-state";
 import { cn } from "@/lib/utils";
 import { GetUserStores, GetAreaList, GetLocationList } from "../redux/slices/getSlice";
 
@@ -1286,25 +1286,30 @@ export function LocationSwitcher() {
       ? "Tap to retry"
       : "";
 
-  const cardClass =
-    "h-auto gap-3 border border-orange-200 bg-gradient-to-r from-sky-100 via-background to-orange-100 px-3 py-3.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 dark:border-orange-900 dark:from-sky-950 dark:to-orange-950";
-
-  const cardContent = isLoadingStores ? (
-    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
-      Loading stores...
-    </span>
-  ) : (
+  const triggerDetails = [triggerName, triggerSubtitle].filter(Boolean).join(", ");
+  const triggerClass =
+    "flex min-h-11 min-w-0 max-w-52 shrink items-center gap-2 py-1 pr-1.5 text-left sm:gap-2.5 sm:pr-2.5 md:max-w-none";
+  const triggerButtonClass = cn(
+    triggerClass,
+    "group rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  );
+  const iconCircleClassName =
+    "grid shrink-0 place-items-center rounded-full bg-brand/8 text-brand dark:bg-brand/12";
+  const TriggerIcon = isLoadingStores ? Loader2 : loadFailed ? RefreshCw : StoreIcon;
+  const triggerContent = (
     <>
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-200 text-orange-500 group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:bg-transparent dark:bg-sky-900">
-        {loadFailed ? (
-          <RefreshCw className="size-5 group-data-[collapsible=icon]:size-4" />
-        ) : (
-          <StoreIcon className="size-5 group-data-[collapsible=icon]:size-4" />
-        )}
+      <span aria-hidden="true" className={cn(iconCircleClassName, "size-8 sm:size-9")}>
+        <TriggerIcon className={cn("size-5", isLoadingStores && "animate-spin")} />
       </span>
-      <span className="grid min-w-0 flex-1 gap-0.5 text-left group-data-[collapsible=icon]:hidden">
-        <span className=" text-xs font-semibold">{triggerName}</span>
-        {/* {triggerSubtitle && <span className="truncate text-xs text-muted-foreground">{triggerSubtitle}</span>} */}
+      <span className="grid min-w-0 flex-1 gap-0.5 md:wrap-anywhere">
+        <span className="text-[14px] leading-4 font-semibold text-foreground transition-colors group-hover:text-brand">
+          {triggerName}
+        </span>
+        {triggerSubtitle && (
+          <span className="text-[10px] mt-0.5 leading-3 font-medium text-muted-foreground max-md:truncate">
+            {triggerSubtitle}
+          </span>
+        )}
       </span>
     </>
   );
@@ -1320,45 +1325,44 @@ export function LocationSwitcher() {
         setOpen(nextOpen);
       }}
     >
-      <SidebarMenu>
-        <SidebarMenuItem>
-          {canSwitch ? (
-            <DialogTrigger asChild>
-              <SidebarMenuButton
-                size="lg"
-                tooltip="Switch location"
-                aria-label={`Switch location: ${triggerName}${triggerSubtitle ? `, ${triggerSubtitle}` : ""}`}
-                className={cardClass}
-              >
-                {cardContent}
-                <ChevronRight className="ml-auto size-4 text-primary group-data-[collapsible=icon]:hidden" />
-              </SidebarMenuButton>
-            </DialogTrigger>
-          ) : loadFailed ? (
-            // failed and nothing cached: the card becomes a retry button
-            <SidebarMenuButton
-              size="lg"
-              tooltip="Retry loading locations"
-              aria-label="Retry loading locations"
-              className={cardClass}
-              onClick={retry}
-            >
-              {cardContent}
-            </SidebarMenuButton>
-          ) : (
-            <SidebarMenuButton asChild size="lg" tooltip={triggerName} className={cn(cardClass, "cursor-default")}>
-              <div role="group" aria-label={`Location: ${triggerName}${triggerSubtitle ? `, ${triggerSubtitle}` : ""}`}>
-                {cardContent}
-              </div>
-            </SidebarMenuButton>
-          )}
-        </SidebarMenuItem>
-      </SidebarMenu>
+      {canSwitch ? (
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            className={triggerButtonClass}
+            aria-label={`Switch location: ${triggerDetails}`}
+            title={triggerDetails}
+          >
+            {triggerContent}
+            <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          </button>
+        </DialogTrigger>
+      ) : loadFailed ? (
+        <button
+          type="button"
+          className={triggerButtonClass}
+          aria-label="Retry loading locations"
+          onClick={retry}
+        >
+          {triggerContent}
+        </button>
+      ) : (
+        <div className={triggerClass} title={triggerDetails}>
+          {triggerContent}
+        </div>
+      )}
 
       <DialogContent className="gap-4 sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="pr-6 text-lg font-semibold">Switch location</DialogTitle>
-          <DialogDescription>Select a store location to view and manage its data.</DialogDescription>
+        <DialogHeader className="flex-row items-center gap-3 pr-6">
+          <span aria-hidden="true" className={cn(iconCircleClassName, "size-12")}>
+            <StoreIcon className="size-6" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <DialogTitle className="text-lg font-semibold">Switch location</DialogTitle>
+            <DialogDescription className="text-[0.8125rem]">
+              Select a store location to view and manage its data.
+            </DialogDescription>
+          </div>
         </DialogHeader>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -1372,10 +1376,7 @@ export function LocationSwitcher() {
         </div>
         <div className="max-h-[45vh] space-y-2 overflow-y-auto p-0.5" role="group" aria-label="Store locations">
           {loadingFlag && !hasStores && (
-            <p className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              Loading locations...
-            </p>
+            <LoadingState className="min-h-32">Loading locations...</LoadingState>
           )}
 
           {loadFailed && (

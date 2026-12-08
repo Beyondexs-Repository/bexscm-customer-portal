@@ -8,6 +8,7 @@ import { Tabs } from "radix-ui"
 import { ChevronDownIcon, Loader2, LockIcon, UsersIcon, MinusIcon, MoreVertical, PlusIcon, ShoppingBagIcon, ShoppingCartIcon, Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { LoadingState } from "@/components/ui/loading-state"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import {
@@ -397,14 +398,7 @@ export function CartSidebar({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-0 pb-3">
           {isLoading ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex flex-col h-full items-center justify-center gap-2 text-center text-muted-foreground"
-            >
-              <Loader2 className="size-6 animate-spin text-primary" />
-              <p className="text-xs font-medium">{t("loadingCart")}</p>
-            </div>
+            <LoadingState className="min-h-full">{t("loadingCart")}</LoadingState>
           ) :
             isEmpty ? (
               <div className="flex h-full items-center justify-center">

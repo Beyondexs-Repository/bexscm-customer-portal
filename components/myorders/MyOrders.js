@@ -235,6 +235,9 @@ import { cn } from "@/lib/utils"
 import OrderList from "./OrderList"
 import OrderDetails from "./OrderDetails"
 
+const MIN_DETAILS_WIDTH = 430
+const DEFAULT_DETAILS_WIDTH = 460
+
 export const statusFilters = ["all", "upcoming", "past"]
 export const typeFilters = ["App/Web", "Others"]
 
@@ -298,35 +301,28 @@ export default function MyOrders() {
   const [orderList, setOrderList] = useState([]);
 
 
-  // Draggable settings
   const gridRef = useRef(null)
-const dragRef = useRef(null)
-const [detailsWidth, setDetailsWidth] = useState(430)
-const [maxDetailsWidth, setMaxDetailsWidth] = useState(430)
-const [isResizing, setIsResizing] = useState(false)
-const panelWidth = Math.min(detailsWidth, maxDetailsWidth)
+  const dragRef = useRef(null)
+  const [detailsWidth, setDetailsWidth] = useState(DEFAULT_DETAILS_WIDTH)
+  const [maxDetailsWidth, setMaxDetailsWidth] = useState(DEFAULT_DETAILS_WIDTH)
+  const [isResizing, setIsResizing] = useState(false)
+  const panelWidth = Math.min(detailsWidth, maxDetailsWidth)
 
-useEffect(() => {
-  const grid = gridRef.current
+  useEffect(() => {
+    const grid = gridRef.current
 
-  const observer = new ResizeObserver(([entry]) => {
-    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0
+    const observer = new ResizeObserver(([entry]) => {
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0
+      setMaxDetailsWidth(Math.max(DEFAULT_DETAILS_WIDTH, (entry.contentRect.width - gap) * 0.4))
+    })
 
-    // Preserve the original width if 40% would make the panel smaller.
-    setMaxDetailsWidth(
-      Math.max(430, (entry.contentRect.width - gap) * 0.4)
-    )
-  })
+    observer.observe(grid)
+    return () => observer.disconnect()
+  }, [])
 
-  observer.observe(grid)
-  return () => observer.disconnect()
-}, [])
-
-function resizeDetails(width) {
-  setDetailsWidth(
-    Math.min(maxDetailsWidth, Math.max(430, width))
-  )
-}
+  function resizeDetails(width) {
+    setDetailsWidth(Math.min(maxDetailsWidth, Math.max(MIN_DETAILS_WIDTH, width)))
+  }
 
   const handleRefresh = useCallback(() => {
     setRefreshKey((prev) => prev + 1)
@@ -457,8 +453,8 @@ function resizeDetails(width) {
   >
     <div
       className={cn(
-        "min-h-0",
-        selectedOrder ? "hidden xl:block" : "block",
+        "min-h-0 min-w-0 flex-col",
+        selectedOrder ? "hidden xl:flex" : "flex",
       )}
     >
       <OrderList
@@ -494,7 +490,7 @@ function resizeDetails(width) {
         aria-label="Resize order details"
         aria-orientation="vertical"
         aria-controls="order-details-panel"
-        aria-valuemin={430}
+        aria-valuemin={MIN_DETAILS_WIDTH}
         aria-valuemax={Math.round(maxDetailsWidth)}
         aria-valuenow={Math.round(panelWidth)}
         tabIndex={0}
@@ -550,7 +546,7 @@ function resizeDetails(width) {
           event.preventDefault()
 
           if (event.key === "Home") {
-            resizeDetails(430)
+            resizeDetails(MIN_DETAILS_WIDTH)
           } else if (event.key === "End") {
             resizeDetails(maxDetailsWidth)
           } else {
@@ -560,7 +556,7 @@ function resizeDetails(width) {
             )
           }
         }}
-        onDoubleClick={() => setDetailsWidth(430)}
+        onDoubleClick={() => setDetailsWidth(DEFAULT_DETAILS_WIDTH)}
       >
         <span
           className={cn(

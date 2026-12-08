@@ -5233,6 +5233,7 @@ import { PaginationCustomUsers } from "@/components/ui/pagination-custom";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { LoadingState } from "@/components/ui/loading-state";
 import { Switch } from "@/components/ui/switch";
 import {
   Combobox, ComboboxValue, ComboboxChips, ComboboxChip,
@@ -6484,7 +6485,7 @@ console.log("reportsToData", reportsToData);
 
   // ── 5.8 Render ──────────────────────────────────────────────
   return (
-    <section className="@container/roles min-w-0 space-y-3 p-3 sm:space-y-4 sm:p-4">
+    <section className="@container/roles flex min-h-full min-w-0 flex-col gap-3 p-3 sm:gap-4 sm:p-4">
       {/* ---------- Role tabs (driven by employee.view -> visibleRoles) ---------- */}
       <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         {/* wide screens */}
@@ -6651,14 +6652,7 @@ console.log("reportsToData", reportsToData);
 
       {/* ---------- Users table ---------- */}
       {isLoading ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex min-h-80 flex-col items-center justify-center gap-2 p-6 text-muted-foreground"
-        >
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="text-xs font-medium">Loading Users...</p>
-        </div>
+        <LoadingState className="min-h-32 flex-1">Loading Users...</LoadingState>
       ) : (
         <div className="min-w-0 overflow-x-auto rounded-lg border">
           <table
@@ -6873,14 +6867,7 @@ console.log("reportsToData", reportsToData);
 
           {/* loader while GET /users/:id is in flight (edit only) */}
           {editing?.id && !editing.hydrated && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-muted-foreground"
-            >
-              <Loader2 className="size-6 animate-spin text-primary" />
-              <p className="text-xs font-medium">Loading user...</p>
-            </div>
+            <LoadingState className="flex-1">Loading user...</LoadingState>
           )}
 
           {/* form: always for Add, for Edit only after the user is loaded */}

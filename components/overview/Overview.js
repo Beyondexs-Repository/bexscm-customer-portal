@@ -243,51 +243,60 @@ import { useEffect, useState } from "react"
 import { useDispatch } from "react-redux"
 import {
   BookOpen,
-  ClipboardList,
-  MessageSquareText,
-  ShoppingBag,
+  ChartNoAxesCombined,
+  MessageCircle,
   ReceiptTextIcon,
+  UploadCloudIcon,
 } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { GlobalUploadModal } from "@/components/upload/GlobalUploadModal"
+import { LoadingState } from "@/components/ui/loading-state"
 import QuickOrderGuide from "./QuickOrderGuide"
 import WelcomeCard from "./WelcomeCard"
 import RecentInvoicesTable from "../overview/Recentinvoicestable"
 import RecommendedItems from "./RecommendedItems"
-import OverviewSkeleton from "./OverviewSkeleton"
 import { cn } from "@/lib/utils"
-import { can } from "@/lib/permissions"
 import { GetOverviewlist } from "../../redux/slices/getSlice"
 
 const quickActions = [
   {
-    key: "orderGuide",
-    href: "/order-guide",
-    icon: BookOpen,
-    iconClassName:
-      "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300",
-  },
-  {
-    key: "catalog",
-    href: "/catalog",
-    icon: ShoppingBag,
-    iconClassName:
-      "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
-  },
-  {
-    key: "recentOrders",
-    href: "/my-orders",
-    icon: ClipboardList,
-    iconClassName:
-      "bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300",
-  },
-  {
-    key: "messages",
+    key: "invoices",
     href: "/invoices",
     icon: ReceiptTextIcon,
     iconClassName:
       "bg-cyan-50 text-cyan-600 dark:bg-cyan-950/50 dark:text-cyan-300",
   },
+  // {
+  //   key: "orderGuide",
+  //   href: "/order-guide",
+  //   icon: BookOpen,
+  //   iconClassName:
+  //     "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300",
+  // },
+  {
+    key: "chat",
+    href: "/messages",
+    icon: MessageCircle,
+    iconClassName:
+      "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
+  },
+  {
+    key: "metrics",
+    href: "/metrics",
+    icon: ChartNoAxesCombined,
+    iconClassName:
+      "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
+  },
+  {
+    key: "aiUpload",
+    icon: UploadCloudIcon,
+    iconClassName:
+      "bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300",
+  },
 ]
+
+const quickActionClassName =
+  "group flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3 sm:p-3"
 
 function QuickActions() {
   const t = useTranslations("quickActions")
@@ -298,28 +307,43 @@ function QuickActions() {
         {quickActions.map((action) => {
           const Icon = action.icon
 
-          return (
-            <Link
-              key={action.key}
-              href={action.href}
-              className="group flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md sm:gap-3 sm:p-3"
-            >
-              <div
+          const content = (
+            <>
+              <span
                 className={cn(
                   "flex size-9 shrink-0 items-center justify-center rounded-full sm:size-10",
                   action.iconClassName,
                 )}
               >
-                <Icon className="size-4 sm:size-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="break-words text-xs font-semibold sm:text-sm">
+                <Icon aria-hidden="true" className="size-4 sm:size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block break-words text-xs font-semibold sm:text-sm">
                   {t(`${action.key}.title`)}
-                </p>
-                <p className="mt-0.5 hidden line-clamp-2 text-[11px] leading-snug text-muted-foreground sm:block">
+                </span>
+                <span className="mt-0.5 hidden line-clamp-2 text-[11px] leading-snug text-muted-foreground sm:block">
                   {t(`${action.key}.description`)}
-                </p>
-              </div>
+                </span>
+              </span>
+            </>
+          )
+
+          if (action.key === "aiUpload") {
+            return (
+              <GlobalUploadModal
+                key={action.key}
+                trigger={
+                  <button type="button" className={quickActionClassName}>
+                    {content}
+                  </button>
+                }
+              />
+            )
+          }
+
+          return (
+            <Link key={action.key} href={action.href} className={quickActionClassName}>
+              {content}
             </Link>
           )
         })}
@@ -331,14 +355,6 @@ function QuickActions() {
 export default function Overview() {
   const dispatch = useDispatch()
 
-  // Read the role on the client only, so the skeleton matches what will really render
-  const [role, setRole] = useState(null)
-  useEffect(() => {
-    setRole(localStorage.getItem("roles"))
-  }, [])
-  const showInvoices = role === null || can(role, "dashboard.recentInvoices")
-
-  // false on every mount -> skeleton shows until fresh data arrives
   const [overviewReady, setOverviewReady] = useState(false)
 
   // One call feeds WelcomeCard (promotions) and RecommendedItems.
@@ -357,24 +373,19 @@ export default function Overview() {
     }
   }, [dispatch])
 
-  // Don't use overviewStatus here: on a revisit it is still "succeeded" from the
-  // last visit, so one frame of old data would show before it flips to "loading".
-  // A failed call still sets ready, so the real page shows each card's error text.
-  const showSkeleton = !overviewReady
-
   return (
     <>
-      {showSkeleton && <OverviewSkeleton showInvoices={showInvoices} />}
+      {!overviewReady && <LoadingState className="flex-1">Loading overview...</LoadingState>}
 
       {/* Always mounted (but hidden while loading) so the invoices and order guide
           start their own API calls right away instead of waiting for the overview call */}
       <main
-        aria-hidden={showSkeleton}
-        className={cn("gap-3 sm:gap-4", showSkeleton ? "hidden" : "grid")}
+        aria-hidden={!overviewReady}
+        className={cn("gap-3 sm:gap-4", overviewReady ? "grid" : "hidden")}
       >
         <WelcomeCard />
         <QuickActions />
-        <RecommendedItems />
+        {/* <RecommendedItems /> */}
         <div className="grid items-stretch gap-3 sm:gap-4 lg:grid-cols-3">
           <div className="order-1 h-full min-h-0 min-w-0 lg:order-2 lg:col-span-1">
             <QuickOrderGuide />

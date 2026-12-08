@@ -1,9 +1,10 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
-import { Camera, Mail, Pencil, Phone, Save, UserRound, X } from 'lucide-react'
+import { Camera, ChevronDown, Languages, Mail, Monitor, Moon, Pencil, Phone, Save, Settings, Sun, UserRound, X } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 
 import {
   Avatar,
@@ -13,12 +14,22 @@ import {
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useTheme } from '@/components/theme-provider'
+import { localeLabels, locales, setLocalePreference } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 
 const roleMap = {
   O: 'Owner',
@@ -33,19 +44,50 @@ const mobileCountries = getCountries().map((country) => ({
   code: `+${getCountryCallingCode(country)}`,
 }))
 const preferredCountryByCode = { '+1': 'US', '+44': 'GB', '+7': 'RU', '+61': 'AU' }
+const themeIcons = { light: Sun, dark: Moon, system: Monitor }
+const panelClass = '@container gap-4 rounded-2xl ring-border'
+const selectClass =
+  'h-9 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
 
 function getCountryForCode(code) {
   return preferredCountryByCode[code] || mobileCountries.find((item) => item.code === code)?.country || ''
 }
 
+function ProfileCardHeader({ icon: Icon, iconClassName, title, description, children }) {
+  return (
+    <CardHeader className="flex flex-row flex-wrap items-start gap-3">
+      <div className="flex min-w-0 flex-1 basis-40 items-start gap-3">
+        <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-full sm:size-11', iconClassName)}>
+          <Icon className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold leading-snug tracking-tight">{title}</h2>
+          <CardDescription className="text-xs sm:text-sm">{description}</CardDescription>
+        </div>
+      </div>
+      {children}
+    </CardHeader>
+  )
+}
+
 export default function ProfilePage() {
+  const t = useTranslations('profilePage')
+  const tSidebar = useTranslations('sidebar')
+  const locale = useLocale()
+  const { theme, themes, setTheme } = useTheme()
+  const currentTheme = themes.includes(theme) ? theme : 'system'
+  const ThemeIcon = themeIcons[currentTheme]
+  const avatarInput = useRef(null)
+  const avatarReader = useRef(null)
+
   const [name, setName] = useState('')
   const [emailID, setEmailID] = useState('')
   const [countryCode, setCountryCode] = useState('')
   const [mobileCountry, setMobileCountry] = useState('')
   const [mobileNumber, setMobileNumber] = useState('')
-  const [displayRole, setDisplayRole] = useState('Role not assigned')
+  const [displayRole, setDisplayRole] = useState('')
   const [avatar, setAvatar] = useState('')
+  const [avatarError, setAvatarError] = useState('')
   const [isEditing, setIsEditing] = useState(false)
   const [isActive, setIsActive] = useState(null)
 
@@ -74,7 +116,7 @@ export default function ProfilePage() {
     setMobileCountry(getCountryForCode(storedCountryCode))
     setMobileNumber(storedMobile)
     setAvatar(storedAvatar)
-    setDisplayRole(roleMap[storedRole] || 'Role not assigned')
+    setDisplayRole(roleMap[storedRole] || '')
 
     setOriginalProfile({
       name: storedName,
@@ -93,7 +135,10 @@ export default function ProfilePage() {
     setIsEditing(false)
   }
 
-  const handleSave = () => {
+  const handleSave = (event) => {
+    event.preventDefault()
+    if (!isEditing) return
+
     localStorage.setItem('name', name)
     localStorage.setItem('emailID', emailID)
     localStorage.setItem('countryCode', countryCode)
@@ -110,8 +155,12 @@ export default function ProfilePage() {
   }
 
   const handleAvatarChange = (event) => {
-    const file = event.target.files?.[0]
+    const file = event.currentTarget.files?.[0]
     if (!file) return
+    event.currentTarget.value = ''
+    avatarReader.current?.abort()
+    avatarReader.current = null
+    setAvatarError('')
 
     const allowedTypes = [
       'image/jpeg',
@@ -120,25 +169,28 @@ export default function ProfilePage() {
     ]
 
     if (!allowedTypes.includes(file.type)) {
-      alert('Please select a JPG, PNG, or SVG image.')
-      event.target.value = ''
+      setAvatarError('invalidImage')
       return
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      alert('Image size must be 2MB or less.')
-      event.target.value = ''
+      setAvatarError('imageTooLarge')
       return
     }
 
     const reader = new FileReader()
+    avatarReader.current = reader
 
     reader.onload = () => {
       const result = String(reader.result || '')
-      setAvatar(result)
-      localStorage.setItem('avatar', result)
+      try {
+        localStorage.setItem('avatar', result)
+        setAvatar(result)
+      } catch {
+        setAvatarError('imageSaveError')
+      }
     }
-
+    reader.onerror = () => setAvatarError('imageSaveError')
     reader.readAsDataURL(file)
   }
 
@@ -152,127 +204,165 @@ export default function ProfilePage() {
       .slice(0, 2)
       .toUpperCase() || 'U'
 
-  const inputClass = `h-11 rounded-lg pl-10 shadow-none transition-colors ${isEditing ? 'bg-background' : 'border-transparent bg-muted/50'}`
+  const inputClass = cn('h-9 pl-9', isEditing ? 'bg-background' : 'bg-muted/60')
 
   return (
-    <main className="min-h-full bg-muted/20 px-3 py-6 sm:px-6 sm:py-10 lg:px-10">
-      <div className="mx-auto w-full max-w-5xl">
-        <Card className="gap-0 overflow-hidden rounded-2xl border-0 bg-card py-0 shadow-sm ring-1 ring-border">
-          <div className="grid md:grid-cols-[260px_minmax(0,1fr)]">
-            <aside className="relative isolate flex flex-col items-center overflow-hidden border-b border-border/60 bg-brand/5 px-6 py-9 text-center md:border-r md:border-b-0 md:py-12">
-              <div aria-hidden="true" className="pointer-events-none absolute -top-28 -left-20 -z-10 size-80 rounded-full border-[40px] border-brand/5" />
-              <p className="mb-7 text-[10px] font-semibold tracking-[0.2em] text-brand uppercase">Your account</p>
-              <div className="relative">
-                <Avatar className="size-28 shadow-lg shadow-brand/15 ring-4 ring-background sm:size-32">
-                  <AvatarImage src={avatar} alt={name || 'Profile'} />
-                  <AvatarFallback className="bg-brand text-3xl font-semibold text-brand-foreground">
-                    {initials}
-                  </AvatarFallback>
+    <main aria-label={t('title')} className="mx-auto w-full max-w-[76rem] space-y-4 px-4 py-5 sm:px-6 lg:w-[96%]">
+      <Card className={panelClass}>
+        <ProfileCardHeader
+          icon={UserRound}
+          iconClassName="bg-sky-100 text-sky-700 dark:bg-sky-400/12 dark:text-sky-300"
+          title={t('accountDetails')}
+          description={t('accountDetailsDescription')}
+        >
+          {isEditing ? (
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={handleCancel}>
+                <X aria-hidden="true" className="size-4" />{t('cancel')}
+              </Button>
+              <Button type="submit" form="profile-details-form">
+                <Save aria-hidden="true" className="size-4" />{t('save')}
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" size="sm" variant="outline" className="ml-auto shrink-0 text-brand dark:text-blue-400" onClick={() => setIsEditing(true)}>
+              <Pencil aria-hidden="true" className="size-3.5" />
+              {t('edit')}
+            </Button>
+          )}
+        </ProfileCardHeader>
+
+        <CardContent className="grid items-center gap-5 @min-[42rem]:grid-cols-[minmax(9rem,1fr)_minmax(0,2.6fr)] @min-[42rem]:gap-8">
+          <div className="flex min-w-0 flex-col items-center gap-1 text-center">
+            <input ref={avatarInput} type="file" accept=".jpg,.jpeg,.png,.svg" className="hidden" onChange={handleAvatarChange} />
+            <button
+              type="button"
+              aria-describedby="profile-avatar-hint"
+              className="group grid justify-items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              onClick={() => avatarInput.current?.click()}
+            >
+              <span aria-hidden="true" className="relative">
+                <Avatar className="size-24 ring-2 ring-border sm:size-26">
+                  <AvatarImage src={avatar} alt="" />
+                  <AvatarFallback className="bg-brand text-3xl font-semibold text-brand-foreground">{initials}</AvatarFallback>
                 </Avatar>
-                {isEditing && (
-                  <>
-                    <input id="avatar-upload" type="file" accept=".jpg,.jpeg,.png,.svg" className="hidden" onChange={handleAvatarChange} />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="secondary"
-                      className="absolute right-0 bottom-0 size-9 rounded-full border-2 border-background shadow-sm"
-                      aria-label="Change profile avatar"
-                      onClick={() => document.getElementById('avatar-upload')?.click()}
-                    >
-                      <Camera className="size-4" />
-                    </Button>
-                  </>
+                <span className="absolute -right-2 -bottom-1 grid size-9 place-items-center rounded-full border bg-background text-brand shadow-sm group-hover:bg-muted dark:text-blue-400">
+                  <Camera className="size-4" />
+                </span>
+              </span>
+              <span className="text-sm font-semibold text-brand group-hover:underline dark:text-blue-400">{t('uploadImage')}</span>
+            </button>
+            <p id="profile-avatar-hint" className="text-xs text-muted-foreground">{t('imageHint')}</p>
+            {avatarError && <p role="alert" className="text-xs text-destructive">{t(avatarError)}</p>}
+            {(displayRole || isActive !== null) && (
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-muted-foreground">
+                {displayRole && <span>{displayRole}</span>}
+                {isActive !== null && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className={cn('size-1.5 rounded-full', isActive ? 'bg-emerald-500' : 'bg-muted-foreground')} />
+                    {t(isActive ? 'active' : 'inactive')}
+                  </span>
                 )}
               </div>
-              <h2 className="mt-5 w-full text-xl leading-snug font-semibold break-words tracking-tight">{name || 'My Account'}</h2>
-              <span className="mt-2 inline-flex max-w-full items-center rounded-full border border-brand/15 bg-brand/10 px-3 py-1 text-xs font-medium text-brand">
-                {displayRole}
-              </span>
-              {isActive !== null && (
-                <div className="mt-7 flex w-full items-center justify-center gap-2 border-t border-brand/10 pt-5 text-xs text-muted-foreground">
-                  <span className={`size-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                  <span>{isActive ? 'Active' : 'Inactive'}</span>
-                </div>
-              )}
-            </aside>
+            )}
+          </div>
 
-            <div className="min-w-0">
-              <CardHeader className="flex flex-row items-start justify-between gap-4 rounded-none border-b border-border/60 px-5 py-6 sm:px-8 sm:py-7">
-                <div className="min-w-0">
-                  <CardTitle className="text-lg font-semibold tracking-tight">Personal details</CardTitle>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                    Your name and contact information.
-                  </p>
-                </div>
-                {!isEditing && (
-                  <Button type="button" variant="outline" size="sm" className="shrink-0 rounded-lg border-brand/20 text-brand hover:bg-brand/5 hover:text-brand" onClick={() => setIsEditing(true)}>
-                    <Pencil className="size-3.5" />
-                    Edit
-                  </Button>
-                )}
-                {isEditing && <span className="shrink-0 rounded-md bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand">Editing</span>}
-              </CardHeader>
+          <form id="profile-details-form" className="grid min-w-0 gap-3" onSubmit={handleSave}>
+            <div className="grid gap-1">
+              <Label htmlFor="profile-name" className="text-xs">{t('name')}</Label>
+              <div className="relative">
+                <UserRound aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input id="profile-name" autoComplete="name" value={name} readOnly={!isEditing} onChange={(event) => setName(event.target.value)} className={inputClass} />
+              </div>
+            </div>
 
-              <CardContent className="space-y-6 px-5 py-6 sm:px-8 sm:py-8">
-                <div className="space-y-2.5">
-                  <Label htmlFor="profile-name" className="text-xs font-medium text-muted-foreground">Full name</Label>
-                  <div className="relative">
-                    <UserRound aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="profile-name" value={name} readOnly={!isEditing} onChange={(event) => setName(event.target.value)} placeholder="Enter your name" className={inputClass} />
-                  </div>
-                </div>
+            <div className="grid gap-1">
+              <Label htmlFor="profile-email" className="text-xs">{t('email')}</Label>
+              <div className="relative">
+                <Mail aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input id="profile-email" type="email" autoComplete="email" value={emailID} readOnly={!isEditing} onChange={(event) => setEmailID(event.target.value)} className={inputClass} />
+              </div>
+            </div>
 
-                <div className="space-y-2.5">
-                  <Label htmlFor="profile-email" className="text-xs font-medium text-muted-foreground">Email address</Label>
-                  <div className="relative">
-                    <Mail aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="profile-email" type="email" value={emailID} readOnly={!isEditing} onChange={(event) => setEmailID(event.target.value)} placeholder="Enter your email" className={inputClass} />
-                  </div>
+            <div className="grid gap-1">
+              <Label htmlFor="profile-phone" className="text-xs">{t('phone')}</Label>
+              <div className="flex gap-2">
+                <select
+                  value={mobileCountry}
+                  disabled={!isEditing}
+                  onChange={(event) => {
+                    const country = event.target.value
+                    setMobileCountry(country)
+                    setCountryCode(`+${getCountryCallingCode(country)}`)
+                  }}
+                  className={cn(selectClass, 'w-27 shrink-0 px-2 disabled:cursor-default')}
+                  aria-label={t('countryCode')}
+                >
+                  <option value="" disabled>{countryCode || t('code')}</option>
+                  {mobileCountries.map(({ country, code }) => (
+                    <option key={country} value={country}>{country} {code}</option>
+                  ))}
+                </select>
+                <div className="relative min-w-0 flex-1">
+                  <Phone aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input id="profile-phone" type="tel" autoComplete="tel-national" value={mobileNumber} readOnly={!isEditing} onChange={(event) => setMobileNumber(event.target.value)} className={inputClass} />
                 </div>
+              </div>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
-                <div className="space-y-2.5">
-                  <Label htmlFor="profile-phone" className="text-xs font-medium text-muted-foreground">Mobile number</Label>
-                  <div className="flex gap-2">
-                    <select
-                      id="country-code"
-                      value={mobileCountry}
-                      disabled={!isEditing}
-                      onChange={(event) => {
-                        const country = event.target.value
-                        setMobileCountry(country)
-                        setCountryCode(`+${getCountryCallingCode(country)}`)
-                      }}
-                      className={`h-11 w-24 shrink-0 rounded-lg border px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-100 ${isEditing ? 'border-input bg-background' : 'border-transparent bg-muted/50'}`}
-                      aria-label="Country code"
-                    >
-                      <option value="" disabled>{countryCode || 'Code'}</option>
-                      {mobileCountries.map(({ country, code }) => (
-                        <option key={country} value={country}>{country} {code}</option>
-                      ))}
-                    </select>
-                    <div className="relative min-w-0 flex-1">
-                      <Phone aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input id="profile-phone" type="tel" value={mobileNumber} readOnly={!isEditing} onChange={(event) => setMobileNumber(event.target.value)} placeholder="Mobile number" className={`${inputClass} min-w-0`} />
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-
-              {isEditing && (
-                <div className="flex flex-col-reverse gap-3 border-t border-border/60 bg-muted/20 px-5 py-4 sm:flex-row sm:justify-end sm:px-8">
-                  <Button type="button" variant="outline" className="rounded-lg sm:min-w-24" onClick={handleCancel}>
-                    <X className="size-4" />Cancel
-                  </Button>
-                  <Button type="button" className="rounded-lg sm:min-w-32" onClick={handleSave}>
-                    <Save className="size-4" />Save changes
-                  </Button>
-                </div>
-              )}
+      <Card className={panelClass}>
+        <ProfileCardHeader
+          icon={Settings}
+          iconClassName="bg-violet-100 text-violet-700 dark:bg-violet-400/12 dark:text-violet-300"
+          title={t('preferences')}
+          description={t('preferencesDescription')}
+        />
+        <CardContent className="grid gap-3 @min-[34rem]:ml-13 @min-[34rem]:grid-cols-2 @min-[34rem]:gap-6">
+          <div className="grid gap-1">
+            <Label htmlFor="profile-language" className="text-xs">{tSidebar('language')}</Label>
+            <div className="relative">
+              <Languages aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <select id="profile-language" value={locale} onChange={(event) => setLocalePreference(event.target.value)} className={cn(selectClass, 'pl-9')}>
+                {locales.map((language) => <option key={language} value={language}>{localeLabels[language]}</option>)}
+              </select>
             </div>
           </div>
-        </Card>
-      </div>
+          <div className="grid gap-1">
+            <Label id="profile-theme-label" htmlFor="profile-theme" className="text-xs">{tSidebar('theme')}</Label>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  id="profile-theme"
+                  type="button"
+                  aria-labelledby="profile-theme-label profile-theme-value"
+                  className={cn(selectClass, 'flex items-center gap-2 text-left')}
+                >
+                  <ThemeIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                  <span id="profile-theme-value">{tSidebar(currentTheme)}</span>
+                  <ChevronDown aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent aria-labelledby="profile-theme-label">
+                <DropdownMenuRadioGroup value={currentTheme} onValueChange={setTheme}>
+                  {themes.map((value) => {
+                    const Icon = themeIcons[value]
+
+                    return (
+                      <DropdownMenuRadioItem key={value} value={value}>
+                        <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                        {tSidebar(value)}
+                      </DropdownMenuRadioItem>
+                    )
+                  })}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </CardContent>
+      </Card>
     </main>
   )
 }

@@ -747,7 +747,6 @@ import {
   ChevronRight,
   CircleDollarSign,
   Filter,
-  Loader2,
   PackageCheck,
   RefreshCw,
   Search,
@@ -760,6 +759,7 @@ import { LuNotepadText } from "react-icons/lu"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { LoadingState } from "@/components/ui/loading-state"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -1020,7 +1020,7 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-4 pb-2 xl:h-[calc(100svh-6.5rem)] xl:pb-0">
+    <div className={cn("flex flex-col gap-4 pb-2 xl:pb-0", isLoading && "flex-1")}>
       {/* Dashboard Count Stat Cards - Based on order list */}
       <section className="grid shrink-0 grid-cols-2 gap-3 min-[1420px]:grid-cols-4">
         {/* <StatCard icon={Truck} value={orders.length} label={t("totalOrders")} tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300" />
@@ -1044,7 +1044,7 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
       </section>
 
       {/* Main Order List Section */}
-      <section className="flex min-h-0 flex-1 flex-col rounded-lg border bg-background p-3 shadow-sm sm:p-4">
+      <section className={cn("flex flex-col rounded-lg border bg-background p-3 shadow-sm sm:p-4", isLoading && "flex-1")}>
         {/* Customer Input & Controls Header */}
         <div className="flex flex-col gap-3 border-b pb-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1168,12 +1168,9 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
         )}
 
         {/* Orders List View / Loading / Error State */}
-        <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto pt-2 pr-1">
+        <div className={cn("space-y-3 pt-2", isLoading && "flex flex-1 flex-col")}>
           {isLoading ? (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border bg-card p-6 text-muted-foreground xl:h-full xl:min-h-0">
-              <Loader2 className="size-6 animate-spin text-primary" />
-              <p className="text-xs font-medium">Loading orders...</p>
-            </div>
+            <LoadingState className="min-h-40 flex-1">Loading orders...</LoadingState>
           ) : error ? (
             <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center text-destructive">
               <p className="text-xs font-semibold">{error}</p>

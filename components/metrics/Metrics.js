@@ -546,8 +546,8 @@ import { useDispatch, useSelector } from "react-redux"
 import { ArrowRight, ClipboardList, CreditCard, ReceiptText, ShoppingBag, TriangleAlert, TrendingDown, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { LoadingState } from "@/components/ui/loading-state"
 import MetricPanel from "./MetricPanel"
-import MetricsSkeleton from "./MetricsSkeleton"
 import { CategoryPie, HorizontalBars, OrderBars, PaymentDonut, StatusChart, TrendChart } from "./MetricCharts"
 import { InvoiceTable, ProductTable } from "./MetricTables"
 import { money, orderStatuses, periods } from "./metrics-data"
@@ -828,9 +828,9 @@ useEffect(() => {
 
   // if (initialLoading) return <MetricsSkeleton />
 
-  // Skeleton whenever fresh data is still on the way: first visit, coming back
-// to this screen, or changing the period. Keep this below every hook.
-if (!summaryReady || !paymentsReady) return <MetricsSkeleton />
+  if (!summaryReady || !paymentsReady) {
+    return <LoadingState className="min-h-full">Loading purchasing summary...</LoadingState>
+  }
   // Period changed: old data is still on screen while the new data loads
   // const refreshing = summaryLoading && !!summaryData
 

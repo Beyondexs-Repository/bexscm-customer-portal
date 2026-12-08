@@ -21,12 +21,12 @@ function BannerSkeleton() {
   )
 }
 
-// ───────────── Quick actions (4 cards) ─────────────
-function QuickActionsSkeleton() {
+// ───────────── Quick actions ─────────────
+function QuickActionsSkeleton({ count }) {
   return (
     <section aria-hidden="true" className="@container min-w-0">
       <div className="grid grid-cols-2 gap-2 @min-[64rem]:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
+        {Array.from({ length: count }, (_, index) => (
           <div key={index} className="flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 shadow-sm sm:gap-3 sm:p-3">
             <Shimmer className="size-9 shrink-0 rounded-full sm:size-10" />
             <div className="min-w-0 flex-1">
@@ -158,13 +158,13 @@ function OrderGuideSkeleton() {
 // ───────────── Full page ─────────────
 // showInvoices: pass false for roles that can't see the invoices table, so the
 // skeleton doesn't show a panel that will disappear.
-export default function OverviewSkeleton({ showInvoices = true }) {
+export default function OverviewSkeleton({ showInvoices = true, quickActionCount }) {
   return (
     <div role="status" aria-busy="true" aria-label="Loading overview" className="grid gap-3 sm:gap-4">
       <span className="sr-only">Loading overview...</span>
 
       <BannerSkeleton />
-      <QuickActionsSkeleton />
+      <QuickActionsSkeleton count={quickActionCount} />
       <RecommendedSkeleton />
 
       <div aria-hidden="true" className="grid items-stretch gap-3 sm:gap-4 lg:grid-cols-3">

@@ -18,6 +18,7 @@ import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images";
 import { getProductGalleryImages } from "@/lib/catalog-products";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LoadingState } from "@/components/ui/loading-state";
 import { cn } from "@/lib/utils";
 import { QuantityInput } from "@/components/Catalog/Quantityinput";
 import ProductImage from "@/components/product-image";
@@ -185,12 +186,8 @@ useEffect(() => {
   );
 
   if (!product && (itemsStatus === "idle" || itemsStatus === "loading")) {
-  return (
-    <main className="grid h-full min-h-0 place-items-center p-4">
-      <p className="text-sm text-muted-foreground">Loading product…</p>
-    </main>
-  );
-}
+    return <LoadingState className="min-h-full">Loading product…</LoadingState>;
+  }
 
 if (itemsStatus === "failed") {
   return (

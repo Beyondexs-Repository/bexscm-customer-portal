@@ -61,10 +61,11 @@ export function NavMain({
                 asChild
                 isActive={isActive}
                 tooltip={item.title}
-                className="h-11 !py-2 text-sm"
+                className="h-11 !py-2 text-sm data-[active=true]:[&>svg]:text-brand-orange"
               >
                 <Link
                   href={item.url}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={(event) => handleNavClick(event, isActive)}
                 >
                   {item.icon}

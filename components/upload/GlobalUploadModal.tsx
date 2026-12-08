@@ -19,6 +19,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { useCart } from "@/app/context/app-context"
 
@@ -37,13 +38,12 @@ interface UploadModalCart {
 }
 
 export function GlobalUploadModal({
-  open,
-  onOpenChange,
+  trigger,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  trigger: React.ReactElement
 }) {
   const { importDocumentToCart } = useCart() as unknown as UploadModalCart
+  const [open, setOpen] = React.useState(false)
   const [dragActive, setDragActive] = React.useState(false)
   const [files, setFiles] = React.useState<FileItem[]>([])
   const [isUploading, setIsUploading] = React.useState(false)
@@ -140,7 +140,7 @@ const startUpload = async () => {
 
   if (failed === 0) {
     setFiles([])
-    onOpenChange(false)
+    setOpen(false)
   }
 }
   const getFileIcon = (ext: string) => {
@@ -154,7 +154,8 @@ const startUpload = async () => {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-w-lg p-0 overflow-hidden sm:max-w-xl">
         <DialogHeader className="px-6 pt-6 pb-2">
           <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
@@ -265,7 +266,7 @@ const startUpload = async () => {
         <DialogFooter className="m-0 p-4 sm:px-6 sm:py-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t bg-muted/30 rounded-b-xl">
           <Button
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => setOpen(false)}
             disabled={isUploading}
           >
            {t("cancel")}

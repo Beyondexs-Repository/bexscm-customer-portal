@@ -88,7 +88,7 @@ export function FooterNav({ inFlow = false } = {}) {
               )}
             >
               <Icon
-                className={cn("size-5 shrink-0", item.iconColor)}
+                className={cn("size-5 shrink-0", isActive ? "text-brand-orange" : item.iconColor)}
                 aria-hidden="true"
               />
               <span className="max-w-full text-center text-pretty line-clamp-2 leading-tight">

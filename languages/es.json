@@ -153,21 +153,31 @@
     "viewOrders": "Ver pedidos"
   },
   "profilePage": {
-    "title": "Administrar cuenta",
-    "description": "Actualiza tu nombre, correo, número de teléfono e imagen de perfil.",
+    "title": "Perfil",
+    "description": "Administra tus datos personales, preferencias y configuración de la cuenta.",
     "active": "Activo",
+    "inactive": "Inactivo",
     "editing": "Editando",
-    "edit": "Editar perfil",
+    "edit": "Editar",
     "save": "Guardar cambios",
     "cancel": "Cancelar",
     "changePhoto": "Cambiar foto de perfil",
-    "accountDetails": "Detalles de la cuenta",
-    "accountDetailsDescription": "Mantén actualizada tu información de contacto principal.",
+    "accountDetails": "Datos personales",
+    "accountDetailsDescription": "Tu nombre y datos de contacto.",
     "contactCardTitle": "Resumen de contacto",
     "contactCardDescription": "Una vista rápida de la información registrada.",
-    "name": "Nombre",
-    "email": "Correo",
-    "phone": "Número de teléfono",
+    "name": "Nombre completo",
+    "email": "Correo electrónico",
+    "phone": "Número de móvil",
+    "countryCode": "Código de país",
+    "code": "Código",
+    "uploadImage": "Subir imagen",
+    "imageHint": "JPG, PNG o SVG (máx. 2 MB)",
+    "invalidImage": "Selecciona una imagen JPG, PNG o SVG.",
+    "imageTooLarge": "La imagen debe pesar 2 MB o menos.",
+    "imageSaveError": "No se pudo guardar la imagen en este dispositivo.",
+    "preferences": "Preferencias",
+    "preferencesDescription": "Elige el idioma y la apariencia.",
     "accountStatus": "Estado de la cuenta",
     "saved": "Perfil guardado"
   },
@@ -466,11 +476,19 @@
     "title": "Explorar catálogo",
     "description": "Descubre todos los productos"
   },
-  "recentOrders": {
-    "title": "Pedidos recientes",
-    "description": "Consulta tus pedidos anteriores"
+  "aiUpload": {
+    "title": "Carga con IA",
+    "description": "Importa artículos a tu carrito"
   },
-  "messages": {
+  "chat": {
+    "title": "Chat",
+    "description": "Contacta con el soporte"
+  },
+  "metrics": {
+    "title": "Métricas",
+    "description": "Consulta las métricas del panel"
+  },
+  "invoices": {
     "title": "Facturas",
     "description": "Consulta tus facturas"
   }

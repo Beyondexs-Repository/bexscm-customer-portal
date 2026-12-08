@@ -2032,6 +2032,7 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { LoadingState } from "@/components/ui/loading-state"
 import {
   Dialog,
   DialogContent,
@@ -2489,7 +2490,7 @@ export default function Messages({ fullscreen = false }) {
           <div
             ref={messageAreaRef}
             onScroll={handleMessageAreaScroll}
-            className="min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-5 sm:py-4"
+            className={`min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-5 sm:py-4 ${loading ? "flex flex-col" : ""}`}
           >
             {searchOpen && (
               <div className="sticky top-0 z-10 -mx-2 mb-3 border-b bg-background/95 px-2 pb-3 backdrop-blur sm:-mx-5 sm:px-5">
@@ -2517,14 +2518,7 @@ export default function Messages({ fullscreen = false }) {
               </div>
             )}
             {loading ? (
-              <div
-          role="status"
-          aria-live="polite"
-          className="flex min-h-100 flex-col items-center justify-center gap-2 p-6 text-muted-foreground"
-        >
-                 <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="text-xs font-medium">Loading Messages...</p>
-              </div>
+              <LoadingState className="flex-1">Loading messages...</LoadingState>
             ) : visibleMessages.length === 0 ? (
               <div className="flex h-full items-center justify-center px-8 text-center text-sm text-muted-foreground">
                 {normalizedSearchQuery

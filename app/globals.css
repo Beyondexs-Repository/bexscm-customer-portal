@@ -6,6 +6,7 @@
 
 @theme inline {
   --color-brand: var(--brand);
+  --color-brand-orange: var(--brand-orange);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-accent: var(--brand-accent);
   --color-background: var(--background);
@@ -129,6 +130,7 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 
 :root {
   --brand:#0076CA;
+  --brand-orange: #ea580c;
   --brand-foreground: #ffffff;
   --brand-accent: color-mix(in oklch, var(--brand) 10%, white);
   --brand-ring: color-mix(in oklch, var(--brand) 65%, white);
@@ -168,6 +170,7 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 
 .dark {
   --brand: #0177c9;
+  --brand-orange: #fb923c;
   --brand-foreground: #ffffff;
   --brand-accent: color-mix(in oklch, var(--brand) 16%, oklch(0.21 0.006 285.885));
   --brand-ring: color-mix(in oklch, var(--brand) 75%, white);

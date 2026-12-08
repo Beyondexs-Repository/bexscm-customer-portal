@@ -1309,6 +1309,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { LoadingState } from "@/components/ui/loading-state";
 import {
   Sheet,
   SheetContent,
@@ -2460,14 +2461,7 @@ const rawItems = useMemo(() => {
         )}
       >
         {itemsLoading ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex flex-col items-center justify-center gap-2 text-center text-muted-foreground"
-          >
-            <Loader2 className="size-6 animate-spin text-primary" />
-            <p className="text-xs font-medium">{t("loadingProducts")}</p>
-          </div>
+          <LoadingState>{t("loadingProducts")}</LoadingState>
         ) : itemsStatus === "failed" ? (
           <div role="alert" className="grid justify-items-center gap-3 p-6 text-center">
             <p className="text-sm text-muted-foreground">{t("loadFailed")}</p>

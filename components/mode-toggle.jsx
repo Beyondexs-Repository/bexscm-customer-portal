@@ -14,9 +14,9 @@ import { SidebarMenu, SidebarMenuItem } from "@/components/ui/sidebar"
 import { useTranslations } from "next-intl"
 
 const themes = [
-  { value: "light", label: "Light", icon: SunIcon, color: "text-amber-600 dark:text-amber-400" },
-  { value: "dark", label: "Dark", icon: MoonIcon, color: "text-indigo-600 dark:text-indigo-400" },
-  { value: "system", label: "System", icon: MonitorIcon, color: "text-sky-600 dark:text-sky-400" },
+  { value: "light", label: "Light", icon: SunIcon },
+  { value: "dark", label: "Dark", icon: MoonIcon },
+  { value: "system", label: "System", icon: MonitorIcon },
 ]
 
 export function ModeToggle() {
@@ -41,12 +41,12 @@ export function ModeToggle() {
               className="flex h-7 w-full items-center gap-1.5 overflow-hidden rounded-md px-2 py-1 text-xs ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&_svg]:size-4 [&_svg]:shrink-0"
               aria-label="Theme"
             >
-              <CurrentIcon className={current.color} />
+              <CurrentIcon className="text-blue-600 dark:text-blue-400" />
               <span className="truncate group-data-[collapsible=icon]:hidden">{t("theme")}</span>
               <span className="ml-auto truncate group-data-[collapsible=icon]:hidden">
                 {current.label}
               </span>
-              <ChevronDownIcon className="ml-1 group-data-[collapsible=icon]:hidden" />
+              <ChevronDownIcon className="ml-1 text-blue-600 group-data-[collapsible=icon]:hidden dark:text-blue-400" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-36">
@@ -60,10 +60,10 @@ export function ModeToggle() {
                   className="justify-between"
                 >
                   <span className="flex items-center gap-2">
-                    <Icon className={`size-4 ${item.color}`} />
+                    <Icon className="size-4 text-blue-600 dark:text-blue-400" />
                     {item.label}
                   </span>
-                  {currentTheme === item.value ? <CheckIcon className="size-4" /> : null}
+                  {currentTheme === item.value ? <CheckIcon className="size-4 text-blue-600 dark:text-blue-400" /> : null}
                 </DropdownMenuItem>
               )
             })}

@@ -187,21 +187,31 @@
     "viewOrders": "View Orders"
   },
   "profilePage": {
-    "title": "Manage account",
-    "description": "Update your name, email, phone number, and profile image.",
+    "title": "Profile",
+    "description": "Manage your personal details, preferences, and account settings.",
     "active": "Active",
+    "inactive": "Inactive",
     "editing": "Editing",
-    "edit": "Edit profile",
+    "edit": "Edit",
     "save": "Save changes",
     "cancel": "Cancel",
     "changePhoto": "Change profile photo",
-    "accountDetails": "Account details",
-    "accountDetailsDescription": "Keep your core contact information up to date.",
+    "accountDetails": "Personal details",
+    "accountDetailsDescription": "Your name and contact information.",
     "contactCardTitle": "Contact summary",
     "contactCardDescription": "A quick view of the account information on file.",
-    "name": "Name",
-    "email": "Email",
-    "phone": "Phone number",
+    "name": "Full name",
+    "email": "Email address",
+    "phone": "Mobile number",
+    "countryCode": "Country code",
+    "code": "Code",
+    "uploadImage": "Upload image",
+    "imageHint": "JPG, PNG, or SVG (max 2 MB)",
+    "invalidImage": "Select a JPG, PNG, or SVG image.",
+    "imageTooLarge": "Image size must be 2 MB or less.",
+    "imageSaveError": "Could not save the image on this device.",
+    "preferences": "Preferences",
+    "preferencesDescription": "Choose your language and appearance.",
     "accountStatus": "Account status",
     "saved": "Profile saved"
   },
@@ -502,11 +512,19 @@
       "title": "Browse Catalog",
       "description": "Explore all products"
     },
-    "recentOrders": {
-      "title": "Recent Orders",
-      "description": "View your past orders"
+    "aiUpload": {
+      "title": "AI Upload",
+      "description": "Import items into your cart"
     },
-    "messages": {
+    "chat": {
+      "title": "Chat",
+      "description": "Contact support"
+    },
+    "metrics": {
+      "title": "Metrics",
+      "description": "View dashboard metrics"
+    },
+    "invoices": {
       "title": "Invoices",
       "description": "View your invoices"
     }

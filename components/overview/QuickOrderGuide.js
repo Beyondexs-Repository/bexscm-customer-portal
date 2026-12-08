@@ -221,6 +221,7 @@ import {
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { LoadingState } from "@/components/ui/loading-state"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -469,14 +470,7 @@ export default function QuickOrderGuide() {
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
         {isLoading ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground"
-          >
-            <Loader2 className="size-5 animate-spin text-primary" />
-            <p className="text-xs font-medium">{t("loading")}</p>
-          </div>
+          <LoadingState className="min-h-32 flex-1">{t("loading")}</LoadingState>
         ) : guides.length > 0 ? (
           <div className="min-h-0 flex-1 overflow-y-auto pr-2">
             <div className="grid gap-2">

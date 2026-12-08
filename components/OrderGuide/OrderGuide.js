@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoadingState } from "@/components/ui/loading-state";
 import { cn } from "@/lib/utils";
 import { useQuickOrders } from "@/app/context/app-context";
 import { getAllOrderGuideProducts, OrderGuideList } from "./OrderGuideList";
@@ -276,20 +277,8 @@ function OrderGuideContent({ initialOrderGuideId }) {
         </div>
       </div>
 
-      {/* Loader */}
       {isLoading && (
-        <>
-        <div className="flex h-full items-center justify-center">
-            <div
-            role="status"
-            aria-live="polite"
-            className="flex flex-col items-center justify-center gap-2 text-center text-muted-foreground"
-          >
-            <Loader2 className="size-6 animate-spin text-primary" />
-            <p className="text-xs font-medium">{t("loading")}</p>
-          </div>
-        </div>
-        </>
+        <LoadingState className="min-h-full">{t("loading")}</LoadingState>
       )}
 
       {/* Empty state */}

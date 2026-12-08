@@ -4,7 +4,8 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { useSelector } from "react-redux"
-import { ChevronRight, Loader2, PackageCheck } from "lucide-react"
+import { ChevronRight, PackageCheck } from "lucide-react"
+import { LoadingState } from "@/components/ui/loading-state"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -111,7 +112,7 @@ export default function RecentOrdersTable() {
   if (role === null || !can(role, "dashboard.recentInvoices")) return null
 
   return (
-    <section className="h-full overflow-hidden rounded-xl border bg-card shadow-sm">
+    <section className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
       <div className="flex flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -133,13 +134,9 @@ export default function RecentOrdersTable() {
         </Button>
       </div>
 
-      <div className="space-y-3 p-3 md:hidden">
-        {isLoading ? (
-          <div className="flex min-h-32 items-center justify-center gap-2 text-xs font-medium text-muted-foreground">
-            <Loader2 className="size-4 animate-spin text-primary" />
-            Loading orders...
-          </div>
-        ) : error ? (
+      {isLoading && <LoadingState className="min-h-32 flex-1">Loading orders...</LoadingState>}
+      <div className={cn("space-y-3 p-3 md:hidden", isLoading && "hidden")}>
+        {error ? (
           <p className="py-8 text-center text-xs font-semibold text-destructive">{errorMessage}</p>
         ) : displayOrders.length > 0 ? (
           displayOrders.map((order) => (
@@ -184,7 +181,7 @@ export default function RecentOrdersTable() {
         )}
       </div>
 
-      <div className="hidden overflow-x-auto md:block">
+      <div className={cn("hidden overflow-x-auto", !isLoading && "md:block")}>
         <table className="w-full min-w-[680px] text-left text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase tracking-wide text-muted-foreground">
             <tr>
@@ -197,16 +194,7 @@ export default function RecentOrdersTable() {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {isLoading ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                  <span className="inline-flex items-center gap-2 text-xs font-medium">
-                    <Loader2 className="size-4 animate-spin text-primary" />
-                    Loading orders...
-                  </span>
-                </td>
-              </tr>
-            ) : error ? (
+            {error ? (
               <tr>
                 <td colSpan={6} className="px-4 py-12 text-center text-xs font-semibold text-destructive">
                   {errorMessage}

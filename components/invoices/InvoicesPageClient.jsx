@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
+import { LoadingState } from "@/components/ui/loading-state"
 import { can } from "@/lib/permissions"
 
 
@@ -201,16 +202,7 @@ export default function InvoicesPageClient() {
   // Loader on first load AND every time you come back to this screen.
   // IMPORTANT: keep this below every hook above.
   if (!invoicesReady) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex min-h-[60vh] flex-col items-center justify-center gap-2 text-center text-muted-foreground"
-      >
-        <Loader2 className="size-6 animate-spin text-primary" />
-        <p className="text-xs font-medium">{t("loading")}</p>
-      </div>
-    )
+    return <LoadingState className="min-h-full">{t("loading")}</LoadingState>
   }
 
   return (

@@ -11,6 +11,7 @@ import InvoicePagination from "@/components/invoices/InvoicePagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { LoadingState } from "@/components/ui/loading-state"
 import ProductImage from "@/components/product-image"
 import { can } from "@/lib/permissions"
 
@@ -97,16 +98,7 @@ export default function InvoiceDetails({ invoiceId }) {
   // Loader on first load AND every time you open this screen.
   // IMPORTANT: keep this below every hook above.
   if (!detailsReady) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-2 text-center text-muted-foreground"
-      >
-        <Loader2 className="size-6 animate-spin text-primary" />
-        <p className="text-xs font-medium">Loading invoice...</p>
-      </div>
-    )
+    return <LoadingState className="min-h-full">Loading invoice...</LoadingState>
   }
 
   // Finished loading but there is nothing to show (error / wrong id)
