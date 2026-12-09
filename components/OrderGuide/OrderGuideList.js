@@ -2155,9 +2155,9 @@
 "use client";
 
 import { useDispatch } from "react-redux";
-import { GetOrderGuidePARsheet, GetOrderGuideList } from "../../redux/slices/getSlice";
+import { GetOrderGuidePARsheet } from "../../redux/slices/getSlice";
 import { PutOrderGuideSequence, DeleteOrderGuide, DeleteOrderGuideGroup } from "../../redux/slices/postSlice";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   DndContext,
@@ -2209,6 +2209,8 @@ import { can, canAct, getManageableRoles } from "@/lib/permissions"
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useQuickOrders } from "@/app/context/app-context";
+import { fetchOrderGuideGroups, fetchOrderGuideProducts } from "@/lib/api/order-guides";
 
 
 
@@ -2265,55 +2267,6 @@ function formatUpdatedAt(value) {
 //     par: item.par === undefined || item.par === null ? null : String(item.par),
 //   };
 // }
-
-function mapOrderGroupItemToProduct(item) {
-  const id = String(item.orderGroupItemID);
-
-  const itemNumber =
-    item.itemNumber ?? item.itemnumber ?? item.ITEMNMBR ?? item.itemnmbr ?? "";
-
-  return {
-    id,
-
-    // Keep the API ID separately
-    orderGroupItemID: item.orderGroupItemID,
-
-    orderGuideGroupID: item.orderGuideGroupID,
-
-    // Item number is only the SKU/business number
-    sku: itemNumber,
-
-    itemNumber,
-
-    name:
-      item.itemName ?? item.itemname ?? item.ItemName ?? item.itemdesc ?? "",
-
-    itemName:
-      item.itemName ?? item.itemname ?? item.ItemName ?? item.itemdesc ?? "",
-
-    brand: item.brand ?? item.ppc_Brand ?? "",
-
-    unit: item.unit ?? item.uomschdl ?? item.UOMSCHDL ?? "unit",
-
-    price: Number(item.price ?? item.qtybsuom ?? item.QTYBSUOM ?? 0) || 0,
-
-    category: item.category ?? item.mainGroup ?? item.MainGroup ?? "",
-
-    subcategory: item.subcategory ?? item.subGroup ?? item["Sub-Group"] ?? "",
-
-    image: item.image ?? item.Image ?? "",
-
-    quantity: Number(item.quantity ?? 0),
-
-    // par: item.par === undefined || item.par === null ? null : String(item.par),
-    par:
-      (item.parValue ?? item.par) == null
-        ? null
-        : String(item.parValue ?? item.par),
-    notes: item.notes ?? "",
-    essentialItems: Boolean(item.essentialItems),
-  };
-}
 
 function OrderGuideCard({
   order,
@@ -2653,6 +2606,7 @@ export function OrderGuideList({
   const [isDeleting, setIsDeleting] = useState(false);
   const [downloadingParId, setDownloadingParId] = useState(null);
   const dispatch = useDispatch();
+  const { refreshQuickOrders } = useQuickOrders();
   const t = useTranslations("orderGuide");
   const [dialog, setDialog] = useState(null);
   const [draftName, setDraftName] = useState("");
@@ -2666,14 +2620,6 @@ export function OrderGuideList({
   //primary group
   const [cusList, setCusList] = useState([]);
   const [getcusloading, setGetCusloading] = useState(false);
-  //primary Group 1
-  const [orderList, setOrderList] = useState([]);
-  const [getOrderloading, setGetorderloading] = useState(false);
-
-  //secondary Group
-  const [secondaryorderList, setsecondaryOrderList] = useState([]);
-  const [secondaryOrderloading, setsecondaryorderloading] = useState(false);
-
   
   const [role, setRole] = useState(null)
   useEffect(() => {
@@ -2719,62 +2665,6 @@ export function OrderGuideList({
     }
 
     return result; // { success: true, updatedCount: 2 }
-  };
-
-  //Secondary Group get=========step 1================
-  const getOrderGroupItemsApiv1_GET = async (orderGuideGroupID) => {
-    setGetorderloading(true);
-    console.log("calling Order Guide --> Primary group -- secondary Group -- group items onclick -- GET");
-    try {
-      const url = `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems/group/${orderGuideGroupID}`;
-
-      console.log("Customer ID:", orderGuideGroupID);
-      console.log("Customer Orders API URL:", url);
-
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
-        },
-      });
-
-      console.log("Customer Orders HTTP Status:", response.status);
-      console.log("Customer Orders HTTP OK:", response.ok);
-
-      const responseText = await response.text();
-
-      console.log("Customer Orders Raw Response:", responseText);
-
-      let result = null;
-
-      try {
-        result = responseText ? JSON.parse(responseText) : null;
-      } catch (error) {
-        console.warn("Response is not JSON:", responseText);
-      }
-
-      console.log("Customer Orders Parsed Response:", result);
-
-      if (!response.ok) {
-        throw new Error(
-          result?.Msg ||
-          result?.message ||
-          result?.error ||
-          `Unable to fetch customer orders. HTTP ${response.status}`
-        );
-      }
-
-      setOrderList(result);
-
-      return result;
-    } catch (error) {
-      console.error("Customer Orders Error:", error);
-      setOrderList([]);
-      return null;
-    } finally {
-      setGetorderloading(false);
-    }
   };
 
   // STEP 2 IN OrderGuide file=====================
@@ -2932,179 +2822,31 @@ export function OrderGuideList({
   }, []);
 
 
-  //secondar_Group_get
-  const getOrderGuideGroupApiv1_GET = async (orderGuideID) => {
-    setsecondaryorderloading(true);
-
-    try {
-      const url = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguidegroups/orderguide/${orderGuideID}`;
-
-      console.log("Order Guide ID:", orderGuideID);
-      console.log("Order Guide Groups API URL:", url);
-
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
-        },
-      });
-
-      console.log("Order Guide Groups HTTP Status:", response.status);
-      console.log("Order Guide Groups HTTP OK:", response.ok);
-
-      const responseText = await response.text();
-
-      console.log("Order Guide Groups Raw Response:", responseText);
-
-      let result = null;
-
-      try {
-        result = responseText ? JSON.parse(responseText) : null;
-      } catch (error) {
-        console.warn("Response is not JSON:", responseText);
-      }
-
-      console.log("Order Guide Groups Parsed Response:", result);
-
-      if (!response.ok) {
-        throw new Error(
-          result?.Msg ||
-          result?.message ||
-          result?.error ||
-          `Unable to fetch order guide groups. HTTP ${response.status}`,
-        );
-      }
-
-      if (!result?.success) {
-        throw new Error(
-          result?.Msg ||
-          result?.message ||
-          result?.error ||
-          "Failed to fetch order guide groups.",
-        );
-      }
-
-      setsecondaryOrderList(result);
-
-      return result;
-    } catch (error) {
-      console.error("Order Guide Groups Error:", error);
-      setsecondaryOrderList([]);
-      throw error;
-    } finally {
-      setsecondaryorderloading(false);
-    }
-  };
-
-  // async function getGroupsForOrderGuide(order) {
-  //   try {
-  //     console.log("Getting groups for Order Guide:", order.id);
-
-  //     const response = await getOrderGuideGroupApi(order.id);
-
-  //     console.log("Get Order Guide Groups Response:", response);
-
-  //     if (response?.success && Array.isArray(response?.data)) {
-  //       return response.data.map((group) => ({
-  //         id: String(group.orderGuideGroupID),
-  //         name: group.name,
-  //         products: [],
-  //       }));
-  //     }
-
-  //     return order.groups || [];
-  //   } catch (error) {
-  //     console.error("Failed to get Order Guide groups:", error);
-
-  //     return order.groups || [];
-  //   }
-  // }
-
   async function getGroupsForOrderGuide(order) {
     try {
-      console.log("Getting groups for Order Guide:", order.id);
-
-      const response = await getOrderGuideGroupApiv1_GET(order.id);
-
-      console.log("Get Order Guide Groups Response:", response);
-
-      if (response?.success && Array.isArray(response?.data)) {
-        const groupsWithProducts = await Promise.all(
-          response.data.map(async (group) => {
-            try {
-              const groupId = String(group.orderGuideGroupID);
-
-              console.log("Getting items for group:", groupId);
-
-              const itemsResponse = await getOrderGroupItemsApiv1_GET(groupId);
-
-              console.log(
-                `Items Response for group ${groupId}:`,
-                itemsResponse,
-              );
-
-              const products =
-                itemsResponse?.success && Array.isArray(itemsResponse?.data)
-                  ? itemsResponse.data.map(mapOrderGroupItemToProduct)
-                  : [];
-
-              return {
-                id: groupId,
-                name: group.name,
-                products,
-              };
-            } catch (error) {
-              console.error(
-                `Failed to load items for group ${group.orderGuideGroupID}:`,
-                error,
-              );
-
-              return {
-                id: String(group.orderGuideGroupID),
-                name: group.name,
-                products: [],
-              };
-            }
-          }),
-        );
-
-        return groupsWithProducts;
-      }
-
-      return order.groups || [];
+      return await fetchOrderGuideGroups(order.id);
     } catch (error) {
       console.error("Failed to get Order Guide groups:", error);
-
-      return order.groups || [];
+      return order.groups ?? [];
     }
   }
 
-
   async function loadItemsForGroup(orderId, groupId) {
     try {
-      console.log("Getting items for Order Guide Group:", groupId);
+      const products = await fetchOrderGuideProducts(groupId);
 
-      const response = await getOrderGroupItemsApiv1_GET(groupId);
-
-      console.log("Get Order Group Items Response:", response);
-
-      if (response?.success && Array.isArray(response?.data)) {
-        const products = response.data.map(mapOrderGroupItemToProduct);
-
-        setQuickOrders((orders) =>
-          orders.map((order) =>
-            order.id === orderId
-              ? {
-                ...order,
-                groups: order.groups.map((group) =>
-                  group.id === groupId ? { ...group, products } : group,
-                ),
-              }
-              : order,
-          ),
-        );
-      }
+      setQuickOrders((orders) =>
+        orders.map((order) =>
+          order.id === orderId
+            ? {
+              ...order,
+              groups: order.groups.map((group) =>
+                group.id === groupId ? { ...group, products } : group,
+              ),
+            }
+            : order,
+        ),
+      );
     } catch (error) {
       console.error("Failed to get Order Group Items:", error);
     }
@@ -3334,78 +3076,19 @@ export function OrderGuideList({
       setDownloadingParId(null);
     }
   }
-  async function loadOrderGuides() {
+  const loadOrderGuides = useCallback(async ({ force = true } = {}) => {
     try {
-      const apiOrderGuides = await dispatch(GetOrderGuideList()).unwrap();
-
-      console.log("Order Guides from Redux API:", apiOrderGuides);
-
-      if (!Array.isArray(apiOrderGuides)) {
-        console.error("GetOrderGuideList did not return an array");
-        setQuickOrders([]);
-        return;
-      }
-
-      const formattedOrderGuides = await Promise.all(
-        apiOrderGuides.map(async (item) => {
-          const ungroupedItems = Array.isArray(item.items)
-            ? item.items.map(mapOrderGroupItemToProduct)
-            : [];
-          const order = {
-            id: String(item.orderGuideID),
-            name: item.name,
-            custnmbr: item.custnmbr,
-            sequence: item.sequence,
-            createdBY: item.createdBY,
-            createdDTS: item.createdDTS,
-            modifyBY: item.modifyBY,
-            updatedAt: item.updatedDTS || item.createdDTS,
-            quickOrder: item.quickOrder,
-            groups: [],
-            ungroupedItems,
-            ungroupedCount: ungroupedItems.length,
-          };
-
-          try {
-            const groups = await getGroupsForOrderGuide(order);
-
-            return {
-              ...order,
-              groups,
-            };
-          } catch (error) {
-            console.error(
-              `Failed to load groups for order guide ${order.id}:`,
-              error
-            );
-
-            return {
-              ...order,
-              groups: [],
-            };
-          }
-        })
-      );
-
-      console.log("Final Order Guides:", formattedOrderGuides);
-
-      setQuickOrders(formattedOrderGuides);
+      await refreshQuickOrders({ force });
     } catch (error) {
       console.error("Failed to load Order Guides:", error);
-
-      setQuickOrders([]);
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [refreshQuickOrders, setIsLoading]);
 
-  // useEffect(() => {
-  //   loadOrderGuides();
-  // }, [setQuickOrders, refreshKey]);
   useEffect(() => {
-    loadOrderGuides();
-  }, [refreshKey]);
-
+    void loadOrderGuides({ force: refreshKey > 0 });
+  }, [loadOrderGuides, refreshKey]);
 
   // useEffect(() => {
   //   async function loadOrderGuides() {

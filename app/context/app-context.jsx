@@ -1570,10 +1570,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import { usePathname } from "next/navigation"
+import { hasSession } from "@/lib/auth"
 import { getCatalogProducts, findCatalogProduct } from "@/lib/catalog-products"
+import { getCustomerNumber } from "@/lib/customer"
 import { isProductInGroup } from "@/lib/order-guide-membership"
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images"
 import { resolveItemImageUrl } from "@/lib/api/itemsApi"
+import { fetchOrderGuides } from "@/lib/api/order-guides"
 import { GetCart, GetCartGroups } from "../../redux/slices/getSlice"
 import {
   PostCartGroup,
@@ -1587,6 +1590,7 @@ import { toast } from "sonner"
 const AppContext = createContext(null)
 const CART_STORAGE_KEY = "aloha.cart.v1"
 const QUICK_ORDERS_STORAGE_KEY = "aloha.quickOrders.v1"
+const ORDER_GUIDE_REFRESH_MS = 15_000
 const DASHBOARD_QUICK_ORDERS_STORAGE_KEY = "aloha.dashboardQuickOrders.v1"
 
 // Reads custnmbr from localStorage (safe during SSR)
@@ -1733,11 +1737,13 @@ export function AppProvider({ children }) {
   const dispatch = useDispatch()
   const pathname = usePathname()
   const lastCustRef = useRef(null) // last customer number we fetched data for
+  const orderGuideRequest = useRef(null)
+  const orderGuideRevision = useRef(0)
   const liveItems = useSelector((state) => state.getSlice.itemsData)
   const catalog = useMemo(() => getCatalogProducts(liveItems), [liveItems])
 
   const [cartItems, setCartItems] = useState([])
-  const [quickOrders, setQuickOrders] = useState([])
+  const [quickOrders, setQuickOrdersState] = useState([])
   const [cartLoading, setCartLoading] = useState(false)
   const [dashboardQuickOrderIds, setDashboardQuickOrderIds] = useState([])
   const [storageHydrated, setStorageHydrated] = useState(false)
@@ -1757,6 +1763,45 @@ export function AppProvider({ children }) {
   const [creatingCartGroup, setCreatingCartGroup] = useState(false)
   const [importingDocument, setImportingDocument] = useState(false)
 
+  const setQuickOrders = useCallback((update) => {
+    orderGuideRevision.current += 1
+    setQuickOrdersState(update)
+  }, [])
+
+  const refreshQuickOrders = useCallback(async ({ force = false } = {}) => {
+    if (!hasSession()) return
+
+    const customerNumber = getCustomerNumber()
+    const userId = window.localStorage.getItem("loggedInUser")
+    const revision = orderGuideRevision.current
+    const active = orderGuideRequest.current
+    if (!force && active?.customerNumber === customerNumber && active.userId === userId && active.revision === revision) {
+      return active.promise
+    }
+
+    active?.controller.abort()
+    const controller = new AbortController()
+    const request = { customerNumber, userId, revision, controller, promise: null }
+    orderGuideRequest.current = request
+
+    request.promise = fetchOrderGuides(customerNumber, controller.signal)
+      .then((orders) => {
+        if (orderGuideRequest.current !== request || orderGuideRevision.current !== revision) return
+        if (!hasSession() || getCustomerNumber() !== customerNumber || window.localStorage.getItem("loggedInUser") !== userId) return
+
+        const snapshot = JSON.stringify(orders)
+        setQuickOrdersState((previous) => JSON.stringify(previous) === snapshot ? previous : orders)
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) throw error
+      })
+      .finally(() => {
+        if (orderGuideRequest.current === request) orderGuideRequest.current = null
+      })
+
+    return request.promise
+  }, [])
+
   useEffect(() => {
     queueMicrotask(() => {
       setCartItems(getInitialCartItems())
@@ -1764,7 +1809,30 @@ export function AppProvider({ children }) {
       setDashboardQuickOrderIds(getInitialDashboardQuickOrderIds())
       setStorageHydrated(true)
     })
-  }, [])
+  }, [setQuickOrders])
+
+  useEffect(() => {
+    const inCatalog = pathname === "/catalog" || pathname?.startsWith("/catalog/")
+    if (!storageHydrated || !inCatalog) return
+
+    function refreshWhileVisible() {
+      if (document.hidden) return
+      refreshQuickOrders().catch((error) => console.warn("Unable to refresh order guides:", error))
+    }
+
+    refreshWhileVisible()
+    const timer = window.setInterval(refreshWhileVisible, ORDER_GUIDE_REFRESH_MS)
+    document.addEventListener("visibilitychange", refreshWhileVisible)
+    window.addEventListener("focus", refreshWhileVisible)
+
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", refreshWhileVisible)
+      window.removeEventListener("focus", refreshWhileVisible)
+    }
+  }, [pathname, refreshQuickOrders, storageHydrated])
+
+  useEffect(() => () => orderGuideRequest.current?.controller.abort(), [])
 
   useEffect(() => {
     if (!storageHydrated) return
@@ -2274,6 +2342,7 @@ toast.success(`Added to cart successfully`)
       quickOrders,
       cartLoading,
       setQuickOrders,
+      refreshQuickOrders,
       dashboardQuickOrderIds,
       setDashboardQuickOrderIds,
       addCartItem,
@@ -2307,6 +2376,7 @@ toast.success(`Added to cart successfully`)
     cartLoading,
     dashboardQuickOrderIds,
     fetchCustomerCart,
+    refreshQuickOrders,
     quickOrders,
     cartGroups,
     cartGroupsLoading,
@@ -2323,6 +2393,7 @@ export function useQuickOrders() {
   const {
     quickOrders,
     setQuickOrders,
+    refreshQuickOrders,
     dashboardQuickOrderIds,
     setDashboardQuickOrderIds,
     createQuickOrder,
@@ -2333,6 +2404,7 @@ export function useQuickOrders() {
   return {
     quickOrders,
     setQuickOrders,
+    refreshQuickOrders,
     dashboardQuickOrderIds,
     setDashboardQuickOrderIds,
     createQuickOrder,
