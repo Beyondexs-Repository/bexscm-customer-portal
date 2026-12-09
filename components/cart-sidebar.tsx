@@ -38,6 +38,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+const checkoutFieldPanelClassName =
+  "col-start-1 row-start-1 min-w-0 space-y-1.5 data-[state=inactive]:invisible"
 
 export type NewCartPayload = {
   name: string
@@ -519,8 +521,8 @@ export function CartSidebar({
             )}
         </div>
 
-        <SheetFooter className="border-t px-3 py-4">
-          <Tabs.Root defaultValue="delivery-date" className="mb-2 w-full">
+        <SheetFooter className="border-t px-3 py-3">
+          <Tabs.Root defaultValue="delivery-date" className="w-full">
             <Tabs.List
               aria-label={t("orderDetails")}
               className="flex w-full items-center"
@@ -540,48 +542,54 @@ export function CartSidebar({
                 </Tabs.Trigger>
               ))}
             </Tabs.List>
-            <Tabs.Content value="delivery-date" forceMount className="mt-3 min-h-20 space-y-2 data-[state=inactive]:hidden">
-              <p className="text-xs text-muted-foreground">{t("deliveryDateHint")}</p>
-              <Input
-                type="date"
-                aria-label={t("deliveryDate")}
-                className="w-full rounded-sm"
-                value={deliveryDate}
-                onChange={(e) => onDeliveryDateChange?.(e.target.value)}
-              />
-            </Tabs.Content>
-            <Tabs.Content value="po-number" forceMount className="mt-3 min-h-20 space-y-2 data-[state=inactive]:hidden">
-              <p className="text-xs text-muted-foreground">{t("poNumberHint")}</p>
-              <Input
-                aria-label={t("poNumber")}
-                placeholder={t("poNumberPlaceholder")}
-                className="rounded-sm"
-                value={poNumber}
-                onChange={(e) => onPoNumberChange?.(e.target.value)}
-              />
-            </Tabs.Content>
-            <Tabs.Content value="promo-code" forceMount className="mt-3 min-h-20 space-y-2 data-[state=inactive]:hidden">
-              <p className="text-xs text-muted-foreground">{t("promoCodeHint")}</p>
-              <Input
-                aria-label={t("promoCode")}
-                placeholder={t("promoCodePlaceholder")}
-                className="rounded-sm"
-                value={promoCode}
-                onChange={(e) => onPromoCodeChange?.(e.target.value)}
-              />
-            </Tabs.Content>
-            <Tabs.Content value="order-notes" forceMount className="mt-3 min-h-20 data-[state=inactive]:hidden">
-              <textarea
-                rows={3}
-                aria-label={t("orderNotes")}
-                placeholder={t("orderNotesPlaceholder")}
-                className="block h-20 w-full resize-none rounded-sm border border-input bg-transparent px-2.5 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-                value={notes}
-                onChange={(e) => onNotesChange?.(e.target.value)}
-              />
-            </Tabs.Content>
+            <div className="mt-2 grid">
+              <Tabs.Content value="delivery-date" forceMount className={checkoutFieldPanelClassName}>
+                <p className="text-xs text-muted-foreground">{t("deliveryDateHint")}</p>
+                <Input
+                  type="date"
+                  aria-label={t("deliveryDate")}
+                  className="w-full rounded-sm"
+                  value={deliveryDate}
+                  onChange={(e) => onDeliveryDateChange?.(e.target.value)}
+                />
+              </Tabs.Content>
+              <Tabs.Content value="po-number" forceMount className={checkoutFieldPanelClassName}>
+                <p className="text-xs text-muted-foreground">{t("poNumberHint")}</p>
+                <Input
+                  aria-label={t("poNumber")}
+                  placeholder={t("poNumberPlaceholder")}
+                  className="rounded-sm placeholder:text-xs"
+                  value={poNumber}
+                  onChange={(e) => onPoNumberChange?.(e.target.value)}
+                />
+              </Tabs.Content>
+              <Tabs.Content value="promo-code" forceMount className={checkoutFieldPanelClassName}>
+                <p className="text-xs text-muted-foreground">{t("promoCodeHint")}</p>
+                <Input
+                  aria-label={t("promoCode")}
+                  placeholder={t("promoCodePlaceholder")}
+                  className="rounded-sm placeholder:text-xs"
+                  value={promoCode}
+                  onChange={(e) => onPromoCodeChange?.(e.target.value)}
+                />
+              </Tabs.Content>
+              <Tabs.Content
+                value="order-notes"
+                forceMount
+                className="col-start-1 row-start-1 max-h-20 min-w-0 self-start overflow-hidden transition-[max-height] duration-200 ease-out motion-reduce:transition-none data-[state=inactive]:invisible data-[state=inactive]:max-h-12"
+              >
+                <textarea
+                  rows={3}
+                  aria-label={t("orderNotes")}
+                  placeholder={t("orderNotesPlaceholder")}
+                  className="block w-full resize-none rounded-sm border border-input bg-transparent px-2.5 py-2 text-sm leading-5 outline-none placeholder:text-xs placeholder:text-muted-foreground focus-visible:border-ring focus-visible:inset-ring-2 focus-visible:inset-ring-ring/50 dark:bg-input/30"
+                  value={notes}
+                  onChange={(e) => onNotesChange?.(e.target.value)}
+                />
+              </Tabs.Content>
+            </div>
           </Tabs.Root>
-          <div className="flex items-center justify-between text-base font-semibold">
+          <div className="mt-1 flex items-center justify-between text-base font-semibold">
             <span>{t("total")}</span>
             <span>{total}</span>
           </div>

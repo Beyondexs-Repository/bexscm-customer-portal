@@ -93,6 +93,26 @@
     "logOut": "Log out",
     "openProfileMenu": "Open profile menu",
     "openCart": "Open cart",
+    "notifications": "Notifications",
+    "closeNotifications": "Close notifications",
+    "notificationsUnread": "Notifications, {count, plural, one {# unread alert} other {# unread alerts}}",
+    "noNotifications": "No notifications yet.",
+    "notificationSamples": {
+      "invoiceOverdue": {
+        "title": "Invoice overdue",
+        "description": "Invoice INV-1048 was due 3 days ago."
+      },
+      "newMessage": {
+        "title": "New message",
+        "description": "Support replied about your delivery."
+      },
+      "orderShipped": {
+        "title": "Order shipped",
+        "description": "Order WEB-1284 is on its way."
+      }
+    },
+    "orderPlaced": "Order placed successfully.",
+    "orderPlacedWithNumber": "Order #{orderNumber} was placed successfully.",
     "cart": "Cart",
     "aiQuickAction": "AI Quick Action",
     "upload": "Upload",

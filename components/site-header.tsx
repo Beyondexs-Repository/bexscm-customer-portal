@@ -638,15 +638,21 @@ import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   BadgeCheckIcon,
+  BellIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
+  CircleAlertIcon,
   Clock3Icon,
   LogOutIcon,
+  MessageCircleIcon,
   MoreVerticalIcon,
   SearchIcon,
   ShoppingCartIcon,
   Trash2Icon,
+  TruckIcon,
+  XIcon,
 } from "lucide-react"
+import { Popover } from "radix-ui"
 import { toast } from "sonner"
 import { useDispatch } from "react-redux"
 import { proceedtoCheckoutPOST } from "../redux//slices/postSlice"
@@ -734,6 +740,46 @@ function getHeader(pathname: string) {
 
 type HeaderProfile = typeof DEFAULT_PROFILE
 
+type HeaderNotification = {
+  id: string
+  unread: boolean
+} & (
+  | { kind: "order"; orderNumber: string }
+  | {
+      kind: "sample"
+      sample: "invoiceOverdue" | "newMessage" | "orderShipped"
+      icon: React.ReactElement
+      iconClassName: string
+    }
+)
+
+const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
+  {
+    id: "sample-invoice-overdue",
+    kind: "sample",
+    sample: "invoiceOverdue",
+    icon: <CircleAlertIcon aria-hidden="true" className="size-4" />,
+    iconClassName: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400",
+    unread: true,
+  },
+  {
+    id: "sample-new-message",
+    kind: "sample",
+    sample: "newMessage",
+    icon: <MessageCircleIcon aria-hidden="true" className="size-4" />,
+    iconClassName: "bg-primary/10 text-primary",
+    unread: true,
+  },
+  {
+    id: "sample-order-shipped",
+    kind: "sample",
+    sample: "orderShipped",
+    icon: <TruckIcon aria-hidden="true" className="size-4" />,
+    iconClassName: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400",
+    unread: true,
+  },
+]
+
 function getFullName(profile: HeaderProfile) {
   return [profile.firstName, profile.lastName].filter(Boolean).join(" ")
 }
@@ -745,10 +791,8 @@ function getInitials(profile: HeaderProfile) {
 const headerActionClassName =
   "relative flex size-11 shrink-0 items-center justify-center rounded-full bg-background outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 
-const labeledHeaderActionClassName = cn(
-  headerActionClassName,
-  "@min-[900px]/header:size-auto @min-[900px]/header:rounded-md @min-[900px]/header:bg-transparent @min-[900px]/header:px-1 @min-[900px]/header:text-left @min-[900px]/header:hover:bg-transparent @min-[900px]/header:hover:text-primary",
-)
+const headerActionBadgeClassName =
+  "absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground"
 
 const formatDeliveryDate = (date: Date) =>
   date.toLocaleDateString("en-US", {
@@ -845,6 +889,8 @@ function SiteHeader({
   const dispatch = useDispatch<any>()
   const pathname = usePathname()
   const t = useTranslations("header")
+  const tCart = useTranslations("cart")
+  const cartItemCountId = React.useId()
   // const { title, description } = getHeader(pathname)
   const tPage = useTranslations("pageHeader")
 const headerKey = getHeader(pathname)
@@ -890,6 +936,9 @@ const description = headerKey ? tPage(`${headerKey}.description`) : ""
 
   const calendarRef = React.useRef<HTMLDivElement>(null)
   const calendarTriggerRef = React.useRef<HTMLButtonElement>(null)
+  const notificationsTitleId = React.useId()
+  const [notifications, setNotifications] = React.useState(SAMPLE_NOTIFICATIONS)
+  const unreadCount = notifications.filter((notification) => notification.unread).length
   const [cartOpen, setCartOpen] = React.useState(false)
   const [isCheckingOut, setIsCheckingOut] = React.useState(false)
   // const [checkoutDeliveryDate, setCheckoutDeliveryDate] = React.useState("2026-09-21")
@@ -934,7 +983,7 @@ async function handleCheckout() {
 
   setIsCheckingOut(true)
   try {
-    const res = await dispatch(
+    const checkout = dispatch(
       proceedtoCheckoutPOST({
         custNmbr,
         deliveryDate: checkoutDeliveryDate,
@@ -943,11 +992,17 @@ async function handleCheckout() {
         discountCode: promoCode,
         poNumber,
       })
-    ).unwrap()
+    )
+    const res = await checkout.unwrap()
 
-    const orderNum = res?.orderNumber ?? res?.OrderNumber ?? "CREATED"
+    const orderNumber = String(res?.orderNumber ?? res?.OrderNumber ?? "").trim()
+    const orderNum = orderNumber || "CREATED"
     const amount = Number(res?.orderAmount ?? res?.OrderAmount ?? res?.total) || 0
 
+    setNotifications((previous) => [
+      { id: checkout.requestId, kind: "order", orderNumber, unread: true },
+      ...previous.slice(0, 9),
+    ])
     toast.success(
       amount > 0
         ? `Order #${orderNum} placed successfully! Total: $${amount.toFixed(2)}`
@@ -1199,23 +1254,98 @@ async function handleCheckout() {
             <Separator orientation="vertical" className="hidden h-8 @min-[900px]/header:block" />
           </>
         )}
+        <Popover.Root
+          onOpenChange={(open) => {
+            if (open && unreadCount > 0) {
+              setNotifications((previous) =>
+                previous.map((notification) => ({ ...notification, unread: false })),
+              )
+            }
+          }}
+        >
+          <Popover.Trigger asChild>
+            <button
+              type="button"
+              className={headerActionClassName}
+              aria-label={unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications")}
+            >
+              <BellIcon aria-hidden="true" className="size-5 text-primary" />
+              {unreadCount > 0 && (
+                <span aria-hidden="true" className={headerActionBadgeClassName}>
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              align="end"
+              sideOffset={10}
+              collisionPadding={10}
+              aria-labelledby={notificationsTitleId}
+              className="z-50 max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1.25rem)] overflow-y-auto rounded-xl border bg-popover text-popover-foreground shadow-lg outline-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:zoom-in-95"
+            >
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-popover px-4 py-2.5">
+                <h2 id={notificationsTitleId} className="text-base font-semibold">{t("notifications")}</h2>
+                <Popover.Close asChild>
+                  <button
+                    type="button"
+                    aria-label={t("closeNotifications")}
+                    className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <XIcon aria-hidden="true" className="size-4" />
+                  </button>
+                </Popover.Close>
+              </div>
+              {notifications.length === 0 ? (
+                <p className="px-4 py-4 text-sm text-muted-foreground">{t("noNotifications")}</p>
+              ) : (
+                <ul className="divide-y divide-border/70 px-4">
+                  {notifications.map((notification) => {
+                    const isSample = notification.kind === "sample"
+                    const title = isSample
+                      ? t(`notificationSamples.${notification.sample}.title`)
+                      : notification.orderNumber
+                        ? t("orderPlacedWithNumber", { orderNumber: notification.orderNumber })
+                        : t("orderPlaced")
+
+                    return (
+                      <li key={notification.id} className="flex items-start gap-3 py-3">
+                        <span className={cn(
+                          "grid size-8 shrink-0 place-items-center rounded-full",
+                          isSample ? notification.iconClassName : "bg-primary/10 text-primary",
+                        )}>
+                          {isSample ? notification.icon : <BadgeCheckIcon aria-hidden="true" className="size-4" />}
+                        </span>
+                        <div className="min-w-0 self-center">
+                          <p className="break-words text-sm font-medium">{title}</p>
+                          {isSample && (
+                            <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
+                              {t(`notificationSamples.${notification.sample}.description`)}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
         {!isMessagesPage && (
           <button
             type="button"
-            className={labeledHeaderActionClassName}
+            className={headerActionClassName}
             onClick={() => setCartOpen(true)}
             aria-label={t("openCart")}
+            aria-describedby={cartItemCountId}
           >
-            <ShoppingCartIcon className="size-5 text-primary @min-[900px]/header:hidden" />
-            <HeaderInfoItem
-              icon={ShoppingCartIcon}
-              caption={t("cart")}
-              label={formattedCartTotal}
-              className="hidden @min-[900px]/header:block"
-            />
-            <span className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold leading-none text-primary-foreground @min-[900px]/header:right-1 @min-[900px]/header:-top-1">
+            <ShoppingCartIcon aria-hidden="true" className="size-5 text-primary" />
+            <span aria-hidden="true" className={headerActionBadgeClassName}>
               {itemCount}
             </span>
+            <span id={cartItemCountId} className="sr-only">{tCart("itemsLabel", { count: itemCount })}</span>
           </button>
         )}
         <DropdownMenu>

@@ -59,6 +59,26 @@
     "logOut": "வெளியேறு",
     "openProfileMenu": "சுயவிவர பட்டியைத் திற",
     "openCart": "வண்டியைத் திற",
+    "notifications": "அறிவிப்புகள்",
+    "closeNotifications": "அறிவிப்புகளை மூடு",
+    "notificationsUnread": "அறிவிப்புகள், படிக்காதவை {count}",
+    "noNotifications": "இதுவரை அறிவிப்புகள் இல்லை.",
+    "notificationSamples": {
+      "invoiceOverdue": {
+        "title": "விலைப்பட்டியல் காலக்கெடு முடிந்தது",
+        "description": "INV-1048 விலைப்பட்டியலின் காலக்கெடு 3 நாட்களுக்கு முன் முடிந்தது."
+      },
+      "newMessage": {
+        "title": "புதிய செய்தி",
+        "description": "உங்கள் விநியோகம் குறித்து ஆதரவுக் குழு பதிலளித்துள்ளது."
+      },
+      "orderShipped": {
+        "title": "ஆர்டர் அனுப்பப்பட்டது",
+        "description": "WEB-1284 ஆர்டர் வந்துகொண்டிருக்கிறது."
+      }
+    },
+    "orderPlaced": "ஆர்டர் வெற்றிகரமாகச் செய்யப்பட்டது.",
+    "orderPlacedWithNumber": "ஆர்டர் எண் {orderNumber} வெற்றிகரமாகச் செய்யப்பட்டது.",
     "cart": "வண்டி",
     "aiQuickAction": "AI விரைவு செயல்",
     "upload": "பதிவேற்று",

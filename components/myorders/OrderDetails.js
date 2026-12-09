@@ -14,6 +14,7 @@ import {
   Plus,
   PackageCheck,
   Phone,
+  RotateCcw,
   Store,
   Trash2,
   Loader2,
@@ -551,6 +552,7 @@ function formatDisplayDate(value) {
                 setReOrderModalOpen(true)
               }}
             >
+              <RotateCcw aria-hidden="true" className="size-4" />
               Reorder
             </Button>
 

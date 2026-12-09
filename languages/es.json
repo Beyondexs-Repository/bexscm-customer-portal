@@ -59,6 +59,26 @@
     "logOut": "Cerrar sesión",
     "openProfileMenu": "Abrir menú de perfil",
     "openCart": "Abrir carrito",
+    "notifications": "Notificaciones",
+    "closeNotifications": "Cerrar notificaciones",
+    "notificationsUnread": "Notificaciones, {count, plural, one {# alerta sin leer} other {# alertas sin leer}}",
+    "noNotifications": "Todavía no hay notificaciones.",
+    "notificationSamples": {
+      "invoiceOverdue": {
+        "title": "Factura vencida",
+        "description": "La factura INV-1048 venció hace 3 días."
+      },
+      "newMessage": {
+        "title": "Nuevo mensaje",
+        "description": "El equipo de soporte respondió sobre tu entrega."
+      },
+      "orderShipped": {
+        "title": "Pedido enviado",
+        "description": "El pedido WEB-1284 está en camino."
+      }
+    },
+    "orderPlaced": "El pedido se realizó correctamente.",
+    "orderPlacedWithNumber": "El pedido n.º {orderNumber} se realizó correctamente.",
     "cart": "Carrito",
     "aiQuickAction": "Acción rápida con IA",
     "upload": "Subir",
