@@ -627,12 +627,12 @@ export const DeleteOrderGroupItem = createAsyncThunk(
 // ── PUT /orderguidegroups/move-items  (change group) ─────────────────────────
 export const PutMoveItems = createAsyncThunk(
   "orderGuide/PutMoveItems",
-  async ({ itemIds, targetOrderGuideGroupID, newGroupName, modifyBY }, { rejectWithValue }) => {
+  async ({ itemIds, targetOrderGuideGroupID, newGroupName, modifyBY, toGuideLevel }, { rejectWithValue }) => {
     try {
       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguidegroups/move-items`
       console.log("PutMoveItems URL:", URL)
 
-      const body = { itemIds, modifyBY }
+      const body = { itemIds, modifyBY, toGuideLevel }
       if (newGroupName) body.newGroupName = newGroupName
       else body.targetOrderGuideGroupID = targetOrderGuideGroupID
 
