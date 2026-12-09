@@ -658,6 +658,7 @@ import { useDispatch } from "react-redux"
 import { proceedtoCheckoutPOST } from "../redux//slices/postSlice"
 import { cn } from "@/lib/utils"
 import { clearSession } from "@/lib/auth"
+import { getNotificationPreferences, useNotificationPreferences, type NotificationPreference } from "@/lib/notification-preferences"
 import { useCart } from "@/app/context/app-context"
 import { CartSidebar } from "@/components/cart-sidebar"
 import { AccountMenuPreferences } from "@/components/nav-user"
@@ -743,6 +744,7 @@ type HeaderProfile = typeof DEFAULT_PROFILE
 type HeaderNotification = {
   id: string
   unread: boolean
+  preference?: NotificationPreference
 } & (
   | { kind: "order"; orderNumber: string }
   | {
@@ -766,6 +768,7 @@ const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
     id: "sample-new-message",
     kind: "sample",
     sample: "newMessage",
+    preference: "newChatMessage",
     icon: <MessageCircleIcon aria-hidden="true" className="size-4" />,
     iconClassName: "bg-primary/10 text-primary",
     unread: true,
@@ -774,6 +777,7 @@ const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
     id: "sample-order-shipped",
     kind: "sample",
     sample: "orderShipped",
+    preference: "orderTracking",
     icon: <TruckIcon aria-hidden="true" className="size-4" />,
     iconClassName: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400",
     unread: true,
@@ -938,7 +942,11 @@ const description = headerKey ? tPage(`${headerKey}.description`) : ""
   const calendarTriggerRef = React.useRef<HTMLButtonElement>(null)
   const notificationsTitleId = React.useId()
   const [notifications, setNotifications] = React.useState(SAMPLE_NOTIFICATIONS)
-  const unreadCount = notifications.filter((notification) => notification.unread).length
+  const notificationPreferences = useNotificationPreferences()
+  const isNotificationEnabled = ({ preference }: HeaderNotification) =>
+    !preference || notificationPreferences[preference]
+  const visibleNotifications = notifications.filter(isNotificationEnabled)
+  const unreadCount = visibleNotifications.filter((notification) => notification.unread).length
   const [cartOpen, setCartOpen] = React.useState(false)
   const [isCheckingOut, setIsCheckingOut] = React.useState(false)
   // const [checkoutDeliveryDate, setCheckoutDeliveryDate] = React.useState("2026-09-21")
@@ -999,10 +1007,12 @@ async function handleCheckout() {
     const orderNum = orderNumber || "CREATED"
     const amount = Number(res?.orderAmount ?? res?.OrderAmount ?? res?.total) || 0
 
-    setNotifications((previous) => [
-      { id: checkout.requestId, kind: "order", orderNumber, unread: true },
-      ...previous.slice(0, 9),
-    ])
+    if (getNotificationPreferences().confirmation) {
+      setNotifications((previous) => [
+        { id: checkout.requestId, kind: "order", orderNumber, preference: "confirmation", unread: true },
+        ...previous.slice(0, 9),
+      ])
+    }
     toast.success(
       amount > 0
         ? `Order #${orderNum} placed successfully! Total: $${amount.toFixed(2)}`
@@ -1258,7 +1268,9 @@ async function handleCheckout() {
           onOpenChange={(open) => {
             if (open && unreadCount > 0) {
               setNotifications((previous) =>
-                previous.map((notification) => ({ ...notification, unread: false })),
+                previous.map((notification) =>
+                  isNotificationEnabled(notification) ? { ...notification, unread: false } : notification,
+                ),
               )
             }
           }}
@@ -1297,11 +1309,11 @@ async function handleCheckout() {
                   </button>
                 </Popover.Close>
               </div>
-              {notifications.length === 0 ? (
+              {visibleNotifications.length === 0 ? (
                 <p className="px-4 py-4 text-sm text-muted-foreground">{t("noNotifications")}</p>
               ) : (
                 <ul className="divide-y divide-border/70 px-4">
-                  {notifications.map((notification) => {
+                  {visibleNotifications.map((notification) => {
                     const isSample = notification.kind === "sample"
                     const title = isSample
                       ? t(`notificationSamples.${notification.sample}.title`)

@@ -187,7 +187,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { QuantityInput } from "../Catalog/Quantityinput";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { OrderGuidePickerDialog, isProductInGroup } from "./OrderGuidePickerDialog";
+import { OrderGuidePickerDialog } from "./OrderGuidePickerDialog";
+import { isProductInGroup, isProductInOrderGuide } from "@/lib/order-guide-membership";
 import { ProductDetailsLink } from "./ProductDetailsLink";
 
 function preventTooltipForVisibleName(event) {
@@ -220,7 +221,7 @@ const t = useTranslations("catalog");
   // );
   const isInOrderGuide = targetGroup
     ? isProductInGroup(targetGroup, product.id)
-    : quickOrders.some((order) => order.groups.some((group) => isProductInGroup(group, product.id)));
+    : quickOrders.some((order) => isProductInOrderGuide(order, product.id));
 
   return (
     <article className="min-w-0 overflow-hidden rounded-md border bg-card text-card-foreground shadow-sm">

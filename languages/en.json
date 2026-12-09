@@ -232,6 +232,18 @@
     "imageSaveError": "Could not save the image on this device.",
     "preferences": "Preferences",
     "preferencesDescription": "Choose your language and appearance.",
+    "notifications": "Notifications",
+    "notificationsDescription": "Choose which alerts appear in the notification bell.",
+    "notificationTypes": {
+      "orderTracking": "Order tracking",
+      "confirmation": "Order confirmation",
+      "newChatMessage": "New chat message"
+    },
+    "notificationTypeDescriptions": {
+      "orderTracking": "Shipping and delivery updates.",
+      "confirmation": "Confirmation when you place an order.",
+      "newChatMessage": "Alerts for new messages in chat."
+    },
     "accountStatus": "Account status",
     "saved": "Profile saved"
   },
@@ -377,6 +389,11 @@
     "cancel": "Cancel",
     "save": "Save Order Guide",
     "saveAction": "Save",
+    "moveAction": "Move",
+    "duplicateAction": "Duplicate",
+    "moveDestinationHint": "Move the selected products to one destination group.",
+    "singleDuplicateDestinationHint": "Copy this product to one destination group.",
+    "multipleDuplicateDestinationHint": "Copy the selected products to one or more destination groups.",
     "saving": "Saving...",
     "default": "Default",
     "rename": "Rename",

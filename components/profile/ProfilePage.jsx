@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
-import { Camera, ChevronDown, Languages, Mail, Monitor, Moon, Pencil, Phone, Save, Settings, Sun, UserRound, X } from 'lucide-react'
+import { BadgeCheck, Bell, Camera, ChevronDown, Languages, Mail, MessageCircle, Monitor, Moon, Pencil, Phone, Save, Settings, Sun, Truck, UserRound, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import {
@@ -27,8 +27,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { useTheme } from '@/components/theme-provider'
 import { localeLabels, locales, setLocalePreference } from '@/lib/i18n'
+import { notificationPreferenceKeys, setNotificationPreference, useNotificationPreferences } from '@/lib/notification-preferences'
 import { cn } from '@/lib/utils'
 
 const roleMap = {
@@ -45,6 +47,7 @@ const mobileCountries = getCountries().map((country) => ({
 }))
 const preferredCountryByCode = { '+1': 'US', '+44': 'GB', '+7': 'RU', '+61': 'AU' }
 const themeIcons = { light: Sun, dark: Moon, system: Monitor }
+const notificationIcons = { orderTracking: Truck, confirmation: BadgeCheck, newChatMessage: MessageCircle }
 const panelClass = '@container gap-4 rounded-2xl ring-border'
 const selectClass =
   'h-9 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
@@ -77,6 +80,7 @@ export default function ProfilePage() {
   const { theme, themes, setTheme } = useTheme()
   const currentTheme = themes.includes(theme) ? theme : 'system'
   const ThemeIcon = themeIcons[currentTheme]
+  const notificationPreferences = useNotificationPreferences()
   const avatarInput = useRef(null)
   const avatarReader = useRef(null)
 
@@ -256,7 +260,7 @@ export default function ProfilePage() {
             {avatarError && <p role="alert" className="text-xs text-destructive">{t(avatarError)}</p>}
             {(displayRole || isActive !== null) && (
               <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-muted-foreground">
-                {displayRole && <span>{displayRole}</span>}
+                {/* {displayRole && <span>{displayRole}</span>} */}
                 {isActive !== null && (
                   <span className="inline-flex items-center gap-1.5">
                     <span aria-hidden="true" className={cn('size-1.5 rounded-full', isActive ? 'bg-emerald-500' : 'bg-muted-foreground')} />
@@ -361,6 +365,40 @@ export default function ProfilePage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+        </CardContent>
+      </Card>
+      <Card className={panelClass}>
+        <ProfileCardHeader
+          icon={Bell}
+          iconClassName="bg-amber-100 text-amber-700 dark:bg-amber-400/12 dark:text-amber-300"
+          title={t('notifications')}
+          description={t('notificationsDescription')}
+        />
+        <CardContent className="grid gap-3 pt-3 @min-[45rem]:grid-cols-3">
+          {notificationPreferenceKeys.map((key) => {
+            const Icon = notificationIcons[key]
+            const id = `notification-${key}`
+
+            return (
+              <div key={key} className="flex min-h-20 min-w-0 items-center gap-3 rounded-xl border bg-background px-3 py-3 @min-[56rem]:px-4">
+                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Icon className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Label htmlFor={id} className="text-sm leading-snug">{t(`notificationTypes.${key}`)}</Label>
+                  <p id={`${id}-description`} className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    {t(`notificationTypeDescriptions.${key}`)}
+                  </p>
+                </div>
+                <Switch
+                  id={id}
+                  aria-describedby={`${id}-description`}
+                  checked={notificationPreferences[key]}
+                  onCheckedChange={(checked) => setNotificationPreference(key, checked)}
+                />
+              </div>
+            )
+          })}
         </CardContent>
       </Card>
     </main>

@@ -14,7 +14,6 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
 import {
   CircleIcon,
   Star,
@@ -103,7 +102,6 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
       <SidebarFooter>
         {/* <LocationSwitcher /> */}
-        <Separator className="my-1" />
         {/* <div className="flex flex-col gap-0.5">
           <LocaleSwitcher />
           <ModeToggle />

@@ -1571,6 +1571,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useDispatch, useSelector } from "react-redux"
 import { usePathname } from "next/navigation"
 import { getCatalogProducts, findCatalogProduct } from "@/lib/catalog-products"
+import { isProductInGroup } from "@/lib/order-guide-membership"
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images"
 import { resolveItemImageUrl } from "@/lib/api/itemsApi"
 import { GetCart, GetCartGroups } from "../../redux/slices/getSlice"
@@ -2178,9 +2179,28 @@ toast.success(`Added to cart successfully`)
   }
 
   function addProductToQuickOrder(orderId, product, groupId) {
+    const savedProduct = {
+      ...product,
+      id: String(product.orderGroupItemID ?? product.id),
+      itemNumber: product.id,
+      sku: product.sku || product.id,
+      quantity: 1,
+    }
+
     setQuickOrders((orders) =>
       orders.map((order) => {
-        if (order.id !== orderId) return order
+        if (String(order.id) !== String(orderId)) return order
+
+        if (groupId === "default") {
+          const ungroupedItems = order.ungroupedItems ?? []
+          if (isProductInGroup({ products: ungroupedItems }, product.id)) return order
+
+          return touchQuickOrder({
+            ...order,
+            ungroupedItems: [...ungroupedItems, savedProduct],
+            ungroupedCount: ungroupedItems.length + 1,
+          })
+        }
 
         const defaultGroup = order.groups[0] ?? createDefaultGroup()
         const groups = order.groups.length > 0 ? order.groups : [defaultGroup]
@@ -2189,24 +2209,15 @@ toast.success(`Added to cart successfully`)
         return touchQuickOrder({
           ...order,
           groups: groups.map((group) => {
-            if (group.id !== targetGroupId) return group
-            if (group.products.some((item) => item.id === product.id)) {
-              return group
-            }
+            if (String(group.id) !== String(targetGroupId) || isProductInGroup(group, product.id)) return group
 
             return {
               ...group,
               products: [
                 ...group.products,
                 {
-                  id: product.id,
-                  name: product.name,
-                  price: product.price,
-                  unit: product.unit,
-                  sku: product.sku,
-                  category: product.category,
-                  subcategory: product.subcategory,
-                  image: product.image,
+                  ...savedProduct,
+                  orderGuideGroupID: group.id,
                   par: group.par ?? product.par ?? null,
                 },
               ],

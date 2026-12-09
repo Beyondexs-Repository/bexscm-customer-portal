@@ -198,6 +198,18 @@
     "imageSaveError": "No se pudo guardar la imagen en este dispositivo.",
     "preferences": "Preferencias",
     "preferencesDescription": "Elige el idioma y la apariencia.",
+    "notifications": "Notificaciones",
+    "notificationsDescription": "Elige qué alertas aparecen en la campana de notificaciones.",
+    "notificationTypes": {
+      "orderTracking": "Seguimiento de pedidos",
+      "confirmation": "Confirmación de pedido",
+      "newChatMessage": "Nuevo mensaje de chat"
+    },
+    "notificationTypeDescriptions": {
+      "orderTracking": "Actualizaciones de envío y entrega.",
+      "confirmation": "Confirmación al realizar un pedido.",
+      "newChatMessage": "Avisos de nuevos mensajes en el chat."
+    },
     "accountStatus": "Estado de la cuenta",
     "saved": "Perfil guardado"
   },
@@ -343,6 +355,11 @@
     "cancel": "Cancelar",
     "save": "Guardar guía",
     "saveAction": "Guardar",
+    "moveAction": "Mover",
+    "duplicateAction": "Duplicar",
+    "moveDestinationHint": "Mueve los productos seleccionados a un grupo de destino.",
+    "singleDuplicateDestinationHint": "Copia este producto a un grupo de destino.",
+    "multipleDuplicateDestinationHint": "Copia los productos seleccionados a uno o más grupos de destino.",
     "saving": "Guardando...",
     "default": "Predeterminado",
     "rename": "Renombrar",

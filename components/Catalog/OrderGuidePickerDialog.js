@@ -7,12 +7,9 @@ import { useDispatch } from "react-redux";
 import { DeleteOrderGroupItem } from "@/redux/slices/postSlice";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { Accordion } from "@/components/ui/accordion";
+import { OrderGuideAccordionItem, orderGuideOptionClassName } from "@/components/OrderGuide/OrderGuideAccordionItem";
+import { isProductInGroup } from "@/lib/order-guide-membership";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -106,10 +103,18 @@ export const createOrderGroupItemApiv1_POST = async ({
 };
 
 
-export function isProductInGroup(group, productId) {
-  return Boolean(group.products?.some((product) =>
-    String(product.itemNumber || product.itemnumber || product.ITEMNMBR || product.itemnmbr || product.sku || product.id).trim() === String(productId).trim(),
-  ));
+async function saveProductToGuide({ order, groupId, product, createdBY, onAdd }) {
+  const isUngrouped = groupId === "default";
+  const result = await createOrderGroupItemApiv1_POST({
+    orderGuideID: isUngrouped ? Number(order.id) : undefined,
+    orderGuideGroupID: isUngrouped ? undefined : groupId,
+    itemNumber: product.id,
+    itemName: product.name,
+    quantity: 1,
+    createdBY,
+  });
+  const orderGroupItemID = result.data?.orderGroupItemID ?? result.orderGroupItemID;
+  onAdd(order.id, { ...product, orderGroupItemID }, groupId);
 }
 
 export async function addProductsToGroup({ order, group, products, onAdd, silent = false }) {
@@ -123,44 +128,29 @@ export async function addProductsToGroup({ order, group, products, onAdd, silent
   }
 
   for (const item of toAdd) {
-    await createOrderGroupItemApiv1_POST({
-      orderGuideGroupID: group.id,
-      itemNumber: item.id,
-      itemName: item.name,
-      quantity: 1,
-      createdBY: storedUser,
-    });
-    onAdd(order.id, item, group.id);
+    await saveProductToGuide({ order, groupId: group.id, product: item, createdBY: storedUser, onAdd });
   }
 
   if (!silent) toast.success(`Products added to ${group.name}`);
   return toAdd.length;
 }
 
-export async function addProductsToUngrouped({ order, products }) {
+async function addProductsToUngrouped({ order, products, onAdd }) {
   const storedUser = localStorage.getItem("loggedInUser");
   if (!storedUser) throw new Error("Logged-in user not found.");
 
-  // skip items already ungrouped in this guide (needs ungroupedItems, see step 4)
-  const existing = new Set(
-    (order.ungroupedItems ?? []).map((i) => String(i.itemNumber).trim()),
+  const toAdd = products.filter((product) =>
+    !isProductInGroup({ products: order.ungroupedItems }, product.id),
   );
-  const toAdd = products.filter((p) => !existing.has(String(p.id).trim()));
 
   for (const item of toAdd) {
-    await createOrderGroupItemApiv1_POST({
-      orderGuideID: Number(order.id),
-      itemNumber: item.id,
-      itemName: item.name,
-      quantity: 1,
-      createdBY: storedUser,
-    });
+    await saveProductToGuide({ order, groupId: "default", product: item, createdBY: storedUser, onAdd });
   }
   return toAdd.length;
 }
 
 function countSelectedGroups(order, products) {
-  return order.groups.filter((group) =>
+  return [{ products: order.ungroupedItems }, ...order.groups].filter((group) =>
     products.every((product) => isProductInGroup(group, product.id)),
   ).length;
 }
@@ -368,14 +358,14 @@ export function OrderGuidePickerDialog({
   onAddComplete,
 }) {
   const t = useTranslations("catalog");
+  const tOrderGuide = useTranslations("orderGuide");
   const dispatch = useDispatch();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // { [groupId]: true | false } -> what the user ticked/unticked, not saved yet
   const [pending, setPending] = useState({});
 
-  // local-only state for the "Ungrouped" checkbox: { [orderId]: true | false }
-const [localUngrouped, setLocalUngrouped] = useState({});
+  const [localUngrouped, setLocalUngrouped] = useState({});
 
   const [prevOpen, setPrevOpen] = useState(open);
   const selectedProducts = products ?? (product ? [product] : []);
@@ -491,7 +481,10 @@ const [localUngrouped, setLocalUngrouped] = useState({});
 }
 
 const { adds: pendingAdds, removes: pendingRemoves } = getChanges();
-const hasChanges = pendingAdds.length > 0 || pendingRemoves.length > 0 || Object.keys(localUngrouped).length > 0;
+const ungroupedAdds = quickOrders.filter((order) =>
+  localUngrouped[order.id] && !isSavedInGroup({ products: order.ungroupedItems }),
+);
+const hasChanges = pendingAdds.length > 0 || pendingRemoves.length > 0 || ungroupedAdds.length > 0;
 
 // async function handleConfirm() {
 //   const { adds, removes } = getChanges();
@@ -520,7 +513,6 @@ const hasChanges = pendingAdds.length > 0 || pendingRemoves.length > 0 || Object
 // }
 async function handleConfirm() {
   const { adds, removes } = getChanges();
-  const ungroupedAdds = quickOrders.filter((o) => localUngrouped[o.id]);
 
   if (!adds.length && !removes.length && !ungroupedAdds.length) {
     onOpenChange(false);
@@ -535,7 +527,7 @@ async function handleConfirm() {
       await addProductsToGroup({ order, group, products: selectedProducts, onAdd, silent: true });
     }
     for (const order of ungroupedAdds) {
-      await addProductsToUngrouped({ order, products: selectedProducts });
+      await addProductsToUngrouped({ order, products: selectedProducts, onAdd });
     }
 
     if (adds.length) toast.success(`Products added to ${adds.map((a) => a.group.name).join(", ")}`);
@@ -677,71 +669,64 @@ function handleOpenChange(nextOpen) {
             <Accordion key={selectionKey} type="multiple" defaultValue={defaultOpenOrders} className="gap-2">
               {quickOrders.map((order) => {
                 const selectedCount = countSelectedGroups(order, selectedProducts);
+                const defaultGroup = { products: order.ungroupedItems ?? [] };
+                const savedInDefault = isSavedInGroup(defaultGroup);
                 return (
-                  <AccordionItem key={order.id} value={order.id} className="rounded-md border bg-background px-3">
-                    <AccordionTrigger className="py-3 hover:no-underline">
+                  <OrderGuideAccordionItem
+                    key={order.id}
+                    value={order.id}
+                    name={order.name}
+                    summary={selectedCount > 0
+                      ? t("groupsSelected", { count: selectedCount })
+                      : t("groupsAvailable", { count: order.groups.length + 1 })}
+                  >
+                    <label className={orderGuideOptionClassName}>
+                      <input
+                        type="checkbox"
+                        checked={savedInDefault || Boolean(localUngrouped[order.id])}
+                        disabled={saving || savedInDefault}
+                        onChange={(event) =>
+                          setLocalUngrouped((current) => ({
+                            ...current,
+                            [order.id]: event.target.checked,
+                          }))
+                        }
+                        className="mt-0.5 size-4 accent-blue-600"
+                      />
                       <span className="grid min-w-0 gap-1">
-                        <span className="truncate font-semibold">{order.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {selectedCount > 0
-                            ? t("groupsSelected", { count: selectedCount })
-                            : t("groupsAvailable", { count: order.groups.length })}
+                        <span className="truncate font-medium">{tOrderGuide("default")}</span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {t("otherItems", {
+                            count: defaultGroup.products.filter(
+                              (item) => !selectedProducts.some((p) => isProductInGroup({ products: [item] }, p.id)),
+                            ).length,
+                          })}
                         </span>
                       </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-3">
-                      <div className="ml-3 space-y-2 border-l pl-3">
-                                                {/* Local-only "Ungrouped" entry */}
-<label className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/35 p-2 text-sm transition-colors hover:bg-muted/60">
-  <input
-    type="checkbox"
-    checked={Boolean(localUngrouped[order.id])}
-    disabled={saving}
-    onChange={(event) =>
-      setLocalUngrouped((current) => ({
-        ...current,
-        [order.id]: event.target.checked,
-      }))
-    }
-    className="mt-0.5 size-4 accent-blue-600"
-  />
-  <span className="grid min-w-0 gap-1">
-    <span className="truncate font-medium">Default</span>
-    <span className="truncate text-xs text-muted-foreground">
-      {t("otherItems", { count: order.ungroupedCount ?? 0 })}
-    </span>
-  </span>
-</label>
-                        {order.groups.map((group) => {
-                          const otherItemCount = group.products.filter(
-                            (item) => !selectedProducts.some((s) => isProductInGroup({ products: [item] }, s.id)),
-                          ).length;
-                          return (
-                            <label
-                              key={group.id}
-                              className="flex cursor-pointer items-start gap-3 rounded-md bg-muted/35 p-2 text-sm transition-colors hover:bg-muted/60"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={isGroupChecked(group)}
-                                disabled={saving}
-                                onChange={(event) => handleGroupToggle(group, event.target.checked)}
-                                className="mt-0.5 size-4 accent-blue-600"
-                              />
-                              <span className="grid min-w-0 gap-1">
-                                <span className="truncate font-medium">{group.name}</span>
-                                <span className="truncate text-xs text-muted-foreground">
-                                  {t("otherItems", { count: otherItemCount })}
-                                </span>
-                              </span>
-                            </label>
-                          );
-                        })}
-
-
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
+                    </label>
+                    {order.groups.map((group) => {
+                      const otherItemCount = group.products.filter(
+                        (item) => !selectedProducts.some((p) => isProductInGroup({ products: [item] }, p.id)),
+                      ).length;
+                      return (
+                        <label key={group.id} className={orderGuideOptionClassName}>
+                          <input
+                            type="checkbox"
+                            checked={isGroupChecked(group)}
+                            disabled={saving}
+                            onChange={(event) => handleGroupToggle(group, event.target.checked)}
+                            className="mt-0.5 size-4 accent-blue-600"
+                          />
+                          <span className="grid min-w-0 gap-1">
+                            <span className="truncate font-medium">{group.name}</span>
+                            <span className="truncate text-xs text-muted-foreground">
+                              {t("otherItems", { count: otherItemCount })}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </OrderGuideAccordionItem>
                 );
               })}
             </Accordion>

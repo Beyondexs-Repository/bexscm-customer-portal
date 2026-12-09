@@ -191,13 +191,19 @@ const [name, setName] = useState('Bex SCM')
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton size="lg">
-              <Avatar className="h-8 w-8 rounded-lg"><AvatarFallback className="rounded-lg bg-primary text-primary-foreground">{initials}</AvatarFallback></Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
+            <SidebarMenuButton
+              size="lg"
+              aria-label={`${name}, ${displayRole}`}
+              className="h-14 gap-2.5 rounded-xl border border-sidebar-border bg-card px-2.5 shadow-xs group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none"
+            >
+              <Avatar className="size-8 shrink-0 rounded-lg">
+                <AvatarFallback className="rounded-lg bg-primary text-primary-foreground">{initials}</AvatarFallback>
+              </Avatar>
+              <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate font-medium">{name}</span>
                 <span className="truncate text-xs text-muted-foreground">{displayRole}</span>
               </div>
-              <ChevronsUpDownIcon className="ml-auto size-4 text-brand" />
+              <ChevronsUpDownIcon aria-hidden="true" className="ml-auto size-4 text-brand group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end" sideOffset={4} className="min-w-56 rounded-xl p-1.5">

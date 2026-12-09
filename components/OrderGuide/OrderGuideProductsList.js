@@ -12083,6 +12083,8 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Accordion } from "@/components/ui/accordion";
+import { OrderGuideAccordionItem, orderGuideOptionClassName } from "./OrderGuideAccordionItem";
 import {
   Dialog,
   DialogContent,
@@ -13124,6 +13126,8 @@ export function OrderGuideProductsList({
 
   const dispatch = useDispatch();
   const t = useTranslations("orderGuide");
+  const tCatalog = useTranslations("catalog");
+  const tCart = useTranslations("cart");
   const [isUpdatingQuickOrder, setIsUpdatingQuickOrder] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
   const [isDeletingProduct, setIsDeletingProduct] = useState(false);
@@ -13133,6 +13137,8 @@ export function OrderGuideProductsList({
   const { quickOrders } = useQuickOrders();
   const [productToMove, setProductToMove] = useState(null);
   const [duplicate, setDuplicate] = useState(false);
+  const [selectedDestinations, setSelectedDestinations] = useState([]);
+  const allowMultipleDestinations = duplicate && (productToMove?.length ?? 0) > 1;
   const [activeProductId, setActiveProductId] = useState(null);
   const [isMoving, setIsMoving] = useState(false);   // add this
   const [isSavingPar, setIsSavingPar] = useState(false);
@@ -13141,7 +13147,6 @@ export function OrderGuideProductsList({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const [newGroupName, setNewGroupName] = useState(null);
-  const [expandedOrderId, setExpandedOrderId] = useState(null); // accordion in Change/Duplicate dialog
   const [selection, setSelection] = useState({ group: null, ids: [] });
   const selectionKey = `${selectedOrder?.id}:${selectedGroup?.id}`;
   const selectedIds = selection.group === selectionKey ? selection.ids : [];
@@ -13531,14 +13536,40 @@ export function OrderGuideProductsList({
   //   setSelection({ group: selectionKey, ids: [] });
   // }
   //chnaged by Radhika 29-09-2026 
+  function openGroupDialog(products, isDuplicate) {
+    setDuplicate(isDuplicate);
+    setSelectedDestinations([]);
+    setNewGroupName(null);
+    setProductToMove(products);
+  }
+
+  function closeGroupDialog() {
+    setProductToMove(null);
+    setNewGroupName(null);
+    setSelectedDestinations([]);
+  }
+
+  function toggleDestination(destination, checked) {
+    setSelectedDestinations((current) => {
+      if (!checked) return current.filter((target) => target.key !== destination.key);
+      if (!allowMultipleDestinations) return [destination];
+      return [...current, destination];
+    });
+  }
+
+  function confirmDestinations() {
+    const [destination] = selectedDestinations;
+    if (!destination) return;
+
+    if (duplicate) {
+      void handleDuplicate();
+    } else {
+      void moveProductToGroup(destination.targetGroupId, destination.targetOrderId);
+    }
+  }
+
   async function moveProductToGroup(targetGroupId, targetOrderId = selectedOrder?.id) {
     if (!selectedOrder || !selectedGroup || !productToMove || isMoving) return;
-
-    // Duplicate -> POST duplicate-items with targetOrderGuideGroupID
-    if (duplicate) {
-      await handleDuplicate({ targetGroupId, targetOrderId });
-      return;
-    }
 
     if (!userId) {
       toast.error("Unable to identify the logged-in user.");
@@ -13647,8 +13678,7 @@ const result = await changeGroupPUT({
 
       onRefresh?.();   // reload so the source and target groups match the server
 
-      setProductToMove(null);
-      setNewGroupName(null);
+      closeGroupDialog();
       setSelection({ group: selectionKey, ids: [] });
     } catch (error) {
       console.error("Move items failed:", error);
@@ -13805,91 +13835,85 @@ const result = await changeGroupPUT({
 //     }
 //   }
 
-async function handleDuplicate({ targetGroupId, targetOrderId = selectedOrder?.id, newGroupName }) {
-  if (!productToMove?.length || isMoving) return;
+  async function handleDuplicate({ newGroupName } = {}) {
+    const destinations = newGroupName ? [{ targetOrderId: selectedOrder?.id }] : selectedDestinations;
+    if (!productToMove?.length || !destinations.length || isMoving) return;
 
-  if (!userId) {
-    toast.error("Unable to identify the logged-in user.");
-    return;
-  }
-
-  const modifyBY = Number.isNaN(Number(userId)) ? userId : Number(userId);
-
-  // Work out which scenario we are in
-  const toDefault = targetGroupId === "default";
-  const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
-
-  let toGuideLevel = false;
-  let targetOrderGuideGroupID;
-  let targetOrderGuideID;
-
-  if (isSameGuide) {
-    // Within the same guide
-    if (toDefault) {
-      toGuideLevel = true;                                   // group -> Default
-    } else if (!newGroupName) {
-      targetOrderGuideGroupID = Number(targetGroupId);       // Default/group -> group
-    }
-  } else {
-    // Into another guide
-    targetOrderGuideID = Number(targetOrderId);
-    if (toDefault) {
-      targetOrderGuideGroupID = 0;                           // -> Default of other guide
-    } else if (!newGroupName) {
-      targetOrderGuideGroupID = Number(targetGroupId);       // -> group of other guide
-    }
-  }
-
-  try {
-    setIsMoving(true);
-
-    const result = await itemsDuplicatePost({
-      itemIds: productToMove.map((p) => Number(p.orderGroupItemID)),
-      modifyBY,
-      toGuideLevel,
-      targetOrderGuideGroupID,
-      targetOrderGuideID,
-      newGroupName,
-    });
-
-    const duplicated = result?.duplicatedCount ?? 0;
-    const skipped = Array.isArray(result?.alreadyInGroup) ? result.alreadyInGroup : [];
-
-    // Nothing was duplicated -> keep the dialog open so the user can pick another group
-    if (duplicated === 0) {
-      if (skipped.length > 0) {
-        toast.warning(
-          skipped.length === 1
-            ? `${formatNames(skipped)} is already in this group.`
-            : `${formatNames(skipped)} are already in this group.`,
-        );
-      } else {
-        toast.error("No items were duplicated.");
-      }
+    if (!userId) {
+      toast.error("Unable to identify the logged-in user.");
       return;
     }
 
-    toast.success(
-      newGroupName
-        ? `Created "${newGroupName}" with ${duplicated} item(s).`
-        : `${duplicated} item(s) duplicated.`,
-      skipped.length > 0
-        ? { description: `Skipped ${formatNames(skipped)} (already in this group).` }
-        : undefined,
-    );
+    const modifyBY = Number.isNaN(Number(userId)) ? userId : Number(userId);
+    const itemIds = productToMove.map((product) => Number(product.orderGroupItemID));
+    const skipped = new Set();
+    const failed = [];
+    let duplicated = 0;
 
-    onRefresh?.();
+    setIsMoving(true);
+    try {
+      for (const destination of destinations) {
+        const { targetGroupId, targetOrderId } = destination;
+        const toDefault = targetGroupId === "default";
+        const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
+        const toGuideLevel = toDefault && isSameGuide;
 
-    setProductToMove(null);
-    setNewGroupName(null);
-    setSelection({ group: selectionKey, ids: [] });
-  } catch (error) {
-    console.error("Duplicate failed:", error);
-    toast.error(error?.message || "Failed to duplicate items.");
-  } finally {
-    setIsMoving(false);
+        try {
+          const result = await itemsDuplicatePost({
+            itemIds,
+            modifyBY,
+            toGuideLevel,
+            targetOrderGuideGroupID: newGroupName || toGuideLevel
+              ? undefined
+              : toDefault ? 0 : Number(targetGroupId),
+            targetOrderGuideID: isSameGuide ? undefined : Number(targetOrderId),
+            newGroupName,
+          });
+
+          const count = Number(result?.duplicatedCount) || 0;
+          const existing = Array.isArray(result?.alreadyInGroup) ? result.alreadyInGroup : [];
+          if (count === 0 && existing.length === 0) throw new Error("No items were duplicated.");
+
+          duplicated += count;
+          existing.forEach((name) => skipped.add(name));
+        } catch (error) {
+          console.error("Duplicate failed:", error);
+          failed.push({ destination, message: error?.message || "Failed to duplicate items." });
+        }
+      }
+
+      const skippedNames = [...skipped];
+      if (duplicated > 0) {
+        toast.success(
+          newGroupName
+            ? `Created "${newGroupName}" with ${duplicated} item(s).`
+            : `${duplicated} item(s) duplicated.`,
+          skippedNames.length > 0
+            ? { description: `Skipped ${formatNames(skippedNames)} (already in the destination).` }
+            : undefined,
+        );
+        onRefresh?.();
+      }
+
+      if (failed.length > 0) {
+        if (!newGroupName) setSelectedDestinations(failed.map(({ destination }) => destination));
+        toast.error(failed[0].message);
+        return;
+      }
+
+      if (duplicated === 0) {
+        toast.warning(skippedNames.length === 1
+          ? `${formatNames(skippedNames)} was already in the destination.`
+          : `${formatNames(skippedNames)} were already in the destination.`);
+        return;
+      }
+
+      closeGroupDialog();
+      setSelection({ group: selectionKey, ids: [] });
+    } finally {
+      setIsMoving(false);
+    }
   }
-}
 
 
   //Changegroup-- create group
@@ -13916,8 +13940,7 @@ async function handleDuplicate({ targetGroupId, targetOrderId = selectedOrder?.i
       toast.success(`Moved to new group "${name}".`);
       onRefresh?.(); // reload so the new group and its real IDs appear
 
-      setProductToMove(null);
-      setNewGroupName(null);
+      closeGroupDialog();
       setSelection({ group: selectionKey, ids: [] });
     } catch (error) {
       console.error("Move to new group failed:", error);
@@ -14521,9 +14544,9 @@ async function handleDuplicate({ targetGroupId, targetOrderId = selectedOrder?.i
                 )}
                   {/* <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => reorderProducts("top")}><ArrowUpToLine />Move to Top</Button>
                 <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => reorderProducts("bottom")}><ArrowDownToLine />Move to Bottom</Button> */}
-                  <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => { setDuplicate(false); setNewGroupName(null); setProductToMove(selectedProducts); }}><Folder />Change Group</Button>
+                  <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => openGroupDialog(selectedProducts, false)}><Folder />Change Group</Button>
                    {can(role, "orderGuide.groupMove") && (
-                  <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => { setDuplicate(true); setNewGroupName(null); setProductToMove(selectedProducts); }}><Copy />Duplicate</Button>
+                  <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => openGroupDialog(selectedProducts, true)}><Copy />Duplicate</Button>
                    )}
                 </div>
               )}
@@ -14565,10 +14588,10 @@ async function handleDuplicate({ targetGroupId, targetOrderId = selectedOrder?.i
                   <DropdownMenuItem onSelect={() => reorderProducts("bottom")}>
                     <ArrowDownToLine />Move to Bottom
                   </DropdownMenuItem> */}
-                    <DropdownMenuItem onSelect={() => { setDuplicate(false); setNewGroupName(null); setProductToMove(selectedProducts); }}>
+                    <DropdownMenuItem onSelect={() => openGroupDialog(selectedProducts, false)}>
                       <Folder />Change Group
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { setDuplicate(true); setNewGroupName(null); setProductToMove(selectedProducts); }}>
+                    <DropdownMenuItem onSelect={() => openGroupDialog(selectedProducts, true)}>
                       <Copy />Duplicate
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -14633,7 +14656,7 @@ async function handleDuplicate({ targetGroupId, targetOrderId = selectedOrder?.i
                         onAddToCart={(product) => addGuideProductsToCart([product])}
                         onIncrement={() => incrementItem(getCartProductId(product))}
                         onDecrement={() => decrementItem(getCartProductId(product))}
-                        onChangeGroup={(product) => { setDuplicate(false); setNewGroupName(null); setProductToMove([product]); }}
+                        onChangeGroup={(product) => openGroupDialog([product], false)}
                         onEditPar={openEditParDialog}
                         onToggleEssential={toggleEssential}
                         onUpdateNote={updateNote}
@@ -14667,96 +14690,104 @@ async function handleDuplicate({ targetGroupId, targetOrderId = selectedOrder?.i
 
       <Dialog
         open={Boolean(productToMove)}
-        // onOpenChange={(open) => !open && setProductToMove(null)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setProductToMove(null);
-            setNewGroupName(null); // reset the create form when closing
-          }
-        }}
-
+        onOpenChange={(open) => !open && !isMoving && closeGroupDialog()}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+        <DialogContent showCloseButton={!isMoving} className="flex h-[min(85svh,40rem)] flex-col gap-4 overflow-hidden sm:max-w-md">
+          <DialogHeader className="shrink-0">
             <DialogTitle>{duplicate ? "Duplicate to Group" : "Change Group"}</DialogTitle>
             <DialogDescription>
-              {duplicate ? "Copy" : "Move"} the selected products to a group in any order guide.
+              {duplicate
+                ? t(allowMultipleDestinations ? "multipleDuplicateDestinationHint" : "singleDuplicateDestinationHint")
+                : t("moveDestinationHint")}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="max-h-[50vh] space-y-2 overflow-y-auto py-2">
-            {(quickOrders.some((o) => String(o.id) === String(selectedOrder.id))
-              ? quickOrders
-              : [selectedOrder, ...quickOrders]
-            ).map((order) => {
-              const orderOpen = String(expandedOrderId ?? selectedOrder.id) === String(order.id);
-              const targets = [
-                {
-                  id: "default",
-                  name: "Default",
-                  isDefault: true,
-                  products: order.ungroupedItems ?? [],
-                },
-                ...(order.groups ?? []),
-              ];
-              return (
-                <div key={order.id} className="rounded-md border">
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left"
-                    aria-expanded={orderOpen}
-                    onClick={() => setExpandedOrderId(orderOpen ? "__none__" : order.id)}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{order.name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {targets.length} group(s) available
-                      </span>
-                    </span>
-                    <ChevronDown className={cn("size-4 shrink-0 transition-transform", orderOpen && "rotate-180")} />
-                  </button>
+          <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto py-1 pr-2">
+            <p className="truncate text-sm font-semibold">
+              {productToMove?.length === 1 ? productToMove[0].name : `${productToMove?.length ?? 0} products selected`}
+            </p>
+            <Accordion type="single" collapsible defaultValue={String(selectedOrder.id)} className="gap-2">
+              {(quickOrders.some((order) => String(order.id) === String(selectedOrder.id))
+                ? quickOrders
+                : [selectedOrder, ...quickOrders]
+              ).map((order) => {
+                const targets = [
+                  {
+                    id: "default",
+                    name: t("default"),
+                    isDefault: true,
+                    products: order.ungroupedItems ?? [],
+                  },
+                  ...(order.groups ?? []),
+                ];
 
-                  {orderOpen && (
-                    <div className="space-y-1.5 border-t p-2">
-                      {targets.map((group) => {
-                        const isCurrent =
-                          String(order.id) === String(selectedOrder.id) &&
-                          (group.isDefault ? isDefaultView : group.id === selectedGroup.id);
-                        return (
-                          <Button
-                            key={group.id}
-                            variant={isCurrent ? "secondary" : "outline"}
-                            className="h-10 w-full justify-between"
-                            disabled={isCurrent || isMoving}
-                            onClick={() => moveProductToGroup(group.id, order.id)}
-                          >
-                            <span className="truncate">{group.name}</span>
-                            <span className="rounded-full bg-background/70 px-2 py-0.5 text-xs">
-                              {group.products.length}
+                return (
+                  <OrderGuideAccordionItem
+                    key={order.id}
+                    value={String(order.id)}
+                    name={order.name}
+                    summary={tCatalog("groupsAvailable", { count: targets.length })}
+                  >
+                    {targets.map((group) => {
+                      const destination = {
+                        key: JSON.stringify([String(order.id), String(group.id)]),
+                        targetGroupId: group.id,
+                        targetOrderId: order.id,
+                      };
+                      const checked = selectedDestinations.some((target) => target.key === destination.key);
+                      const isCurrent =
+                        String(order.id) === String(selectedOrder.id) &&
+                        (group.isDefault ? isDefaultView : String(group.id) === String(selectedGroup.id));
+                      const disabled = isCurrent || isMoving || newGroupName !== null
+                        || (!allowMultipleDestinations && selectedDestinations.length > 0 && !checked);
+
+                      return (
+                        <label
+                          key={group.id}
+                          className={cn(orderGuideOptionClassName, disabled ? "cursor-default opacity-50" : "cursor-pointer")}
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 size-4 shrink-0 accent-primary"
+                            checked={checked}
+                            disabled={disabled}
+                            onChange={(event) => toggleDestination(destination, event.target.checked)}
+                          />
+                          <span className="grid min-w-0 gap-1">
+                            <span className="truncate font-medium">{group.name}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {tCart("itemsLabel", { count: group.products.length })}
                             </span>
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </OrderGuideAccordionItem>
+                );
+              })}
+            </Accordion>
           </div>
           {/* {duplicate && ( */}
-          <div className="space-y-3 border-t pt-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-start"
-              aria-expanded={newGroupName !== null}
-              aria-controls="duplicate-create-group"
-              disabled={isMoving}
-              onClick={() => setNewGroupName((name) => name ?? "")}
-            >
-              <Plus className="size-4" />
-              Create group
-            </Button>
+          <div className="shrink-0 space-y-3 border-t pt-3">
+            <div className="flex flex-wrap justify-between gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                aria-expanded={newGroupName !== null}
+                aria-controls="dialog-create-group"
+                disabled={isMoving}
+                onClick={() => {
+                  setSelectedDestinations([]);
+                  setNewGroupName((name) => name === null ? "" : null);
+                }}
+              >
+                <Plus className="size-4" />
+                Create group
+              </Button>
+              <Button type="button" disabled={isMoving || !selectedDestinations.length} onClick={confirmDestinations}>
+                {isMoving ? t("saving") : t(duplicate ? "duplicateAction" : "moveAction")}
+              </Button>
+            </div>
             {newGroupName !== null && (
 
               // <form

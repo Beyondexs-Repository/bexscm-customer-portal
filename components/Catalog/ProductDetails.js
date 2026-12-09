@@ -14,6 +14,7 @@ import {
 
 import { useCart, useQuickOrders } from "@/app/context/app-context";
 import { OrderGuidePickerDialog } from "@/components/Catalog/OrderGuidePickerDialog";
+import { isProductInOrderGuide } from "@/lib/order-guide-membership";
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images";
 import { getProductGalleryImages } from "@/lib/catalog-products";
 import { Badge } from "@/components/ui/badge";
@@ -179,11 +180,7 @@ useEffect(() => {
     setItemQuantity(product.id, target);
   }
 
-  const isInOrderGuide = quickOrders.some((order) =>
-    order.groups.some((group) =>
-      group.products.some((item) => item.id === product?.id),
-    ),
-  );
+  const isInOrderGuide = quickOrders.some((order) => isProductInOrderGuide(order, product?.id));
 
   if (!product && (itemsStatus === "idle" || itemsStatus === "loading")) {
     return <LoadingState className="min-h-full">Loading product…</LoadingState>;

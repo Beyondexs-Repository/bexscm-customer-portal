@@ -198,6 +198,18 @@
     "imageSaveError": "இந்தச் சாதனத்தில் படத்தைச் சேமிக்க முடியவில்லை.",
     "preferences": "விருப்பங்கள்",
     "preferencesDescription": "மொழி மற்றும் தோற்றத்தைத் தேர்ந்தெடுக்கவும்.",
+    "notifications": "அறிவிப்புகள்",
+    "notificationsDescription": "அறிவிப்பு மணியில் எந்த அறிவிப்புகள் காட்டப்பட வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.",
+    "notificationTypes": {
+      "orderTracking": "ஆர்டர் கண்காணிப்பு",
+      "confirmation": "ஆர்டர் உறுதிப்படுத்தல்",
+      "newChatMessage": "புதிய அரட்டைச் செய்தி"
+    },
+    "notificationTypeDescriptions": {
+      "orderTracking": "அனுப்புதல் மற்றும் விநியோகப் புதுப்பிப்புகள்.",
+      "confirmation": "ஆர்டர் செய்யும்போது உறுதிப்படுத்தல்.",
+      "newChatMessage": "புதிய அரட்டைச் செய்திகளுக்கான அறிவிப்புகள்."
+    },
     "accountStatus": "கணக்கு நிலை",
     "saved": "சுயவிவரம் சேமிக்கப்பட்டது"
   },
@@ -343,6 +355,11 @@
     "cancel": "ரத்து",
     "save": "ஆர்டர் வழிகாட்டியை சேமி",
     "saveAction": "சேமி",
+    "moveAction": "நகர்த்து",
+    "duplicateAction": "நகலெடு",
+    "moveDestinationHint": "தேர்ந்தெடுத்த பொருட்களை ஒரு குழுவிற்கு நகர்த்தவும்.",
+    "singleDuplicateDestinationHint": "இந்தப் பொருளை ஒரு குழுவிற்கு நகலெடுக்கவும்.",
+    "multipleDuplicateDestinationHint": "தேர்ந்தெடுத்த பொருட்களை ஒன்று அல்லது அதற்கு மேற்பட்ட குழுக்களுக்கு நகலெடுக்கவும்.",
     "saving": "சேமிக்கப்படுகிறது...",
     "default": "இயல்புநிலை",
     "rename": "மறுபெயரிடு",
