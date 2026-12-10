@@ -239,7 +239,7 @@ const MIN_DETAILS_WIDTH = 430
 const DEFAULT_DETAILS_WIDTH = 460
 
 export const statusFilters = ["all", "upcoming", "past"]
-export const typeFilters = ["App/Web", "Others"]
+export const typeFilters = ["App", "Web", "Others"]
 
 export const statusStyles = {
   green:
@@ -355,10 +355,12 @@ export default function MyOrders() {
     ? isDeliveredOrder(order)
     : getOrderBucket(order) === statusFilter)
     
+        const orderType = String(order.type || order.createType || "").trim().toLowerCase()
         const matchesType =
           typeFilter === "All Types" ||
-          (typeFilter === "App/Web" && order.type === "App/Web") ||
-          (typeFilter === "Others" && order.type !== "App/Web")
+          (typeFilter === "App" && orderType === "app") ||
+          (typeFilter === "Web" && orderType === "web") ||
+          (typeFilter === "Others" && orderType !== "app" && orderType !== "web")
 
         return matchesStatus && matchesType
       }),

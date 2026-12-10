@@ -1130,7 +1130,7 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
                     type="button"
                     variant={typeFilter === "All Types" ? "outline" : "secondary"}
                     size="sm"
-                    className="h-9 w-9 px-0 text-xs sm:w-auto sm:gap-2 sm:px-3"
+                    className="h-9 w-9 shrink-0 px-0 text-xs sm:w-32 sm:gap-2 sm:px-3"
                     aria-label={typeFilter === "All Types" ? t("orderType") : `${t("orderType")} (${typeFilter})`}
                   >
                     <Filter aria-hidden="true" className="size-3.5" />

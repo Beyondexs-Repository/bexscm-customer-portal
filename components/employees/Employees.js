@@ -5487,7 +5487,7 @@ function AssignmentSelect({
   const descriptionId = `user-${fieldKey}-description`;
 
   return (
-    <div className="min-w-0 space-y-1.5 text-sm">
+    <div className="grid min-w-0 gap-1.5 text-sm">
       <label htmlFor={`user-${fieldKey}`}>
         {title}
         {optional && <span className="text-muted-foreground"> (optional)</span>}
@@ -5618,7 +5618,7 @@ function ReportsToSelect({ role, groups, selectedUser, onChange }) {
   const hasUsers = groups.some((group) => group.users.length);
 
   return (
-    <div className="min-w-0 space-y-1.5 text-sm">
+    <div className="grid min-w-0 gap-1.5 text-sm">
       <span id="user-reports-to-label">Reports to</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -6962,7 +6962,7 @@ console.log("reportsToData", reportsToData);
                 </fieldset>
 
                 {/* role (limited to roles the logged-in user may create / edit) */}
-                <label className="block space-y-1.5 text-sm">
+                <label className="grid min-w-0 gap-1.5 text-sm">
                   <span>Role</span>
                   <select
                     name="role"

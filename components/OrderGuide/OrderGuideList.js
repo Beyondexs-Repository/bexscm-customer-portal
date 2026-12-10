@@ -2203,6 +2203,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { can, canAct, getManageableRoles } from "@/lib/permissions"
@@ -2327,12 +2328,12 @@ function OrderGuideCard({
         isDragging && "opacity-70 shadow-lg",
       )}
     >
-      <div className="flex items-start gap-2">
+      <div className="flex items-center gap-1">
         <button
           type="button"
           ref={setActivatorNodeRef}
           aria-label={`Drag ${order.name}`}
-          className="mt-1 grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
+          className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
           {...(canEdit ? attributes : {})}
           {...(canEdit ? listeners : {})}
         >
@@ -2349,14 +2350,66 @@ function OrderGuideCard({
               <h3 className="truncate text-sm font-semibold">{order.name}</h3>
             </div>
             <p className="truncate text-xs text-muted-foreground">
+              {order.groups.length} {order.groups.length === 1 ? "Group" : "Groups"}
+              {" · "}
+              {allProducts.length} {allProducts.length === 1 ? "item" : "items"}
+            </p>
+            {/* <p className="truncate text-xs text-muted-foreground">
               {allProducts.length} items -{" "}
               {formatUpdatedAt(order.updatedAt)}
-            </p>
+            </p> */}
           </div>
 
+        </button>
+
+        {canEdit || (canDelete && can(role, "orderGuide.delete")) ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0 [&_svg]:size-6"
+                aria-label={`${order.name} options`}
+              >
+                <MoreVertical />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem>
+                <Star className="size-4" />
+                Set as default
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {canEdit ? (
+                <DropdownMenuItem onSelect={() => onOpenRenameOrder(order)}>
+                  <Pencil className="size-4" />
+                  {t("rename")}
+                </DropdownMenuItem>
+              ) : null}
+              {canDelete && can(role, "orderGuide.delete") ? (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => onOpenDeleteOrder(order)}
+                >
+                  <Trash2 className="size-4" />
+                  {t("delete")}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+
+        <button
+          type="button"
+          className="grid size-7 shrink-0 place-items-center rounded-md hover:bg-muted"
+          aria-label={`${isExpandedOrder ? "Collapse" : "Expand"} ${order.name}`}
+          aria-expanded={isExpandedOrder}
+          onClick={onToggleExpand}
+        >
           <ChevronRight
             className={cn(
-              "mt-2 size-4 shrink-0 text-muted-foreground transition-transform",
+              "size-4 shrink-0 text-muted-foreground transition-transform",
               isExpandedOrder && "rotate-90",
             )}
           />
@@ -2537,33 +2590,6 @@ function OrderGuideCard({
             </Button>
           ) : null}
 
-          {canEdit || canDelete ? (
-            <div className={`grid ${canEdit && canDelete && can(role, "orderGuide.delete")
-                ? "grid-cols-2"
-                : "grid-cols-1"
-              } gap-2 pt-1`}>
-              {canEdit ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onOpenRenameOrder(order)}
-                >
-                  <Pencil className="size-4" />
-                  {t("rename")}
-                </Button>
-              ) : null}
-              {canDelete && can(role, "orderGuide.delete") && (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => onOpenDeleteOrder(order)}
-                >
-                  <Trash2 className="size-4" />
-                  {t("delete")}
-                </Button>
-              )}
-            </div>
-          ) : null}
           {/* <Button size="sm" className="mt-0 h-8 w-full">
             <Download className="size-4" />
             {t("downloadPARSheet")}
