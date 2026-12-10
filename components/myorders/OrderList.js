@@ -1050,7 +1050,7 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <h2 className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl">
-                <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-orange-600 dark:text-orange-400" />
+                <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-brand" />
                 {t("recentOrders")}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">{t("filterHint")}</p>
@@ -1198,6 +1198,7 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
         {/* Pagination Footer */}
         {!isLoading && !error && searchedOrders.length > 0 && (
           <PaginationCustom
+            className="mt-3"
             currentPage={validCurrentPage}
             totalPages={totalPages}
             pageSize={pageSize}

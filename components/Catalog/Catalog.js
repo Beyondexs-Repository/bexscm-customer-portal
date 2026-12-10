@@ -1822,7 +1822,12 @@ const [isDirectAdding, setIsDirectAdding] = useState(false);
 }, []);
 
 const targetOrder = target ? quickOrders.find((o) => String(o.id) === target.orderId) : null;
-const targetGroup = targetOrder?.groups.find((g) => String(g.id) === target.groupId) ?? null;
+const isDefaultTarget = target?.groupId === "default" || target?.groupId === "all";
+const targetGroup = targetOrder
+  ? isDefaultTarget
+    ? { id: "default", name: targetOrder.name, products: targetOrder.ungroupedItems ?? [] }
+    : targetOrder.groups.find((g) => String(g.id) === target.groupId) ?? null
+  : null;
 
 async function handleDirectAdd(productsToAdd) {
   if (!targetOrder || !targetGroup || isDirectAdding) return;
@@ -2472,7 +2477,7 @@ const rawItems = useMemo(() => {
             {/* 👇 PASTE THE BANNER HERE */}
             {targetGroup && (
               <div className="mb-3 flex items-center justify-between gap-2 rounded-md border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs sm:text-sm">
-                <span>Adding to <b>{targetOrder.name} / {targetGroup.name}</b>. Click the ★ on a product to add it.</span>
+                <span>Adding items to <b>{targetOrder.name}{!isDefaultTarget && ` / ${targetGroup.name}`}</b>. Click the ★ on a product to add it.</span>
                 <Button type="button" variant="ghost" size="sm" onClick={exitTargetMode}>Done</Button>
               </div>
             )}

@@ -3786,7 +3786,7 @@ export function OrderGuideList({
       <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border bg-card/55 p-2 shadow-sm lg:p-2.5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-semibold lg:text-lg">
-            <Star aria-hidden="true" className="size-4 shrink-0 text-yellow-600 dark:text-yellow-400" />
+            <Star aria-hidden="true" className="size-4 shrink-0 text-brand" />
             Order Guides
           </h2>
 

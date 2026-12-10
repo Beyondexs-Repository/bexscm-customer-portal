@@ -14379,7 +14379,7 @@ const result = await changeGroupPUT({
                 <Link
                   href={
                     selectedGroup.isAll || selectedGroup.isDefault
-                      ? "/catalog"
+                      ? `/catalog?orderGuideId=${encodeURIComponent(selectedOrder.id)}&groupId=default`
                       : `/catalog?orderGuideId=${encodeURIComponent(selectedOrder.id)}&groupId=${encodeURIComponent(selectedGroup.id)}`
                   }
                 >
