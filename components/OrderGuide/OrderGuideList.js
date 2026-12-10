@@ -2210,8 +2210,9 @@ import { can, canAct, getManageableRoles } from "@/lib/permissions"
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { getCustomerNumber, normalizeCustomerNumber } from "@/lib/customer";
 import { useQuickOrders } from "@/app/context/app-context";
-import { fetchOrderGuideGroups, fetchOrderGuideProducts } from "@/lib/api/order-guides";
+import { fetchOrderGuideGroups, fetchOrderGuideProducts, updateDefaultOrderGuide } from "@/lib/api/order-guides";
 
 
 
@@ -2271,13 +2272,13 @@ function formatUpdatedAt(value) {
 
 function OrderGuideCard({
   order,
-  orderIndex,
   isSelectedOrder,
   isExpandedOrder,
   selectedGroupId,
   onToggleExpand,
   onSelectGroup,
   onOpenRenameOrder,
+  onSetDefaultOrder,
   onOpenRenameGroup,
   onOpenEditGroupPar,
   onOpenDeleteOrder,
@@ -2285,11 +2286,13 @@ function OrderGuideCard({
   onAddGroup,
   onDownloadParSheet,
   isDownloadingPar,
+  isSettingDefault,
   canEdit,
   canDelete,
 }) {
   const t = useTranslations("orderGuide");
   const allProducts = getAllOrderGuideProducts(order);
+  const canReorder = canEdit && !order.isDefault && !isSettingDefault;
   const defaultCount = order.ungroupedItems?.length ?? 0;
   const defaultGroup = {
     id: "default",
@@ -2305,7 +2308,10 @@ function OrderGuideCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: order.id });
+  } = useSortable({
+    id: order.id,
+    disabled: { draggable: !canReorder, droppable: !canReorder },
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -2329,25 +2335,33 @@ function OrderGuideCard({
       )}
     >
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          aria-label={`Drag ${order.name}`}
-          className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
-          {...(canEdit ? attributes : {})}
-          {...(canEdit ? listeners : {})}
-        >
-          <GripVertical className="size-4" />
-        </button>
+        {!order.isDefault && (
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            aria-label={`Drag ${order.name}`}
+            className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-muted-foreground enabled:hover:bg-muted enabled:hover:text-foreground enabled:active:cursor-grabbing disabled:cursor-default"
+            {...attributes}
+            {...listeners}
+            disabled={!canReorder}
+          >
+            <GripVertical className="size-4" />
+          </button>
+        )}
 
         <button
           type="button"
           className="flex min-w-0 flex-1 items-start justify-between gap-3 rounded-md text-left"
           onClick={onToggleExpand}
         >
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="truncate text-sm font-semibold">{order.name}</h3>
+              {order.isDefault && (
+                <Badge variant="secondary" className="h-4 bg-brand-accent px-1.5 text-[10px] text-brand dark:text-blue-400">
+                  {t("default")}
+                </Badge>
+              )}
             </div>
             <p className="truncate text-xs text-muted-foreground">
               {order.groups.length} {order.groups.length === 1 ? "Group" : "Groups"}
@@ -2376,11 +2390,15 @@ function OrderGuideCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem>
-                <Star className="size-4" />
-                Set as default
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+              {canEdit && !order.isDefault && (
+                <>
+                  <DropdownMenuItem disabled={isSettingDefault} onSelect={() => onSetDefaultOrder(order)}>
+                    <Star className="size-4" />
+                    {t("setAsDefault")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               {canEdit ? (
                 <DropdownMenuItem onSelect={() => onOpenRenameOrder(order)}>
                   <Pencil className="size-4" />
@@ -2630,6 +2648,7 @@ export function OrderGuideList({
 
 }) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSettingDefault, setIsSettingDefault] = useState(false);
   const [downloadingParId, setDownloadingParId] = useState(null);
   const dispatch = useDispatch();
   const { refreshQuickOrders } = useQuickOrders();
@@ -3177,6 +3196,10 @@ export function OrderGuideList({
     }),
   );
 
+  const displayedOrders = useMemo(
+    () => quickOrders.toSorted((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault))),
+    [quickOrders],
+  );
   const activeOrder = useMemo(
     () => quickOrders.find((order) => order.id === activeOrderId) ?? null,
     [activeOrderId, quickOrders],
@@ -3199,6 +3222,46 @@ export function OrderGuideList({
     setDialog({ type: "rename-order", order });
     setDraftName(order.name);
     setNameDialogError(null);
+  }
+
+  async function handleSetDefaultOrder(order) {
+    if (!canEdit || isSettingDefault || order.isDefault) return;
+
+    const custnmbr = getCustomerNumber();
+    if (!custnmbr || normalizeCustomerNumber(order.custnmbr) !== custnmbr) {
+      toast.error(t("toast.customerNotFound"));
+      return;
+    }
+
+    const modifyBY = Number(localStorage.getItem("loggedInUser"));
+    if (!Number.isSafeInteger(modifyBY) || modifyBY <= 0) {
+      toast.error(t("toast.userNotFound"));
+      return;
+    }
+
+    const orderGuideID = Number(order.id);
+    if (!Number.isSafeInteger(orderGuideID) || orderGuideID <= 0) {
+      toast.error(t("toast.setDefaultFailed"));
+      return;
+    }
+
+    setIsSettingDefault(true);
+    try {
+      await updateDefaultOrderGuide({ orderGuideID, custnmbr, modifyBY });
+      if (getCustomerNumber() !== custnmbr || Number(localStorage.getItem("loggedInUser")) !== modifyBY) return;
+
+      setQuickOrders((orders) => orders.map((guide) => {
+        if (normalizeCustomerNumber(guide.custnmbr) !== custnmbr) return guide;
+
+        const isDefault = guide.id === order.id;
+        return guide.isDefault === isDefault ? guide : { ...guide, isDefault };
+      }));
+      toast.success(t("toast.defaultUpdated", { name: order.name }));
+    } catch (error) {
+      toast.error(error?.message || t("toast.setDefaultFailed"));
+    } finally {
+      setIsSettingDefault(false);
+    }
   }
 
   function openRenameGroup(order, group) {
@@ -3761,39 +3824,31 @@ export function OrderGuideList({
   //   });
   // }
   function handleDragEnd(event) {
-    if (!canEdit) return;
-
     const { active, over } = event;
     setActiveOrderId(null);
-    document.activeElement?.blur();   // add this
+    document.activeElement?.blur();
 
-    if (!over || active.id === over.id) return;
+    if (!canEdit || isSettingDefault || !over || active.id === over.id) return;
 
-    setQuickOrders((orders) => {
-      const oldIndex = orders.findIndex((order) => order.id === active.id);
-      const newIndex = orders.findIndex((order) => order.id === over.id);
+    const oldIndex = quickOrders.findIndex((order) => order.id === active.id && !order.isDefault);
+    const newIndex = quickOrders.findIndex((order) => order.id === over.id && !order.isDefault);
+    if (oldIndex === -1 || newIndex === -1) return;
 
-      if (oldIndex === -1 || newIndex === -1) return orders;
+    const reordered = arrayMove(quickOrders, oldIndex, newIndex).map((order) =>
+      order.id === active.id ? touchOrder(order) : order,
+    );
+    setQuickOrders(reordered);
 
-      const reordered = arrayMove(orders, oldIndex, newIndex).map((order) =>
-        order.id === active.id ? touchOrder(order) : order,
-      );
-
-      // Fire the API call with the new order, outside the state updater's purity concerns
-      const custnmbr = localStorage.getItem("custnmbr");
-      const orderGuideIds = reordered.map((order) => Number(order.id));
-
-      dispatch(PutOrderGuideSequence({ custnmbr, orderGuideIds }))
-        .unwrap()
-        .then(() => {
-          toast.success("Order items updated");
-        })
-        .catch((err) => {
-          toast.error(err?.message || err || "Failed to save new order");
-        });
-
-      return reordered;
-    });
+    const custnmbr = localStorage.getItem("custnmbr");
+    const orderGuideIds = reordered.map((order) => Number(order.id));
+    dispatch(PutOrderGuideSequence({ custnmbr, orderGuideIds }))
+      .unwrap()
+      .then(() => {
+        toast.success("Order items updated");
+      })
+      .catch((err) => {
+        toast.error(err?.message || err || "Failed to save new order");
+      });
   }
 
   function handleDragCancel() {
@@ -3836,11 +3891,11 @@ export function OrderGuideList({
           }}
         >
           <SortableContext
-            items={quickOrders.map((order) => order.id)}
+            items={displayedOrders.map((order) => order.id)}
             strategy={verticalListSortingStrategy}
           >
             <div className="no-scrollbar flex-1 space-y-2 overflow-y-auto pr-1">
-              {quickOrders.map((order, orderIndex) => {
+              {displayedOrders.map((order) => {
                 const isSelectedOrder = order.id === selectedOrderId;
                 const isExpandedOrder =
                   order.id === expandedOrderId || isSelectedOrder;
@@ -3849,12 +3904,12 @@ export function OrderGuideList({
                   <OrderGuideCard
                     key={order.id}
                     order={order}
-                    orderIndex={orderIndex}
                     isSelectedOrder={isSelectedOrder}
                     isExpandedOrder={isExpandedOrder}
                     selectedGroupId={selectedGroupId}
                     canEdit={canEdit}
                     canDelete={canDelete}
+                    isSettingDefault={isSettingDefault}
                     onToggleExpand={async () => {
                       if (isExpandedOrder) {
                         setExpandedOrderId(null);
@@ -3882,6 +3937,7 @@ export function OrderGuideList({
                       if (groupId !== "all" && groupId !== "default") loadItemsForGroup(orderId, groupId);
                     }}
                     onOpenRenameOrder={openRenameOrder}
+                    onSetDefaultOrder={handleSetDefaultOrder}
                     onOpenRenameGroup={openRenameGroup}
                     onOpenEditGroupPar={openEditGroupPar}
                     onOpenDeleteOrder={(orderToDelete) =>

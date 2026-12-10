@@ -362,6 +362,7 @@
     "multipleDuplicateDestinationHint": "Copia los productos seleccionados a uno o más grupos de destino.",
     "saving": "Guardando...",
     "default": "Predeterminado",
+    "setAsDefault": "Establecer como predeterminada",
     "rename": "Renombrar",
     "delete": "Eliminar",
     "addGroup": "Agregar grupo",
@@ -390,7 +391,9 @@
   "userNotFound": "No se pudo identificar al usuario que inició sesión.",
   "customerNotFound": "No se pudo identificar al cliente.",
   "created": "La guía de pedidos \"{name}\" se creó correctamente",
-  "createFailed": "No se pudo crear la guía de pedidos"
+  "createFailed": "No se pudo crear la guía de pedidos",
+  "defaultUpdated": "\"{name}\" es ahora la guía de pedidos predeterminada.",
+  "setDefaultFailed": "No se pudo establecer la guía de pedidos predeterminada."
 }
   },
   "catalog": {

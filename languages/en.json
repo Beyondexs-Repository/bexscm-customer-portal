@@ -396,6 +396,7 @@
     "multipleDuplicateDestinationHint": "Copy the selected products to one or more destination groups.",
     "saving": "Saving...",
     "default": "Default",
+    "setAsDefault": "Set as default",
     "rename": "Rename",
     "delete": "Delete",
     "addGroup": "Add Group",
@@ -425,7 +426,9 @@
       "userNotFound": "Unable to identify the logged-in user.",
       "customerNotFound": "Unable to identify the customer.",
       "created": "Order guide \"{name}\" created successfully",
-      "createFailed": "Failed to create order guide"
+      "createFailed": "Failed to create order guide",
+      "defaultUpdated": "\"{name}\" is now the default order guide.",
+      "setDefaultFailed": "Unable to set the default order guide."
     }
   },
   "catalog": {
