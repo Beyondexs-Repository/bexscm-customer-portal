@@ -5185,7 +5185,7 @@
 // ─────────────────────────────────────────────────────────────
 // 1. IMPORTS
 // ─────────────────────────────────────────────────────────────
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
 import { Popover } from "radix-ui";
@@ -5229,6 +5229,8 @@ import {
 } from "@/lib/permissions";
 
 import { PaginationCustomUsers } from "@/components/ui/pagination-custom";
+import AddUserModal from "./AddUserModal";
+import { getCustomerNumber } from "@/lib/customer";
 
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -5342,7 +5344,7 @@ const fieldKeyByPayloadKey = {
 };
 
 // TODO: replace with the logged-in user's id
-const CREATED_BY = 18;
+// const CREATED_BY = 18;
 const MODIFIED_BY = 18;
 // fallback customer number when no existing user carries one
 const DEFAULT_CUSTNMBR = process.env.NEXT_PUBLIC_CUSTNMBR ?? "";
@@ -5731,6 +5733,7 @@ console.log("reportsToData", reportsToData);
   const [editing, setEditing] = useState(null);
   const [photoError, setPhotoError] = useState("");
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [saveError, setSaveError] = useState("");
   const [deleting, setDeleting] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -5885,7 +5888,9 @@ console.log("reportsToData", reportsToData);
     const hasStoreParent = areaValues.length > 0 || (areaOptional && hasTerritory);
     const resetStore = changedField === "territory" || (areaOptional && changedField === "area");
     const storeValues = hasStoreParent && !resetStore ? assignmentValues(state.store) : [];
-    const departmentValues = storeValues.length ? assignmentValues(state.department) : [];
+    const departmentValues = storeValues.length && changedField !== "store"
+      ? assignmentValues(state.department)
+      : [];
 
     return { ...state, area: areaValues, store: storeValues, department: departmentValues };
   }
@@ -6232,6 +6237,7 @@ console.log("reportsToData", reportsToData);
     clearFilters();
   }
 
+  /* Previous Add User sheet entry point
   function openAddSheet() {
     // guard: no create permission, or the Owner tab (Add User is hidden there)
     // if (!canCreate || activeTabCode === "O") return;
@@ -6248,6 +6254,33 @@ console.log("reportsToData", reportsToData);
     setEditing({
       role: defaultRole,
       roles: roleCodeByName[defaultRole],
+      reportsTo: "",
+      territory: [],
+      area: [],
+      store: [],
+      department: [],
+      status: "Active",
+    });
+  }
+  */
+
+  function openAddUserModal() {
+    if (!showAddUser) return;
+    const custnmbr = getCustomerNumber();
+    const createdBY = Number(localStorage.getItem("loggedInUser"));
+    if (!custnmbr || !Number.isSafeInteger(createdBY) || createdBY <= 0) {
+      toast.error("Please sign in again to add a user.");
+      return;
+    }
+
+    const defaultRoleCode = createRoleCodes.includes(activeTabCode) ? activeTabCode : createRoleCodes[0];
+    setSaveError("");
+    setPendingAssign(null);
+    setEditing({
+      role: roleNameByCode[defaultRoleCode],
+      roles: defaultRoleCode,
+      custnmbr,
+      createdBY,
       reportsTo: "",
       territory: [],
       area: [],
@@ -6410,27 +6443,40 @@ console.log("reportsToData", reportsToData);
       payload[key] = ids[key];
     }
 
-    // selected "Reports to" manager (null when none is selected)
-    payload[REPORTS_TO_FIELD] = state.reportsTo ? Number(state.reportsTo) : null;
-
-    if (isEdit) payload.modifiedBY = MODIFIED_BY;
-    else payload.createdBY = CREATED_BY;
+    const reportTo = state.reportsTo ? Number(state.reportsTo) : null;
+    if (isEdit) {
+      payload[REPORTS_TO_FIELD] = reportTo;
+      payload.modifiedBY = MODIFIED_BY;
+    } else {
+      payload.reportTo = reportTo;
+      // payload.createdBY = CREATED_BY; // Previous Add User sheet used a fixed user ID.
+      payload.createdBY = state.createdBY;
+    }
     return payload;
   }
 
   async function saveUser(event) {
     event.preventDefault();
+    if (!editing || savingRef.current) return;
     const form = new FormData(event.currentTarget);
     const selectedRole = String(form.get("role"));
     const roleCode = roleCodeByName[selectedRole];
-    const name = String(form.get("name")).trim();
+    const name = String(form.get("name") ?? "").trim();
     if (!name) return;
 
     const isEdit = Boolean(editing.id);
+    if (!isEdit && (
+      getCustomerNumber() !== editing.custnmbr ||
+      Number(localStorage.getItem("loggedInUser")) !== editing.createdBY
+    )) {
+      setSaveError("Your session changed. Reopen Add User and try again.");
+      return;
+    }
 
     // the logged-in role must be allowed to create / edit the chosen target role
     const permissionKey = isEdit ? "employee.edit" : "employee.create";
-    if (!canActOnRole(role, permissionKey, roleCode)) {
+    const actingRole = isEdit ? role : localStorage.getItem("roles");
+    if (!canActOnRole(actingRole, permissionKey, roleCode)) {
       setSaveError(
         `You are not allowed to ${isEdit ? "edit" : "create"} ${roleLabelByCode[roleCode] ?? "this role"}.`,
       );
@@ -6446,6 +6492,7 @@ console.log("reportsToData", reportsToData);
     }
 
     setSaveError("");
+    savingRef.current = true;
     setSaving(true);
     try {
       if (isEdit) {
@@ -6453,10 +6500,11 @@ console.log("reportsToData", reportsToData);
       } else {
         await dispatch(Postusers({ data: payload })).unwrap();
       }
-      dispatch(Getuserslist()); // refresh the table
-      dispatch(ReportsToGet()); // new / changed managers show up in "Reports to"
-      // only switch tab if the saved role's tab is visible to this user
-      if (visibleRoles.some((r) => r.name === selectedRole)) selectRole(selectedRole);
+      if (isEdit || getCustomerNumber() === editing.custnmbr) {
+        dispatch(Getuserslist()); // refresh the table
+        dispatch(ReportsToGet()); // new / changed managers show up in "Reports to"
+        if (visibleRoles.some((r) => r.name === selectedRole)) selectRole(selectedRole);
+      }
       closeSheet();
       toast.success(
         `${roleLabelByCode[roleCode]} ${isEdit ? "updated" : "created"} successfully.`,
@@ -6467,10 +6515,54 @@ console.log("reportsToData", reportsToData);
         typeof err === "string"
           ? err
           : err?.error || err?.message || `Failed to ${isEdit ? "update" : "create"} user.`;
-      toast.error(message);
+      if (isEdit) toast.error(message);
+      else setSaveError(message);
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
+  }
+
+  function renderReportingManager() {
+    return (
+      <ReportsToSelect
+        role={editing.role}
+        groups={reportingGroups}
+        selectedUser={reportsTo}
+        onChange={(value) => {
+          setSaveError("");
+          setEditing((current) => ({ ...current, reportsTo: value }));
+        }}
+      />
+    );
+  }
+
+  function renderAssignmentFields() {
+    return sheetAssignmentFields.map(([key, title], index) => {
+      const multi = key === sheetMultiKey;
+      const parent = key === "store" && sheetAreaOptional
+        ? assignmentFields[0]
+        : sheetAssignmentFields[index - 1];
+      const parentEmpty = parent && !assignmentValues(editing[parent[0]]).length;
+      return (
+        <AssignmentSelect
+          key={key}
+          fieldKey={key}
+          title={title}
+          multiple={multi}
+          optional={key === "area" && sheetAreaOptional}
+          options={optionLists[key] ?? []}
+          error={errorByKey[key]}
+          selected={assignmentValues(editing[key])}
+          loading={Boolean(loadingByKey[key])}
+          parentTitle={parentEmpty ? parent[1] : null}
+          onChange={(next) => {
+            setSaveError("");
+            changeAssignment(key, next, multi);
+          }}
+        />
+      );
+    });
   }
 
   // ── 5.7b Access guards (must stay AFTER all hooks) ──────────
@@ -6630,13 +6722,27 @@ console.log("reportsToData", reportsToData);
             </label>
           ))}
           {showAddUser && (
-            <Button
-              className="h-9 w-full min-w-0 gap-2 whitespace-nowrap px-3 text-xs"
-              onClick={openAddSheet}
+            <AddUserModal
+              open={Boolean(editing && !editing.id)}
+              onOpen={openAddUserModal}
+              onDiscard={closeSheet}
+              onSave={saveUser}
+              onFormChange={() => saveError && setSaveError("")}
+              saving={saving}
+              error={saveError}
+              countryOptions={mobileCountries}
+              role={editing?.role ?? ""}
+              roleOptions={createRoleCodes.map((code) => roleNameByCode[code])}
+              onRoleChange={changeSheetRole}
+              assignmentFields={editing && !editing.id ? renderAssignmentFields() : null}
+              reportingManager={editing && !editing.id ? renderReportingManager() : null}
+              loadingAssignments={sheetAssignmentFields.some(([key]) => loadingByKey[key])}
             >
-              <Plus className="size-4" />
-              Add User
-            </Button>
+              <Button className="h-9 w-full min-w-0 gap-2 whitespace-nowrap px-3 text-xs">
+                <Plus className="size-4" />
+                Add User
+              </Button>
+            </AddUserModal>
           )}
         </div>
       </div>
@@ -6833,9 +6939,10 @@ console.log("reportsToData", reportsToData);
         </DialogContent>
       </Dialog>
 
-      {/* ---------- Add / Edit sheet ---------- */}
+      {/* ---------- Edit sheet ---------- */}
+      {/* The previous Add User flow used open={Boolean(editing)} here. */}
       <Sheet
-        open={Boolean(editing)}
+        open={Boolean(editing?.id)}
         onOpenChange={(open) => {
           if (!open) closeSheet();
         }}
@@ -6843,7 +6950,8 @@ console.log("reportsToData", reportsToData);
         <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
           <SheetHeader className="gap-0 border-b">
             <div className="flex items-center justify-between gap-3 pr-8">
-              <SheetTitle>{editing?.id ? "Edit User" : "Add User"}</SheetTitle>
+              {/* <SheetTitle>{editing?.id ? "Edit User" : "Add User"}</SheetTitle> */}
+              <SheetTitle>Edit User</SheetTitle>
               <label
                 className={`flex shrink-0 items-center gap-2 text-xs ${editing?.status === "Inactive" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
               >
@@ -6870,10 +6978,10 @@ console.log("reportsToData", reportsToData);
             <LoadingState className="flex-1">Loading user...</LoadingState>
           )}
 
-          {/* form: always for Add, for Edit only after the user is loaded */}
-          {editing && (!editing.id || editing.hydrated) && (
+          {/* Previous Add / Edit form condition: editing && (!editing.id || editing.hydrated) */}
+          {editing?.id && editing.hydrated && (
             <form
-              key={editing.id || "new"}
+              key={editing.id}
               onSubmit={saveUser}
               onChange={() => saveError && setSaveError("")}
               className="flex min-h-0 flex-1 flex-col"
@@ -6976,41 +7084,8 @@ console.log("reportsToData", reportsToData);
                   </select>
                 </label>
 
-                {/* reports to (options come from the ReportsToGet API) */}
-                <ReportsToSelect
-                  role={editing.role}
-                  groups={reportingGroups}
-                  selectedUser={reportsTo}
-                  onChange={(value) =>
-                    setEditing((current) => ({ ...current, reportsTo: value }))
-                  }
-                />
-
-                {/* territory > area > store > department
-                    multi-select = the role's own level; all levels above it are single-select;
-                    Store Manager: every level is single-select */}
-                {sheetAssignmentFields.map(([key, title], index) => {
-                  const multi = key === sheetMultiKey;
-                  const parent = key === "store" && sheetAreaOptional
-                    ? assignmentFields[0]
-                    : sheetAssignmentFields[index - 1];
-                  const parentEmpty = parent && !assignmentValues(editing[parent[0]]).length;
-                  return (
-                    <AssignmentSelect
-                      key={key}
-                      fieldKey={key}
-                      title={title}
-                      multiple={multi}
-                      optional={key === "area" && sheetAreaOptional}
-                      options={optionLists[key] ?? []}
-                      error={errorByKey[key]}
-                      selected={assignmentValues(editing[key])}
-                      loading={Boolean(loadingByKey[key])}
-                      parentTitle={parentEmpty ? parent[1] : null}
-                      onChange={(next) => changeAssignment(key, next, multi)}
-                    />
-                  );
-                })}
+                {renderReportingManager()}
+                {renderAssignmentFields()}
               </div>
 
               {saveError && (

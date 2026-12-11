@@ -120,16 +120,19 @@ areaData: [],
 areaLoading: false,
 areaStatus: "idle",
 areaError: null,
+areaRequestId: null,
 //GET_LOCATION_LIST
 locationData: [],
 locationLoading: false,
 locationStatus: "idle",
 locationError: null,
+locationRequestId: null,
 //GET_DEPT_LIST
 deptData: [],
 deptLoading: false,
 deptStatus: "idle",
 deptError: null,
+deptRequestId: null,
 
 //USER_STORES
 userStoresData: [],
@@ -1552,18 +1555,21 @@ const getSlice = createSlice({
     },
 
   clearAreaList: (state) => {
+    state.areaRequestId = null
     state.areaData = []
     state.areaLoading = false
     state.areaStatus = "idle"
     state.areaError = null
   },
   clearLocationList: (state) => {
+    state.locationRequestId = null
     state.locationData = []
     state.locationLoading = false
     state.locationStatus = "idle"
     state.locationError = null
   },
   clearDepartmentList: (state) => {
+    state.deptRequestId = null
     state.deptData = []
     state.deptLoading = false
     state.deptStatus = "idle"
@@ -1912,17 +1918,22 @@ const getSlice = createSlice({
 
 
 //GET_AREA_LIST_GET
-.addCase(GetAreaList.pending, (state) => {
+.addCase(GetAreaList.pending, (state, action) => {
+  state.areaRequestId = action.meta.requestId
   state.areaStatus = "loading"
   state.areaLoading = true
   state.areaError = null
 })
 .addCase(GetAreaList.fulfilled, (state, action) => {
+  if (state.areaRequestId !== action.meta.requestId) return
+  state.areaRequestId = null
   state.areaStatus = "succeeded"
   state.areaLoading = false
   state.areaData = Array.isArray(action.payload) ? action.payload : []
 })
 .addCase(GetAreaList.rejected, (state, action) => {
+  if (state.areaRequestId !== action.meta.requestId) return
+  state.areaRequestId = null
   state.areaStatus = "failed"
   state.areaLoading = false
   state.areaError = action.payload || action.error.message
@@ -1930,34 +1941,44 @@ const getSlice = createSlice({
 })
 
 //GET_LOCATION_LIST
-.addCase(GetLocationList.pending, (state) => {
+.addCase(GetLocationList.pending, (state, action) => {
+  state.locationRequestId = action.meta.requestId
   state.locationStatus = "loading"
   state.locationLoading = true
   state.locationError = null
 })
 .addCase(GetLocationList.fulfilled, (state, action) => {
+  if (state.locationRequestId !== action.meta.requestId) return
+  state.locationRequestId = null
   state.locationStatus = "succeeded"
   state.locationLoading = false
   state.locationData = Array.isArray(action.payload) ? action.payload : []
 })
 .addCase(GetLocationList.rejected, (state, action) => {
+  if (state.locationRequestId !== action.meta.requestId) return
+  state.locationRequestId = null
   state.locationStatus = "failed"
   state.locationLoading = false
   state.locationError = action.payload || action.error.message
   state.locationData = []
 })
 //GET_DEPT_LIST
-.addCase(GetdeptList.pending, (state) => {
+.addCase(GetdeptList.pending, (state, action) => {
+  state.deptRequestId = action.meta.requestId
   state.deptStatus = "loading"
   state.deptLoading = true
   state.deptError = null
 })
 .addCase(GetdeptList.fulfilled, (state, action) => {
+  if (state.deptRequestId !== action.meta.requestId) return
+  state.deptRequestId = null
   state.deptStatus = "succeeded"
   state.deptLoading = false
   state.deptData = Array.isArray(action.payload) ? action.payload : []
 })
 .addCase(GetdeptList.rejected, (state, action) => {
+  if (state.deptRequestId !== action.meta.requestId) return
+  state.deptRequestId = null
   state.deptStatus = "failed"
   state.deptLoading = false
   state.deptError = action.payload || action.error.message
