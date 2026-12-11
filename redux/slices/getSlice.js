@@ -60,11 +60,35 @@ const initialState = {
   customerInvoicesloading: false,
   customerInvoicesStatus: "idle",
   customerInvoiceserror: null,
+
+  // ── Ivoice GET /Customer biinvoices header ────
+  customerbiinvoicesdata: [],
+  customerbiinvoicesloading: false,
+  customerbiinvoicesStatus: "idle",
+  customerbiinvoiceserror: null,
+  customerbiinvoicestruncated: false,
+
   // Invoice details
   GetInvoicedetailsdata: null,
   GetInvoicedetailsloading: false,
   GetInvoicedetailsStatus: "idle",
   GetInvoicedetailserror: null,
+
+  
+  // ── Ivoice GET /Customer biinvoices header ────
+  customerbiinvoicesdata: [],
+  customerbiinvoicesloading: false,
+  customerbiinvoicesStatus: "idle",
+  customerbiinvoiceserror: null,
+  customerbiinvoicestruncated: false,
+
+  // ── Invoice / Getbiinvoicedetails_GET addcase ──────────────────────────────────────────
+  Getbiinvoicesdetaildata: [],
+  Getbiinvoicesdetailsloading: false,
+  GetbiinvoicesdetailsStatus: "idle",
+  Getbiinvoicesdetailserror: null,
+
+
 
   // InvoicePDF details
   GetinvoicePDFloading: false,
@@ -562,6 +586,38 @@ export const GetCustomerInvoiceItems = createAsyncThunk(
   }
 )
 
+export const GetCustomerbiinvoicesheader = createAsyncThunk(
+  "Invoice_header/CustomerbiinvoiceItems",
+  async ({ custnmbr, fromDate, toDate }, { rejectWithValue }) => {
+    try {
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${custnmbr}`
+
+      const response = await axios.get(URL, {
+        params: { fromDate, toDate },
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
+
+      const result = response.data
+
+      if (result?.success === false) {
+        throw new Error(result?.Msg || result?.message || "Failed to fetch invoices.")
+      }
+
+      // Response shape: { success, data: { invoices: [ { invoiceNo, details: {...} } ], truncated, ... } }
+      const payload = result?.data ?? result
+      return {
+        invoices: Array.isArray(payload?.invoices) ? payload.invoices : [],
+        truncated: Boolean(payload?.truncated),
+      }
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
+
 // ── GET /invoices/{invoiceNumber}  (invoice details) ─────────────────────────
 export const GetInvoicedetails = createAsyncThunk(
   "Invoice_list/Invoice_Details",
@@ -585,6 +641,33 @@ export const GetInvoicedetails = createAsyncThunk(
 
       // details endpoint: data is an OBJECT (not an array).
       // The old line returned [] here, which is why nothing showed up.
+      const data = result?.data
+      return data && !Array.isArray(data) ? data : null
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
+
+export const Getbiinvoicesdetails = createAsyncThunk(
+  "Invoice_details/Details",
+  async ({ custnmbr, invoiceNo }, { rejectWithValue }) => {
+    try {
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${custnmbr}/${encodeURIComponent(invoiceNo)}`
+
+      const response = await axios.get(URL, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
+
+      const result = response.data
+
+      if (result?.success === false) {
+        throw new Error(result?.Msg || result?.message || "Failed to fetch invoice details.")
+      }
+
       const data = result?.data
       return data && !Array.isArray(data) ? data : null
     } catch (error) {
@@ -1642,6 +1725,26 @@ const getSlice = createSlice({
         state.customerInvoicesdata = []
       })
 
+      //-----INVOICE_HEADER_BIIINVOICE
+         .addCase(GetCustomerbiinvoicesheader.pending, (state) => {
+        state.customerbiinvoicesStatus = "loading"
+        state.customerbiinvoicesloading = true
+        state.customerbiinvoiceserror = null
+      })
+      .addCase(GetCustomerbiinvoicesheader.fulfilled, (state, action) => {
+        state.customerbiinvoicesStatus = "succeeded"
+        state.customerbiinvoicesloading = false
+        state.customerbiinvoicesdata = action.payload.invoices
+        state.customerbiinvoicestruncated = action.payload.truncated
+      })
+      .addCase(GetCustomerbiinvoicesheader.rejected, (state, action) => {
+        state.customerbiinvoicesStatus = "failed"
+        state.customerbiinvoicesloading = false
+        state.customerbiinvoiceserror = action.payload || action.error.message
+        state.customerbiinvoicesdata = []
+        state.customerbiinvoicestruncated = false
+      })
+
 
       // ── Invoice / GetInvoicedetails_GET addcase ──────────────────────────────────────────
       .addCase(GetInvoicedetails.pending, (state) => {
@@ -1661,7 +1764,24 @@ const getSlice = createSlice({
         state.GetInvoicedetailsdata = null
       })
 
+      // ── Invoice / Getbiinvoicedetails_GET addcase ──────────────────────────────────────────
 
+       .addCase(Getbiinvoicesdetails.pending, (state) => {
+        state.GetbiinvoicesdetailsStatus = "loading"
+        state.Getbiinvoicesdetailsloading = true
+        state.Getbiinvoicesdetailserror = null // removed state.itemsError
+      })
+      .addCase(Getbiinvoicesdetails.fulfilled, (state, action) => {
+        state.GetbiinvoicesdetailsStatus = "succeeded"
+        state.Getbiinvoicesdetailsloading = false
+        state.Getbiinvoicesdetaildata = action.payload // object or null
+      })
+      .addCase(Getbiinvoicesdetails.rejected, (state, action) => {
+        state.GetbiinvoicesdetailsStatus = "failed"
+        state.Getbiinvoicesdetailsloading = false
+        state.Getbiinvoicesdetailserror = action.payload || action.error.message
+        state.Getbiinvoicesdetaildata = null
+      })
 
       // Invoice_PDF
       .addCase(GetinvoicePDF.pending, (state) => {
