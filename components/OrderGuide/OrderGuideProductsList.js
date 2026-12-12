@@ -12282,9 +12282,9 @@ const changeGroupPUT = async ({
     if (targetOrderGuideGroupID !== undefined) {
       requestBody.targetOrderGuideGroupID = targetOrderGuideGroupID;
     }
-    if (targetOrderGuideID !== undefined) {
-      requestBody.orderGuideID = targetOrderGuideID;
-    }
+   if (targetOrderGuideID !== undefined) {
+  requestBody.targetOrderGuideID = targetOrderGuideID;
+}
     console.log("Move Items URL:", url);
     console.log("Move Items Request Body:", requestBody);
 
@@ -13612,26 +13612,26 @@ export function OrderGuideProductsList({
 //   // true ONLY for "group -> Default" inside the same guide
 //   toGuideLevel: toDefault && isSameGuide,
 
-const toDefault = targetGroupId === "default";
-const isSameGuide = String(targetOrderId) === String(selectedOrder.id);
+// const toDefault = targetGroupId === "default";
+// const isSameGuide = String(targetOrderId) === String(selectedOrder.id);
 
-const result = await changeGroupPUT({
-  itemIds: productToMove.map((product) => Number(product.orderGroupItemID)),
+// const result = await changeGroupPUT({
+//   itemIds: productToMove.map((product) => Number(product.orderGroupItemID)),
 
-  // real group      -> its id
-  // Default, same guide    -> omit (toGuideLevel: true handles it)
-  // Default, another guide -> 0
-  targetOrderGuideGroupID: toDefault
-    ? (isSameGuide ? undefined : 0)
-    : Number(targetGroupId),
+//   // real group      -> its id
+//   // Default, same guide    -> omit (toGuideLevel: true handles it)
+//   // Default, another guide -> 0
+//   targetOrderGuideGroupID: toDefault
+//     ? (isSameGuide ? undefined : 0)
+//     : Number(targetGroupId),
 
-  // only when the target is in ANOTHER order guide
-  targetOrderGuideID: isSameGuide ? undefined : Number(targetOrderId),
+//   // only when the target is in ANOTHER order guide
+//   targetOrderGuideID: isSameGuide ? undefined : Number(targetOrderId),
 
-  modifyBY,
+//   modifyBY,
 
-  // true ONLY for "group -> Default" inside the same guide
-  toGuideLevel: toDefault && isSameGuide,
+//   // true ONLY for "group -> Default" inside the same guide
+//   toGuideLevel: toDefault && isSameGuide,
 
 
 // const toDefault = targetGroupId === "default";
@@ -13649,6 +13649,25 @@ const result = await changeGroupPUT({
 //   modifyBY,
 
 //   toGuideLevel: toDefault, 
+const toDefault = targetGroupId === "default";
+const isSameGuide = String(targetOrderId) === String(selectedOrder.id);
+
+const result = await changeGroupPUT({
+  itemIds: productToMove.map((product) => Number(product.orderGroupItemID)),
+
+ // Default (same guide or another guide) -> don't send a group id
+  // real group -> its id
+  targetOrderGuideGroupID: toDefault ? undefined : Number(targetGroupId),
+
+  // Only when the target is in ANOTHER guide
+  targetOrderGuideID: isSameGuide ? undefined : Number(targetOrderId),
+
+  modifyBY,
+
+    // Always true when moving to a Default
+  toGuideLevel: toDefault,
+
+
 });
 
       const moved = result?.movedCount ?? 0;
@@ -13854,20 +13873,37 @@ const result = await changeGroupPUT({
     try {
       for (const destination of destinations) {
         const { targetGroupId, targetOrderId } = destination;
-        const toDefault = targetGroupId === "default";
-        const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
-        const toGuideLevel = toDefault && isSameGuide;
+        // const toDefault = targetGroupId === "default";
+        // const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
+        // const toGuideLevel = toDefault && isSameGuide;
+const toDefault = targetGroupId === "default";
+const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
 
         try {
           const result = await itemsDuplicatePost({
-            itemIds,
-            modifyBY,
-            toGuideLevel,
-            targetOrderGuideGroupID: newGroupName || toGuideLevel
-              ? undefined
-              : toDefault ? 0 : Number(targetGroupId),
-            targetOrderGuideID: isSameGuide ? undefined : Number(targetOrderId),
-            newGroupName,
+            // itemIds,
+            // modifyBY,
+            // toGuideLevel,
+            // targetOrderGuideGroupID: newGroupName || toGuideLevel
+            //   ? undefined
+            //   : toDefault ? 0 : Number(targetGroupId),
+            // targetOrderGuideID: isSameGuide ? undefined : Number(targetOrderId),
+            // newGroupName,
+              itemIds,
+  modifyBY,
+
+  // Always true when the target is a Default (same guide or another guide)
+  toGuideLevel: toDefault,
+
+ // Default -> don't send a group id; real group -> its id
+  targetOrderGuideGroupID: newGroupName || toDefault
+    ? undefined
+    : Number(targetGroupId),
+
+  // Only when the target is in ANOTHER guide
+  targetOrderGuideID: isSameGuide ? undefined : Number(targetOrderId),
+
+  newGroupName,
           });
 
           const count = Number(result?.duplicatedCount) || 0;
