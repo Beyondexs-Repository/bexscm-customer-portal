@@ -684,7 +684,9 @@ export const GetinvoicePDF = createAsyncThunk(
   "Invoice/InvoicePDF",
   async (invoiceNumber, { rejectWithValue }) => {
     try {
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/invoices/pdf/${encodeURIComponent(invoiceNumber)}` // <-- your real PDF endpoint
+      // const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/invoices/pdf/${encodeURIComponent(invoiceNumber)}` // <-- your real PDF endpoint
+ const custnmbr = localStorage.getItem("custnmbr");
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${custnmbr}/${encodeURIComponent(invoiceNumber)}/pdf` // <-- your real PDF endpoint
 
       const response = await axios.get(URL, {
         responseType: "blob",
