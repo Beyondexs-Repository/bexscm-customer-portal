@@ -399,7 +399,7 @@
 
 import Form from "next/form"
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { useLocale, useTranslations } from "next-intl"
@@ -413,20 +413,38 @@ import {
   Download,
   Loader2,
   CalendarDays,
-  RotateCcw,
+  ChevronDown,
 } from "lucide-react"
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {GetCustomerbiinvoicesheader, GetinvoicePDF } from "../../redux/slices/getSlice"
 import InvoicePagination from "@/components/invoices/InvoicePagination"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { LoadingState } from "@/components/ui/loading-state"
+import {
+  InvoicePaginationSkeleton,
+  InvoiceRowsSkeleton,
+  InvoiceValueSkeleton,
+} from "./invoiceskeleton"
 import { can } from "@/lib/permissions"
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
 const rowOptions = [10, 20, 50, 100]
-const DEFAULT_RANGE_DAYS = 7
+const dateRanges = {
+  "7d": "Last 7 Days",
+  "30d": "Last 30 Days",
+  "last-month": "Last Month",
+  "3m": "Last 3 Months",
+  "6m": "Last 6 Months",
+  custom: "Custom Date Range",
+}
 
 // ---------- date helpers (no timezone shifts) ----------
 const pad = (n) => String(n).padStart(2, "0")
@@ -436,11 +454,27 @@ const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDat
 
 const isISODate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "")
 
-const defaultDates = () => {
-  const to = new Date()
-  const from = new Date()
-  from.setDate(to.getDate() - DEFAULT_RANGE_DAYS)
-  return { from: toISO(from), to: toISO(to) }
+const presetDates = (range, today = new Date()) => {
+  const year = today.getFullYear()
+  const month = today.getMonth()
+  if (range === "last-month") {
+    return {
+      from: toISO(new Date(year, month - 1, 1)),
+      to: toISO(new Date(year, month, 0)),
+    }
+  }
+
+  const from = new Date(today)
+  if (range === "3m" || range === "6m") {
+    // Clamp to the last day of the target month for dates like May 31.
+    const target = month - (range === "3m" ? 3 : 6)
+    const lastDay = new Date(year, target + 1, 0).getDate()
+    from.setMonth(target, Math.min(today.getDate(), lastDay))
+  } else {
+    // Both endpoints are included.
+    from.setDate(today.getDate() - (range === "30d" ? 29 : 6))
+  }
+  return { from: toISO(from), to: toISO(today) }
 }
 
 // API date "11/22/2026" -> Date (local). Also accepts "YYYY-MM-DD".
@@ -469,23 +503,15 @@ export default function InvoicesPageClient() {
   const requestedPageSize = Number.parseInt(searchParams.get("rows") ?? "", 10) || 10
   const pageSize = rowOptions.includes(requestedPageSize) ? requestedPageSize : 10
 
-  // Applied date range lives in the URL (?from=YYYY-MM-DD&to=YYYY-MM-DD)
-  const defaults = defaultDates()
+  const requestedRange = searchParams.get("range")
   const fromParam = searchParams.get("from")
   const toParam = searchParams.get("to")
-  const fromDate = isISODate(fromParam) ? fromParam : defaults.from
-  const toDate = isISODate(toParam) ? toParam : defaults.to
-
-  // Draft values typed in the date inputs (applied only when "Apply" is clicked)
-  const [draftFrom, setDraftFrom] = useState(fromDate)
-  const [draftTo, setDraftTo] = useState(toDate)
-  const [dateError, setDateError] = useState("")
-
-  useEffect(() => {
-    setDraftFrom(fromDate)
-    setDraftTo(toDate)
-    setDateError("")
-  }, [fromDate, toDate])
+  const isCustom = isISODate(fromParam) && isISODate(toParam)
+  const range = isCustom ? "custom" :
+    requestedRange !== "custom" && Object.hasOwn(dateRanges, requestedRange) ? requestedRange : "7d"
+  const { from: fromDate, to: toDate } = isCustom
+    ? { from: fromParam, to: toParam }
+    : presetDates(range)
 
   const customerbiinvoicesdata = useSelector((state) => state.getSlice.customerbiinvoicesdata)
   const error = useSelector((state) => state.getSlice.customerbiinvoiceserror)
@@ -518,31 +544,22 @@ export default function InvoicesPageClient() {
   // role is null until localStorage is read; treat the list as visible until then
   const showList = role === null || can(role, "invoice.list")
 
-  // false while a (re)fetch is running -> loader shows until fresh data arrives
-  const [invoicesReady, setInvoicesReady] = useState(false)
+  const [loadedRange, setLoadedRange] = useState(null)
+  const rangeKey = `${custnmbr}:${fromDate}:${toDate}`
+  const loading = useSelector((state) => state.getSlice.customerbiinvoicesloading)
+  const invoicesReady = custnmbr === "" || (!loading && loadedRange === rangeKey)
 
-  // Fetch whenever the customer or the APPLIED date range changes
   useEffect(() => {
-    if (custnmbr === null) return // still reading localStorage
+    if (!custnmbr) return
 
-    // No customer number -> nothing to fetch, show the empty state instead of an endless loader
-    if (!custnmbr) {
-      setInvoicesReady(true)
-      return
-    }
-
-    let cancelled = false
-    setInvoicesReady(false)
-
-    // a dispatched thunk resolves for success AND failure, so .finally always runs
-    dispatch(GetCustomerbiinvoicesheader({ custnmbr, fromDate, toDate })).finally(() => {
-      if (!cancelled) setInvoicesReady(true)
+    const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, fromDate, toDate }))
+    request.then((action) => {
+      if (!action.meta.aborted) setLoadedRange(rangeKey)
     })
 
-    return () => {
-      cancelled = true // ignore the result if the screen was left / range changed
-    }
-  }, [custnmbr, fromDate, toDate, dispatch])
+    // A second edit can arrive before the first request finishes.
+    return () => request.abort()
+  }, [custnmbr, fromDate, toDate, dispatch, rangeKey])
 
   // Map the biinvoices response -> table rows
   const allInvoices = useMemo(
@@ -604,30 +621,18 @@ export default function InvoicesPageClient() {
   const invoices = filteredInvoices.slice(start, start + pageSize)
 
   // Params kept across search / pagination
-  const rangeParams = new URLSearchParams({ from: fromDate, to: toDate })
+  const rangeParams = new URLSearchParams(isCustom ? { from: fromDate, to: toDate } : { range })
   const clearSearchParams = new URLSearchParams(rangeParams)
   clearSearchParams.set("rows", String(pageSize))
 
-  const handleApplyDates = (event) => {
-    event.preventDefault()
-
-    if (!isISODate(draftFrom) || !isISODate(draftTo)) {
-      setDateError("Please select both From and To dates.")
-      return
-    }
-    if (draftFrom > draftTo) {
-      setDateError("From date cannot be after To date.")
-      return
-    }
-
-    setDateError("")
-    const params = new URLSearchParams({ from: draftFrom, to: draftTo, rows: String(pageSize) })
-    if (query) params.set("query", query)
-    router.push(`/invoices?${params}`, { scroll: false })
-  }
-
-  const handleResetDates = () => {
+  const changeRange = (nextRange, from, to) => {
     const params = new URLSearchParams({ rows: String(pageSize) })
+    if (nextRange === "custom") {
+      params.set("from", from)
+      params.set("to", to)
+    } else {
+      params.set("range", nextRange)
+    }
     if (query) params.set("query", query)
     router.push(`/invoices?${params}`, { scroll: false })
   }
@@ -646,29 +651,27 @@ export default function InvoicesPageClient() {
       : error?.message || error?.Msg || String(error)
     : t("empty")
 
-  // Loader on first load AND every time the date range is applied.
-  // IMPORTANT: keep this below every hook above.
-  if (!invoicesReady) {
-    return <LoadingState className="min-h-full">{t("loading")}</LoadingState>
-  }
-
   return (
     <main className="space-y-4 p-2 sm:space-y-5 sm:p-4">
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+      {!invoicesReady && <span role="status" className="sr-only">{t("loading")}</span>}
+      <div aria-busy={!invoicesReady} className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, color }) => (
           <Card key={label} className="py-2.5 sm:py-4">
             <CardContent className="flex items-center gap-1.5 px-2.5 sm:gap-3 sm:px-4">
               <span className={`grid size-7 shrink-0 place-items-center rounded-lg sm:size-10 ${color}`}><Icon className="size-3.5 sm:size-5" /></span>
               <div className="min-w-0">
                 <p className="text-[10px] leading-3 font-medium text-muted-foreground sm:text-xs sm:leading-normal">{label}</p>
-                <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold tabular-nums sm:mt-1 sm:text-xl">{value}</p>
+                {invoicesReady ? (
+                  <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold tabular-nums sm:mt-1 sm:text-xl">{value}</p>
+                ) : (
+                  <InvoiceValueSkeleton />
+                )}
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Filters: search | From date | To date | Apply | Reset */}
       <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
         <Form ref={searchFormRef} action="/invoices" scroll={false} className="relative min-w-0 lg:w-64">
           <Input
@@ -697,62 +700,44 @@ export default function InvoicesPageClient() {
             </Link>
           ) : null}
           <input type="hidden" name="rows" value={pageSize} />
-          <input type="hidden" name="from" value={fromDate} />
-          <input type="hidden" name="to" value={toDate} />
+          {Array.from(rangeParams, ([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
         </Form>
 
-        <form onSubmit={handleApplyDates} className="flex flex-wrap items-end gap-2" noValidate>
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-            From Date
-            <span className="relative">
-              <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
-              <Input
-                type="date"
-                value={draftFrom}
-                max={draftTo || undefined}
-                onChange={(e) => setDraftFrom(e.target.value)}
-                className="h-9 w-40 pl-8 text-xs md:text-xs"
-                aria-label="From date"
-              />
-            </span>
-          </label>
-
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-            To Date
-            <span className="relative">
-              <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
-              <Input
-                type="date"
-                value={draftTo}
-                min={draftFrom || undefined}
-                onChange={(e) => setDraftTo(e.target.value)}
-                className="h-9 w-40 pl-8 text-xs md:text-xs"
-                aria-label="To date"
-              />
-            </span>
-          </label>
-
-          <Button type="submit" size="sm" className="h-9 px-4 text-xs">
-            Apply
-          </Button>
-          <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 px-3 text-xs" onClick={handleResetDates}>
-            <RotateCcw className="size-3.5" />
-            Reset
-          </Button>
-        </form>
+        <div className="ml-auto flex max-w-full flex-wrap items-end justify-end gap-2">
+          {isCustom && (
+            <CustomDateFields fromDate={fromDate} toDate={toDate} changeRange={changeRange} />
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="h-9 w-48 justify-between text-xs" aria-label={`Date range: ${dateRanges[range]}`}>
+                {dateRanges[range]}
+                <ChevronDown className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={range} onValueChange={(value) => changeRange(value, fromDate, toDate)}>
+                {Object.entries(dateRanges).map(([value, label]) => (
+                  <DropdownMenuRadioItem
+                    key={value}
+                    value={value}
+                    className="h-8 cursor-pointer pr-2 pl-8 data-[state=checked]:font-semibold [&>span]:right-auto [&>span]:left-2"
+                  >
+                    {label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
-
-      {dateError ? (
-        <p role="alert" className="text-xs font-medium text-destructive">
-          {dateError}
-        </p>
-      ) : null}
 
       {showList && (
         <Card className="overflow-hidden py-0">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table aria-label={t("title")} className="w-full min-w-[1100px] text-left text-sm">
+              <table aria-busy={!invoicesReady} aria-label={t("title")} className="w-full min-w-[1100px] text-left text-sm">
                 <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
                   <tr>
                     <th className="px-6 py-3 font-medium">{t("columns.invoice")}</th>
@@ -768,7 +753,9 @@ export default function InvoicesPageClient() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {invoices.length > 0 ? (
+                  {!invoicesReady ? (
+                    <InvoiceRowsSkeleton rows={pageSize} />
+                  ) : invoices.length > 0 ? (
                     invoices.map((invoice) => (
                       <tr key={invoice.id} className="hover:bg-muted/30">
                         <td className="px-6 py-4">
@@ -831,25 +818,89 @@ export default function InvoicesPageClient() {
               </table>
             </div>
 
-            <div className="@container flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground">
-              <span>
-                {t("showing", {
-                  from: filteredInvoices.length === 0 ? 0 : start + 1,
-                  to: Math.min(start + pageSize, filteredInvoices.length),
-                  total: filteredInvoices.length,
-                })}
-              </span>
-              <InvoicePagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                pageSize={pageSize}
-                query={query}
-                basePath={`/invoices?${rangeParams}`}
-              />
-            </div>
+            {invoicesReady ? (
+              <div className="@container flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground">
+                <span>
+                  {t("showing", {
+                    from: filteredInvoices.length === 0 ? 0 : start + 1,
+                    to: Math.min(start + pageSize, filteredInvoices.length),
+                    total: filteredInvoices.length,
+                  })}
+                </span>
+                <InvoicePagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  pageSize={pageSize}
+                  query={query}
+                  basePath={`/invoices?${rangeParams}`}
+                />
+              </div>
+            ) : (
+              <InvoicePaginationSkeleton />
+            )}
           </CardContent>
         </Card>
       )}
     </main>
+  )
+}
+
+function CustomDateFields({ fromDate, toDate, changeRange }) {
+  const [draft, setDraft] = useState(null)
+  if (draft && (draft.fromDate !== fromDate || draft.toDate !== toDate)) {
+    setDraft(null)
+  }
+  const draftFrom = draft?.from ?? fromDate
+  const draftTo = draft?.to ?? toDate
+  const dateError = !draftFrom || !draftTo
+    ? "Please select both From and To dates."
+    : draftFrom > draftTo ? "From date cannot be after To date." : ""
+
+  const applyDates = useEffectEvent(() => changeRange("custom", draftFrom, draftTo))
+  useEffect(() => {
+    if (dateError || (draftFrom === fromDate && draftTo === toDate)) return
+    const timer = setTimeout(() => applyDates(), 400)
+    return () => clearTimeout(timer)
+  }, [dateError, draftFrom, draftTo, fromDate, toDate])
+
+  return (
+    <div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+          From Date
+          <span className="relative">
+            <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
+            <Input
+              type="date"
+              value={draftFrom}
+              max={draftTo || undefined}
+              onChange={(e) => setDraft({ fromDate, toDate, from: e.target.value, to: draftTo })}
+              className="h-9 w-40 pl-8 text-xs md:text-xs"
+              aria-label="From date"
+            />
+          </span>
+        </label>
+
+        <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+          To Date
+          <span className="relative">
+            <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
+            <Input
+              type="date"
+              value={draftTo}
+              min={draftFrom || undefined}
+              onChange={(e) => setDraft({ fromDate, toDate, from: draftFrom, to: e.target.value })}
+              className="h-9 w-40 pl-8 text-xs md:text-xs"
+              aria-label="To date"
+            />
+          </span>
+        </label>
+      </div>
+      {dateError ? (
+        <p role="alert" className="text-xs font-medium text-destructive">
+          {dateError}
+        </p>
+      ) : null}
+    </div>
   )
 }
