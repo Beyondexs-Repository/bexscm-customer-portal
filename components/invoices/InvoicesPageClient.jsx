@@ -481,6 +481,29 @@ export default function InvoicesPageClient() {
   const [draftTo, setDraftTo] = useState(toDate)
   const [dateError, setDateError] = useState("")
 
+
+  const [draftQuery, setDraftQuery] = useState(query)
+
+// keep the box in sync when the URL changes (e.g. clear button, back/forward)
+useEffect(() => {
+  setDraftQuery(query)
+}, [query])
+
+
+const skipFirstRun = useRef(true)
+useEffect(() => {
+  if (skipFirstRun.current) {
+    skipFirstRun.current = false
+    return
+  }
+  if (requestedPage > 1) {
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete("page")
+    router.replace(`/invoices?${params}`, { scroll: false })
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [draftQuery])
+
   useEffect(() => {
     setDraftFrom(fromDate)
     setDraftTo(toDate)
@@ -567,15 +590,25 @@ export default function InvoicesPageClient() {
     [customerbiinvoicesdata, formatDate],
   )
 
-  const normalizedQuery = query.toLowerCase()
-  const filteredInvoices = allInvoices.filter(
-    (invoice) =>
-      !normalizedQuery ||
-      invoice.invoiceNo.toLowerCase().includes(normalizedQuery) ||
-      invoice.salesRep.toLowerCase().includes(normalizedQuery) ||
-      invoice.route.toLowerCase().includes(normalizedQuery) ||
-      invoice.shipTo.toLowerCase().includes(normalizedQuery),
-  )
+  // const normalizedQuery = query.toLowerCase()
+  // const filteredInvoices = allInvoices.filter(
+  //   (invoice) =>
+  //     !normalizedQuery ||
+  //     invoice.invoiceNo.toLowerCase().includes(normalizedQuery) ||
+  //     invoice.salesRep.toLowerCase().includes(normalizedQuery) ||
+  //     invoice.route.toLowerCase().includes(normalizedQuery) ||
+  //     invoice.shipTo.toLowerCase().includes(normalizedQuery),
+  // )
+
+  const normalizedQuery = draftQuery.trim().toLowerCase()
+const filteredInvoices = allInvoices.filter(
+  (invoice) =>
+    !normalizedQuery ||
+    invoice.invoiceNo.toLowerCase().includes(normalizedQuery) ||
+    invoice.salesRep.toLowerCase().includes(normalizedQuery) ||
+    invoice.route.toLowerCase().includes(normalizedQuery) ||
+    invoice.shipTo.toLowerCase().includes(normalizedQuery),
+)
 
   const totals = filteredInvoices.reduce(
     (sum, invoice) => ({
@@ -626,6 +659,14 @@ export default function InvoicesPageClient() {
     router.push(`/invoices?${params}`, { scroll: false })
   }
 
+
+  const handleSearch = (event) => {
+  event.preventDefault()
+  const params = new URLSearchParams({ from: fromDate, to: toDate, rows: String(pageSize) })
+  const q = draftQuery.trim()
+  if (q) params.set("query", q) // page is dropped so results start on page 1
+  router.push(`/invoices?${params}`, { scroll: false })
+}
   const handleResetDates = () => {
     const params = new URLSearchParams({ rows: String(pageSize) })
     if (query) params.set("query", query)
@@ -670,7 +711,7 @@ export default function InvoicesPageClient() {
 
       {/* Filters: search | From date | To date | Apply | Reset */}
       <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-        <Form ref={searchFormRef} action="/invoices" scroll={false} className="relative min-w-0 lg:w-64">
+        {/* <Form ref={searchFormRef} action="/invoices" scroll={false} className="relative min-w-0 lg:w-64">
           <Input
             key={query}
             name="query"
@@ -699,8 +740,58 @@ export default function InvoicesPageClient() {
           <input type="hidden" name="rows" value={pageSize} />
           <input type="hidden" name="from" value={fromDate} />
           <input type="hidden" name="to" value={toDate} />
-        </Form>
+        </Form> */}
+        
+        {/* <form onSubmit={handleSearch} className="relative min-w-0 lg:w-64">
+  <Input
+    value={draftQuery}
+    onChange={(e) => setDraftQuery(e.target.value)}
+    className="h-9 pr-14 text-xs md:text-xs"
+    placeholder={t("searchPlaceholder")}
+    aria-label={t("searchAria")}
+    enterKeyHint="search"
+  />
+  <button
+    type="submit"
+    aria-label={t("searchButton")}
+    className="absolute inset-y-0 right-1 grid w-7 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+  >
+    <Search aria-hidden="true" className="size-4" />
+  </button>
+  {query ? (
+    <Link
+      href={`/invoices?${clearSearchParams}`}
+      aria-label={t("clearSearchAria")}
+      className="absolute right-8 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      <X className="size-4" />
+    </Link>
+  ) : null}
+</form> */}
 
+<form onSubmit={(e) => e.preventDefault()} className="relative min-w-0 lg:w-64">
+  <Input
+    value={draftQuery}
+    onChange={(e) => setDraftQuery(e.target.value)}
+    className="h-9 pr-14 text-xs md:text-xs"
+    placeholder={t("searchPlaceholder")}
+    aria-label={t("searchAria")}
+    enterKeyHint="search"
+  />
+  <span className="pointer-events-none absolute inset-y-0 right-1 grid w-7 place-items-center text-muted-foreground">
+    <Search aria-hidden="true" className="size-4" />
+  </span>
+  {draftQuery ? (
+    <button
+      type="button"
+      onClick={() => setDraftQuery("")}
+      aria-label={t("clearSearchAria")}
+      className="absolute right-8 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      <X className="size-4" />
+    </button>
+  ) : null}
+</form>
         <form onSubmit={handleApplyDates} className="flex flex-wrap items-end gap-2" noValidate>
           <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
             From Date
