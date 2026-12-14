@@ -1,11 +1,11 @@
 import { Suspense } from "react"
 
 import InvoicesPageClient from "@/components/invoices/InvoicesPageClient"
-import { LoadingState } from "@/components/ui/loading-state"
+import InvoiceSkeleton from "@/components/invoices/invoiceskeleton"
 
 export default function InvoicesPage() {
   return (
-    <Suspense fallback={<LoadingState className="min-h-full">Loading invoices...</LoadingState>}>
+    <Suspense fallback={<InvoiceSkeleton />}>
       <InvoicesPageClient />
     </Suspense>
   )
