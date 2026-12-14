@@ -115,7 +115,7 @@ export default function RecentOrdersTable() {
     <section className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
       <div className="flex flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div className="icon-badge size-10">
             <PackageCheck className="size-5" />
           </div>
           <div>

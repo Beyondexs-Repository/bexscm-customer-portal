@@ -209,7 +209,7 @@ const [name, setName] = useState('Bex SCM')
           <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end" sideOffset={4} className="min-w-56 rounded-xl p-1.5">
             <DropdownMenuGroup>
               <DropdownMenuItem asChild className="cursor-pointer gap-2 px-2.5 py-2">
-                <Link href="/profile"><BadgeCheckIcon className="text-brand" />My Profile</Link>
+                <Link href="/profile"><BadgeCheckIcon className="text-brand" />Manage Profile</Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <AccountMenuPreferences />

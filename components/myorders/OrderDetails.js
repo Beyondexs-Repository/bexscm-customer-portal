@@ -349,7 +349,9 @@ function formatDisplayDate(value) {
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="min-w-0 rounded-lg bg-emerald-50 p-2 text-foreground dark:bg-emerald-800/5 dark:ring-1 dark:ring-emerald-900/80 sm:p-3">
-            <CalendarClock className="mb-2 size-4 text-emerald-600" />
+            <span aria-hidden="true" className="icon-badge mb-2 size-7">
+              <CalendarClock className="size-4" />
+            </span>
             <p className="text-[10px] flex flex-col leading-snug sm:text-[11px]">
               <span className="text-muted-foreground dark:text-emerald-100/70">
                 {t("placedOnLabel")}{" "}
@@ -361,7 +363,9 @@ function formatDisplayDate(value) {
           </div>
 
           <div className="min-w-0 rounded-lg bg-emerald-50 p-2 text-foreground dark:bg-emerald-800/5 dark:ring-1 dark:ring-emerald-900/80 sm:p-3">
-            <PackageCheck className="mb-2 size-4 text-emerald-600" />
+            <span aria-hidden="true" className="icon-badge mb-2 size-7">
+              <PackageCheck className="size-4" />
+            </span>
             <p className="text-[10px] text-muted-foreground dark:text-emerald-100/70 sm:text-[11px]">
               {t("orderType")}
             </p>
@@ -371,7 +375,9 @@ function formatDisplayDate(value) {
           </div>
 
           <div className="min-w-0 rounded-lg bg-emerald-50 p-2 text-foreground dark:bg-emerald-800/5 dark:ring-1 dark:ring-emerald-900/80 sm:p-3">
-            <CircleDollarSign className="mb-2 size-4 text-emerald-600" />
+            <span aria-hidden="true" className="icon-badge mb-2 size-7">
+              <CircleDollarSign className="size-4" />
+            </span>
             <p className="text-[10px] text-muted-foreground dark:text-emerald-100/70 sm:text-[11px]">
               {t("orderTotal")}
             </p>
@@ -385,7 +391,7 @@ function formatDisplayDate(value) {
         <div className="mt-4 rounded-xl border bg-slate-50/70 p-3.5 sm:p-4 text-slate-800 dark:bg-slate-900/40 dark:text-slate-100 shadow-2xs">
           <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-slate-800">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+              <div className="icon-badge size-9">
                 <Store className="size-4.5" />
               </div>
               <div>
@@ -402,7 +408,7 @@ function formatDisplayDate(value) {
           <div className="mt-3 space-y-2 text-xs">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 text-muted-foreground font-semibold shrink-0">
-                <Building2 className="size-3.5 text-slate-400" />
+                <span aria-hidden="true" className="icon-badge size-6"><Building2 className="size-3.5" /></span>
                 <span>Ship To</span>
               </div>
               <span className="font-bold text-right text-foreground">
@@ -412,7 +418,7 @@ function formatDisplayDate(value) {
 
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 text-muted-foreground font-semibold shrink-0">
-                <MapPin className="size-3.5 text-slate-400" />
+                <span aria-hidden="true" className="icon-badge size-6"><MapPin className="size-3.5" /></span>
                 <span>Address</span>
               </div>
               <span className="font-bold text-right text-sky-600 dark:text-sky-400">
@@ -422,7 +428,7 @@ function formatDisplayDate(value) {
 
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 text-muted-foreground font-semibold shrink-0">
-                <User className="size-3.5 text-slate-400" />
+                <span aria-hidden="true" className="icon-badge size-6"><User className="size-3.5" /></span>
                 <span>Sales Rep</span>
               </div>
               <span className="font-bold text-right text-foreground">
@@ -432,7 +438,7 @@ function formatDisplayDate(value) {
 
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 text-muted-foreground font-semibold shrink-0">
-                <Phone className="size-3.5 text-slate-400" />
+                <span aria-hidden="true" className="icon-badge size-6"><Phone className="size-3.5" /></span>
                 <span>Phone</span>
               </div>
               <span className="font-bold text-right text-sky-600 dark:text-sky-400">

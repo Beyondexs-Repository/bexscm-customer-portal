@@ -2487,7 +2487,7 @@ const rawItems = useMemo(() => {
                 aria-live="polite"
                 className="mx-auto grid max-w-md justify-items-center gap-3 px-4 py-16 text-center"
               >
-                <div className="grid size-14 place-items-center rounded-full bg-muted text-muted-foreground">
+                <div className="icon-badge size-14">
                   <SearchX className="size-7" />
                 </div>
                 <h2 className="text-base font-semibold text-foreground">

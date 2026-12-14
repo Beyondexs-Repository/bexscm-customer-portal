@@ -791,31 +791,26 @@ useEffect(() => {
       label: "Invoiced purchases",
       value: money.format(kpis.invoicedPurchases ?? 0),
       icon: CreditCard,
-      color: "text-primary bg-primary/10",
     },
     {
       label: "Orders placed",
       value: kpis.ordersPlaced ?? 0,
       icon: ClipboardList,
-      color: "text-violet-600 bg-violet-500/10 dark:text-violet-400",
     },
     {
       label: "Average order value",
       value: money.format(kpis.averageOrderValue ?? 0),
       icon: ShoppingBag,
-      color: "text-emerald-600 bg-emerald-500/10 dark:text-emerald-400",
     },
     {
       label: "Outstanding balance",
       value: money.format(kpis.outstandingBalance ?? 0),
       icon: ReceiptText,
-      color: "text-amber-600 bg-amber-500/10 dark:text-amber-400",
     },
     {
       label: "Overdue balance",
       value: money.format(kpis.overdueBalance ?? 0),
       icon: TriangleAlert,
-      color: "text-orange-600 bg-orange-500/10 dark:text-orange-400",
     },
   ]
 
@@ -853,7 +848,7 @@ useEffect(() => {
         {summaryError_ && !summaryData ? (
           <p className="text-sm font-medium text-destructive">{summaryError_}</p>
         ) : (
-          stats.map(({ label, value, icon: Icon, color }) => (
+          stats.map(({ label, value, icon: Icon }) => (
             <Card
               key={label}
               className="min-w-0 flex-1 basis-[calc(50%-0.75rem)] gap-0 py-0 md:basis-[calc(33.333%-0.75rem)] xl:basis-0"
@@ -861,7 +856,7 @@ useEffect(() => {
               <CardContent className="p-3 sm:p-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-xs leading-5 text-muted-foreground">{label}</p>
-                  <span className={`rounded-lg p-2 ${color}`}>
+                  <span className="icon-badge size-8">
                     <Icon aria-hidden="true" className="size-4" />
                   </span>
                 </div>

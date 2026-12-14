@@ -218,7 +218,7 @@ export default function RecommendedItems() {
     <section aria-labelledby="recommended-items-title" aria-busy={isLoading} className="@container min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300">
+          <div className="icon-badge size-10">
             <Star className="size-5 fill-current" />
           </div>
           <div>

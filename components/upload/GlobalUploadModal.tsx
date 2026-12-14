@@ -145,12 +145,12 @@ const startUpload = async () => {
 }
   const getFileIcon = (ext: string) => {
     if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) {
-      return <ImageIcon className="size-4 text-primary" />
+      return <ImageIcon className="size-4" />
     }
     if (["csv", "xls", "xlsx"].includes(ext)) {
-      return <FileSpreadsheetIcon className="size-4 text-emerald-600" />
+      return <FileSpreadsheetIcon className="size-4" />
     }
-    return <FileTextIcon className="size-4 text-sky-600" />
+    return <FileTextIcon className="size-4" />
   }
 
   return (
@@ -186,7 +186,7 @@ const startUpload = async () => {
               onChange={handleInputChange}
               className="hidden"
             />
-            <div className="size-14 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-3">
+            <div className="icon-badge mb-3 size-14">
               <UploadCloudIcon className="size-7" />
             </div>
             <p className="text-base font-semibold text-foreground">
@@ -216,7 +216,7 @@ const startUpload = async () => {
                   key={item.id}
                   className="flex items-center gap-3 p-2.5 rounded-lg border bg-card text-card-foreground shadow-2xs"
                 >
-                  <div className="size-9 rounded-md bg-muted flex items-center justify-center shrink-0">
+                  <div aria-hidden="true" className="icon-badge size-9">
                     {getFileIcon(item.extension)}
                   </div>
 
@@ -241,9 +241,13 @@ const startUpload = async () => {
                   </div>
 
                   {item.status === "completed" ? (
-                    <CheckCircle2Icon className="size-4 text-emerald-500 shrink-0" />
+                    <span className="icon-badge size-6">
+                      <CheckCircle2Icon className="size-4" />
+                    </span>
                   ) : item.status === "uploading" ? (
-                    <Loader2Icon className="size-4 text-primary animate-spin shrink-0" />
+                    <span className="icon-badge size-6">
+                      <Loader2Icon className="size-4 animate-spin" />
+                    </span>
                   ) : (
                     <Button
                       variant="ghost"

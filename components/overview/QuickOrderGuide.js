@@ -840,7 +840,7 @@ setAddedGuides(readAddedGuides())
     <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300">
+          <div className="icon-badge size-10">
             <BookOpen className="size-5" />
           </div>
 
@@ -883,7 +883,7 @@ setAddedGuides(readAddedGuides())
                         aria-label={t("selectGuideAria", { name: guide.name })}
                       />
 
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <span className="icon-badge size-9">
                         <FolderOpen className="size-4" />
                       </span>
 
@@ -928,7 +928,7 @@ setAddedGuides(readAddedGuides())
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed p-5 text-center">
-            <div className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <div className="icon-badge size-11">
               <BookOpen className="size-5" />
             </div>
             <p className="mt-3 text-sm font-semibold">{t("emptyTitle")}</p>

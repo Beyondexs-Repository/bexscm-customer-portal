@@ -56,11 +56,11 @@ function getCountryForCode(code) {
   return preferredCountryByCode[code] || mobileCountries.find((item) => item.code === code)?.country || ''
 }
 
-function ProfileCardHeader({ icon: Icon, iconClassName, title, description, children }) {
+function ProfileCardHeader({ icon: Icon, title, description, children }) {
   return (
     <CardHeader className="flex flex-row flex-wrap items-start gap-3">
       <div className="flex min-w-0 flex-1 basis-40 items-start gap-3">
-        <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-full sm:size-11', iconClassName)}>
+        <span aria-hidden="true" className="icon-badge size-10 sm:size-11">
           <Icon className="size-5" />
         </span>
         <div className="min-w-0">
@@ -215,7 +215,6 @@ export default function ProfilePage() {
       <Card className={panelClass}>
         <ProfileCardHeader
           icon={UserRound}
-          iconClassName="bg-sky-100 text-sky-700 dark:bg-sky-400/12 dark:text-sky-300"
           title={t('accountDetails')}
           description={t('accountDetailsDescription')}
         >
@@ -250,7 +249,7 @@ export default function ProfilePage() {
                   <AvatarImage src={avatar} alt="" />
                   <AvatarFallback className="bg-brand text-3xl font-semibold text-brand-foreground">{initials}</AvatarFallback>
                 </Avatar>
-                <span className="absolute -right-2 -bottom-1 grid size-9 place-items-center rounded-full border bg-background text-brand shadow-sm group-hover:bg-muted dark:text-blue-400">
+                <span className="icon-badge absolute -right-2 -bottom-1 size-9 border shadow-sm group-hover:ring-2 group-hover:ring-brand/20">
                   <Camera className="size-4" />
                 </span>
               </span>
@@ -320,7 +319,6 @@ export default function ProfilePage() {
       <Card className={panelClass}>
         <ProfileCardHeader
           icon={Settings}
-          iconClassName="bg-violet-100 text-violet-700 dark:bg-violet-400/12 dark:text-violet-300"
           title={t('preferences')}
           description={t('preferencesDescription')}
         />
@@ -370,7 +368,6 @@ export default function ProfilePage() {
       <Card className={panelClass}>
         <ProfileCardHeader
           icon={Bell}
-          iconClassName="bg-amber-100 text-amber-700 dark:bg-amber-400/12 dark:text-amber-300"
           title={t('notifications')}
           description={t('notificationsDescription')}
         />
@@ -381,7 +378,7 @@ export default function ProfilePage() {
 
             return (
               <div key={key} className="flex min-h-20 min-w-0 items-center gap-3 rounded-xl border bg-background px-3 py-3 @min-[56rem]:px-4">
-                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                <span aria-hidden="true" className="icon-badge size-9">
                   <Icon className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">

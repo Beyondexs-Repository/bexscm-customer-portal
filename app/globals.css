@@ -4,6 +4,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@utility icon-badge {
+  @apply inline-grid shrink-0 place-items-center rounded-full text-brand;
+  background-color: var(--icon-badge-background);
+}
+
 @theme inline {
   --color-brand: var(--brand);
   --color-brand-orange: var(--brand-orange);
@@ -133,6 +138,7 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   --brand-orange: #ea580c;
   --brand-foreground: #ffffff;
   --brand-accent: color-mix(in oklch, var(--brand) 10%, white);
+  --icon-badge-background: #e0eff9;
   --brand-ring: color-mix(in oklch, var(--brand) 65%, white);
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
@@ -173,6 +179,7 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   --brand-orange: #fb923c;
   --brand-foreground: #ffffff;
   --brand-accent: color-mix(in oklch, var(--brand) 16%, oklch(0.21 0.006 285.885));
+  --icon-badge-background: #081b29;
   --brand-ring: color-mix(in oklch, var(--brand) 75%, white);
   --background: oklch(0.141 0.005 285.823);
   --foreground: oklch(0.985 0 0);

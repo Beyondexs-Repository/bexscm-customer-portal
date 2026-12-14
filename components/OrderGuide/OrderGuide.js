@@ -693,8 +693,8 @@ function OrderGuideContent({ initialOrderGuideId }) {
           <div className="flex min-h-[calc(100svh-13rem)] items-center justify-center p-4 md:min-h-[calc(100vh-8rem)] md:p-6">
             <Card className="w-full max-w-xl shadow-sm md:min-h-[320px]">
               <CardHeader className="flex flex-col items-center justify-center pt-8 text-center md:pt-12">
-                <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 md:mb-6 md:h-20 md:w-20">
-                  <Star className="size-8 text-primary md:size-10" />
+                <div className="icon-badge mb-5 size-16 md:mb-6 md:size-20">
+                  <Star className="size-8 md:size-10" />
                 </div>
 
                 <CardTitle className="text-2xl font-bold md:text-3xl">

@@ -751,7 +751,6 @@ type HeaderNotification = {
       kind: "sample"
       sample: "invoiceOverdue" | "newMessage" | "orderShipped"
       icon: React.ReactElement
-      iconClassName: string
     }
 )
 
@@ -761,7 +760,6 @@ const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
     kind: "sample",
     sample: "invoiceOverdue",
     icon: <CircleAlertIcon aria-hidden="true" className="size-4" />,
-    iconClassName: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400",
     unread: true,
   },
   {
@@ -770,7 +768,6 @@ const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
     sample: "newMessage",
     preference: "newChatMessage",
     icon: <MessageCircleIcon aria-hidden="true" className="size-4" />,
-    iconClassName: "bg-primary/10 text-primary",
     unread: true,
   },
   {
@@ -779,7 +776,6 @@ const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
     sample: "orderShipped",
     preference: "orderTracking",
     icon: <TruckIcon aria-hidden="true" className="size-4" />,
-    iconClassName: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400",
     unread: true,
   },
 ]
@@ -1281,7 +1277,9 @@ async function handleCheckout() {
               className={headerActionClassName}
               aria-label={unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications")}
             >
-              <BellIcon aria-hidden="true" className="size-5 text-primary" />
+              <span aria-hidden="true" className="icon-badge size-9">
+                <BellIcon className="size-5" />
+              </span>
               {unreadCount > 0 && (
                 <span aria-hidden="true" className={headerActionBadgeClassName}>
                   {unreadCount}
@@ -1323,10 +1321,7 @@ async function handleCheckout() {
 
                     return (
                       <li key={notification.id} className="flex items-start gap-3 py-3">
-                        <span className={cn(
-                          "grid size-8 shrink-0 place-items-center rounded-full",
-                          isSample ? notification.iconClassName : "bg-primary/10 text-primary",
-                        )}>
+                        <span className="icon-badge size-8">
                           {isSample ? notification.icon : <BadgeCheckIcon aria-hidden="true" className="size-4" />}
                         </span>
                         <div className="min-w-0 self-center">
@@ -1353,7 +1348,9 @@ async function handleCheckout() {
             aria-label={t("openCart")}
             aria-describedby={cartItemCountId}
           >
-            <ShoppingCartIcon aria-hidden="true" className="size-5 text-primary" />
+            <span aria-hidden="true" className="icon-badge size-9">
+              <ShoppingCartIcon className="size-5" />
+            </span>
             <span aria-hidden="true" className={headerActionBadgeClassName}>
               {itemCount}
             </span>

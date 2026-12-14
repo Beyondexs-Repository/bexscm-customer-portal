@@ -12597,8 +12597,10 @@ function ProductImage({ product, listLayout }) {
           : "aspect-[1.15] sm:aspect-[1.2] xl:aspect-[1.28]",
       )}
     >
-      <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,var(--muted),var(--background))] text-primary/70">
-        <Package2 className="size-8 sm:size-10" />
+      <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,var(--muted),var(--background))]">
+        <span aria-hidden="true" className="icon-badge size-11">
+          <Package2 className="size-7" />
+        </span>
       </div>
       <ItemProductImage
         item={product}
@@ -12612,8 +12614,8 @@ function EmptyProductsCard({ canAddProducts }) {
   return (
     <div className="flex min-h-[320px] items-center justify-center">
       <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-          <ShoppingBasket className="size-8 text-muted-foreground" />
+        <div className="icon-badge mb-4 size-14">
+          <ShoppingBasket className="size-8" />
         </div>
 
         <h3 className="text-lg font-semibold">No products yet</h3>
@@ -13068,8 +13070,8 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       </Dialog>
       <Dialog open={activeDialog === "essential"} onOpenChange={(open) => !open && setActiveDialog(null)}>
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
-          <div className="grid size-10 place-items-center rounded-full bg-primary/10">
-            <Info className="size-5 text-primary" aria-hidden="true" />
+          <div className="icon-badge size-10">
+            <Info className="size-5" aria-hidden="true" />
           </div>
           <DialogHeader>
             <DialogTitle>Essential item</DialogTitle>

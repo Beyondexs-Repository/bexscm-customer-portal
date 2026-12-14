@@ -405,8 +405,8 @@ export function CartSidebar({
             isEmpty ? (
               <div className="flex h-full items-center justify-center">
                 <div className="flex flex-col items-center text-center">
-                  <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-muted">
-                    <ShoppingBagIcon className="size-7 text-primary" />
+                  <div className="icon-badge mb-4 size-16">
+                    <ShoppingBagIcon className="size-7" />
                   </div>
                   <p className="text-base font-semibold text-foreground">
                     {t("emptyTitle")}

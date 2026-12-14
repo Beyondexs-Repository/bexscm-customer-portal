@@ -155,7 +155,7 @@ export default function AddUserModal({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-2xl">
         <DialogHeader className="flex-row items-center gap-3 px-4 py-4 pr-12 sm:px-6 sm:pr-12">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-accent text-brand dark:text-blue-400">
+          <span className="icon-badge size-10">
             <UserRoundPlus aria-hidden="true" className="size-5" />
           </span>
           <div className="grid gap-1">

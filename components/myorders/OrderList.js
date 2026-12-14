@@ -792,7 +792,7 @@ import { formatCurrency, statusFilters, statusStyles, typeFilters, isDeliveredOr
 //     </div>
 //   )
 // }
-function StatCard({ icon: Icon, value, label, tone, active, onClick }) {
+function StatCard({ icon: Icon, value, label, active, onClick }) {
   const Wrapper = onClick ? "button" : "div"
   return (
     <Wrapper
@@ -806,8 +806,8 @@ function StatCard({ icon: Icon, value, label, tone, active, onClick }) {
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <div className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", tone)}>
-          <Icon className="size-4" />
+        <div className="icon-badge size-8">
+          <Icon aria-hidden="true" className="size-4" />
         </div>
         <div className="min-w-0">
           <p className="break-words text-base font-bold leading-none tracking-normal sm:text-lg">
@@ -1023,24 +1023,32 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
     <div className={cn("flex flex-col gap-4 pb-2 xl:pb-0", isLoading && "flex-1")}>
       {/* Dashboard Count Stat Cards - Based on order list */}
       <section className="grid shrink-0 grid-cols-2 gap-3 min-[1420px]:grid-cols-4">
-        {/* <StatCard icon={Truck} value={orders.length} label={t("totalOrders")} tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300" />
-        <StatCard icon={PackageCheck} value={deliveredCount} label={t("ordersDelivered")} tone="bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300" />
-        <StatCard icon={CalendarClock} value={upcomingCount} label={t("upcomingOrders")} tone="bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-300" /> */}
-        <StatCard icon={Truck} value={orders.length} label={t("totalOrders")}
-  tone="…"
-  active={statusFilter === "all"}
-  onClick={() => onStatusFilterChange("all")} />
-
-<StatCard icon={PackageCheck} value={deliveredCount} label={t("ordersDelivered")}
-  tone="…"
-  active={statusFilter === "delivered"}
-  onClick={() => onStatusFilterChange("delivered")} />
-
-<StatCard icon={CalendarClock} value={upcomingCount} label={t("upcomingOrders")}
-  tone="…"
-  active={statusFilter === "upcoming"}
-  onClick={() => onStatusFilterChange("upcoming")} />
-        <StatCard icon={CircleDollarSign} value={formatCurrency(totalThisMonth)} label={t("totalSpend")} tone="bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300" />
+        <StatCard
+          icon={Truck}
+          value={orders.length}
+          label={t("totalOrders")}
+          active={statusFilter === "all"}
+          onClick={() => onStatusFilterChange("all")}
+        />
+        <StatCard
+          icon={PackageCheck}
+          value={deliveredCount}
+          label={t("ordersDelivered")}
+          active={statusFilter === "delivered"}
+          onClick={() => onStatusFilterChange("delivered")}
+        />
+        <StatCard
+          icon={CalendarClock}
+          value={upcomingCount}
+          label={t("upcomingOrders")}
+          active={statusFilter === "upcoming"}
+          onClick={() => onStatusFilterChange("upcoming")}
+        />
+        <StatCard
+          icon={CircleDollarSign}
+          value={formatCurrency(totalThisMonth)}
+          label={t("totalSpend")}
+        />
       </section>
 
       {/* Main Order List Section */}

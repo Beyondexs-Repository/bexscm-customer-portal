@@ -199,8 +199,10 @@ function preventTooltipForVisibleName(event) {
 export function ProductImage({ product, compact = false }) {
   return (
     <div className={compact ? "relative size-20 shrink-0 overflow-hidden rounded-md bg-muted lg:size-14" : "relative aspect-square overflow-hidden bg-muted sm:aspect-[1.35] xl:aspect-[1.45]"}>
-      <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,var(--muted),var(--background))] text-primary/70">
-        <Package2 className="size-8 sm:size-10" />
+      <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,var(--muted),var(--background))]">
+        <span aria-hidden="true" className="icon-badge size-12">
+          <Package2 className="size-7" />
+        </span>
       </div>
       <ItemProductImage
         item={product}

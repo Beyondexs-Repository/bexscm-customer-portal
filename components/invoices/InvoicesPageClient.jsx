@@ -631,14 +631,13 @@ export default function InvoicesPageClient() {
   )
 
   const stats = [
-    { label: t("stats.totalInvoices"), value: filteredInvoices.length.toLocaleString(locale), icon: ReceiptText, color: "bg-blue-500/10 text-blue-600" },
-    { label: t("stats.totalAmount"), value: money.format(totals.amount), icon: DollarSign, color: "bg-violet-500/10 text-violet-600" },
-    { label: "Total Cases", value: totals.cases.toLocaleString(locale), icon: Package, color: "bg-emerald-500/10 text-emerald-600" },
+    { label: t("stats.totalInvoices"), value: filteredInvoices.length.toLocaleString(locale), icon: ReceiptText },
+    { label: t("stats.totalAmount"), value: money.format(totals.amount), icon: DollarSign },
+    { label: "Total Cases", value: totals.cases.toLocaleString(locale), icon: Package },
     {
       label: "Total Weight",
       value: totals.weight.toLocaleString(locale, { maximumFractionDigits: 1 }),
       icon: Scale,
-      color: "bg-amber-500/10 text-amber-600",
     },
   ]
 
@@ -680,10 +679,12 @@ export default function InvoicesPageClient() {
     <main className="space-y-4 p-2 sm:space-y-5 sm:p-4">
       {!invoicesReady && <span role="status" className="sr-only">{t("loading")}</span>}
       <div aria-busy={!invoicesReady} className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon, color }) => (
+        {stats.map(({ label, value, icon: Icon }) => (
           <Card key={label} className="py-2.5 sm:py-4">
             <CardContent className="flex items-center gap-1.5 px-2.5 sm:gap-3 sm:px-4">
-              <span className={`grid size-7 shrink-0 place-items-center rounded-lg sm:size-10 ${color}`}><Icon className="size-3.5 sm:size-5" /></span>
+              <span className="icon-badge size-7 sm:size-10">
+                <Icon aria-hidden="true" className="size-3.5 sm:size-5" />
+              </span>
               <div className="min-w-0">
                 <p className="text-[10px] leading-3 font-medium text-muted-foreground sm:text-xs sm:leading-normal">{label}</p>
                 {invoicesReady ? (

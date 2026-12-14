@@ -477,7 +477,7 @@ export default function Login() {
             </DropdownMenu>
           </div>
 
-          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-orange-100 text-orange-500">
+          <div className="icon-badge mx-auto grid size-14">
             {step === "phone" ? (
               loginMethod === "phone" ? (
                 <PhoneIcon className="size-7" />
@@ -621,7 +621,9 @@ export default function Login() {
               )}
 
               <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
-                <ShieldCheckIcon className="size-5 text-green-500" />
+                <span aria-hidden="true" className="icon-badge size-7">
+                  <ShieldCheckIcon className="size-5" />
+                </span>
                 {t("secureData")}
               </div>
 
@@ -704,7 +706,9 @@ export default function Login() {
           )}
 
           <div className="mt-4 flex items-center justify-center gap-2 text-xs font-bold text-slate-400">
-            <SparklesIcon className="size-4 text-orange-400" />
+            <span aria-hidden="true" className="icon-badge size-6">
+              <SparklesIcon className="size-4" />
+            </span>
             {t("footerNote")}
           </div>
         </section>

@@ -242,7 +242,6 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useDispatch } from "react-redux"
 import {
-  BookOpen,
   ChartNoAxesCombined,
   MessageCircle,
   ReceiptTextIcon,
@@ -263,35 +262,20 @@ const quickActions = [
     key: "invoices",
     href: "/invoices",
     icon: ReceiptTextIcon,
-    iconClassName:
-      "bg-cyan-50 text-cyan-600 dark:bg-cyan-950/50 dark:text-cyan-300",
   },
-  // {
-  //   key: "orderGuide",
-  //   href: "/order-guide",
-  //   icon: BookOpen,
-  //   iconClassName:
-  //     "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300",
-  // },
   {
     key: "chat",
     href: "/messages",
     icon: MessageCircle,
-    iconClassName:
-      "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
   },
   {
     key: "metrics",
     href: "/metrics",
     icon: ChartNoAxesCombined,
-    iconClassName:
-      "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300",
   },
   {
     key: "aiUpload",
     icon: UploadCloudIcon,
-    iconClassName:
-      "bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300",
   },
 ]
 
@@ -309,12 +293,7 @@ function QuickActions() {
 
           const content = (
             <>
-              <span
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-full sm:size-10",
-                  action.iconClassName,
-                )}
-              >
+              <span className="icon-badge size-9 sm:size-10">
                 <Icon aria-hidden="true" className="size-4 sm:size-5" />
               </span>
               <span className="min-w-0">

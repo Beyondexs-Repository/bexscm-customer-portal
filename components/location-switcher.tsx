@@ -1293,12 +1293,10 @@ export function LocationSwitcher() {
     triggerClass,
     "group rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   );
-  const iconCircleClassName =
-    "grid shrink-0 place-items-center rounded-full bg-brand/8 text-brand dark:bg-brand/12";
   const TriggerIcon = isLoadingStores ? Loader2 : loadFailed ? RefreshCw : StoreIcon;
   const triggerContent = (
     <>
-      <span aria-hidden="true" className={cn(iconCircleClassName, "size-8 sm:size-9")}>
+      <span aria-hidden="true" className="icon-badge size-8 sm:size-9">
         <TriggerIcon className={cn("size-5", isLoadingStores && "animate-spin")} />
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5 md:wrap-anywhere">
@@ -1354,7 +1352,7 @@ export function LocationSwitcher() {
 
       <DialogContent className="gap-4 sm:max-w-md">
         <DialogHeader className="flex-row items-center gap-3 pr-6">
-          <span aria-hidden="true" className={cn(iconCircleClassName, "size-12")}>
+          <span aria-hidden="true" className="icon-badge size-12">
             <StoreIcon className="size-6" />
           </span>
           <div className="flex min-w-0 flex-col gap-1">
@@ -1400,7 +1398,7 @@ export function LocationSwitcher() {
                     : "hover:bg-muted/50",
                 )}
               >
-                <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", selected ? "bg-sky-100 text-orange-500 dark:bg-sky-900" : "bg-muted text-muted-foreground")}>
+                <span className="icon-badge size-9">
                   <StoreIcon className="size-5" />
                 </span>
                 <span className="grid min-w-0 flex-1 gap-0.5">
@@ -1408,7 +1406,7 @@ export function LocationSwitcher() {
                   <span className="truncate text-xs text-muted-foreground">{storeSubtitle(location)}</span>
                 </span>
                 {selected && (
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-orange-500 text-white">
+                  <span aria-hidden="true" className="icon-badge size-5">
                     <Check className="size-3.5" />
                   </span>
                 )}

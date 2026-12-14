@@ -154,18 +154,18 @@ export function ChatbotWidget() {
   const renderFileIcon = (type: AttachedFileItem["type"], ext: string) => {
     switch (type) {
       case "video":
-        return <FilmIcon className="size-4 text-purple-500 shrink-0" />
+        return <FilmIcon className="size-4" />
       case "audio":
-        return <MusicIcon className="size-4 text-amber-500 shrink-0" />
+        return <MusicIcon className="size-4" />
       case "image":
-        return <ImageIcon className="size-4 text-sky-500 shrink-0" />
+        return <ImageIcon className="size-4" />
       case "document":
         if (["csv", "xls", "xlsx"].includes(ext)) {
-          return <FileSpreadsheetIcon className="size-4 text-emerald-500 shrink-0" />
+          return <FileSpreadsheetIcon className="size-4" />
         }
-        return <FileTextIcon className="size-4 text-blue-500 shrink-0" />
+        return <FileTextIcon className="size-4" />
       default:
-        return <FileIcon className="size-4 text-muted-foreground shrink-0" />
+        return <FileIcon className="size-4" />
     }
   }
 
@@ -566,7 +566,7 @@ export function ChatbotWidget() {
           {/* Header */}
           <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
             <div className="flex items-center gap-3">
-              <div className="relative flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <div className="icon-badge relative size-9">
                 <SparklesIcon className="size-5 text-primary" />
                 <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-emerald-500 ring-2 ring-card" />
               </div>
@@ -596,7 +596,7 @@ export function ChatbotWidget() {
                 }`}
               >
                 {msg.sender === "bot" && (
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary mb-1">
+                  <div className="icon-badge mb-1 size-7">
                     <BotIcon className="size-4" />
                   </div>
                 )}
@@ -621,7 +621,9 @@ export function ChatbotWidget() {
                           }`}
                         >
                           <div className="flex items-center gap-2 font-medium">
-                            {renderFileIcon(att.type, att.extension)}
+                            <span aria-hidden="true" className="icon-badge size-6">
+                              {renderFileIcon(att.type, att.extension)}
+                            </span>
                             <span className="truncate flex-1 font-semibold" title={att.name}>
                               {att.name}
                             </span>
@@ -684,7 +686,7 @@ export function ChatbotWidget() {
 
             {isTyping && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <div className="icon-badge size-7">
                   <BotIcon className="size-4" />
                 </div>
                 <div className="flex items-center gap-1.5 rounded-2xl border bg-muted/50 px-3 py-2">
@@ -735,7 +737,9 @@ export function ChatbotWidget() {
                     key={att.id}
                     className="flex items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1 text-xs text-foreground shadow-2xs shrink-0 max-w-[200px]"
                   >
-                    {renderFileIcon(att.type, att.extension)}
+                    <span aria-hidden="true" className="icon-badge size-6">
+                      {renderFileIcon(att.type, att.extension)}
+                    </span>
                     <span className="truncate text-[11px] font-medium max-w-[110px]" title={att.name}>
                       {att.name}
                     </span>
