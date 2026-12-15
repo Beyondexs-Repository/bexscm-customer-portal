@@ -1567,10 +1567,10 @@
 // }
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
-import { useDispatch, useSelector } from "react-redux"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useDispatch, useSelector, useStore } from "react-redux"
 import { usePathname } from "next/navigation"
-import { hasSession } from "@/lib/auth"
+import { hasSession, subscribeToSession } from "@/lib/auth"
 import { getCatalogProducts, findCatalogProduct } from "@/lib/catalog-products"
 import { getCustomerNumber, normalizeCustomerNumber } from "@/lib/customer"
 import { isProductInGroup } from "@/lib/order-guide-membership"
@@ -1588,7 +1588,6 @@ import {
 import { toast } from "sonner"
 
 const AppContext = createContext(null)
-const CART_STORAGE_KEY = "aloha.cart.v1"
 const QUICK_ORDERS_STORAGE_KEY = "aloha.quickOrders.v1"
 const ORDER_GUIDE_REFRESH_MS = 15_000
 const DASHBOARD_QUICK_ORDERS_STORAGE_KEY = "aloha.dashboardQuickOrders.v1"
@@ -1662,29 +1661,6 @@ function getCartItemImage(product) {
   return getCategoryPlaceholderImage(category)
 }
 
-function getInitialCartItems() {
-  if (typeof window === "undefined") return []
-
-  try {
-    const items = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY))
-    return Array.isArray(items)
-      ? items.map((item) => {
-          const catalogItem = findCatalogProduct(item.id)
-
-          return {
-            ...item,
-            price: Number(item.price ?? catalogItem?.price ?? 0),
-            category: item.category || catalogItem?.category,
-            subcategory: item.subcategory || catalogItem?.subcategory,
-            image: getCartItemImage(catalogItem ? { ...catalogItem, ...item } : item),
-          }
-        })
-      : []
-  } catch {
-    return []
-  }
-}
-
 function normalizeQuickOrders(orders) {
   return Array.isArray(orders)
     ? orders.map((order) => ({
@@ -1735,8 +1711,9 @@ function touchQuickOrder(order) {
 
 export function AppProvider({ children }) {
   const dispatch = useDispatch()
+  const store = useStore()
   const pathname = usePathname()
-  const lastCustRef = useRef(null) // last customer number we fetched data for
+  const cartCustomerNumber = useSyncExternalStore(subscribeToSession, getCustomerNumber, () => "")
   const cartRequest = useRef(null)
   const orderGuideRequest = useRef(null)
   const orderGuideRevision = useRef(0)
@@ -1744,14 +1721,15 @@ export function AppProvider({ children }) {
   const catalog = useMemo(() => getCatalogProducts(liveItems), [liveItems])
 
   const [cartItems, setCartItems] = useState([])
+  const [settledCartCustomer, setSettledCartCustomer] = useState(null)
   const [quickOrders, setQuickOrdersState] = useState([])
-  const cartLoading = useSelector((state) => state.getSlice.GetCartLoading)
   const cartError = useSelector((state) => state.getSlice.GetCartError)
   const [dashboardQuickOrderIds, setDashboardQuickOrderIds] = useState([])
   const [storageHydrated, setStorageHydrated] = useState(false)
   const [newCartGroupID, setNewCartGroupID] = useState(null)
   const cartGroupsRaw = useSelector((state) => state.getSlice.GetCartGroupsData)
   const cartGroupsLoading = useSelector((state) => state.getSlice.GetCartGroupsLoading)
+  const cartLoading = Boolean(cartCustomerNumber) && (settledCartCustomer !== cartCustomerNumber || cartGroupsLoading)
 
   // works whether the API returns [...] or { Data: [...] }
   const cartGroups = useMemo(() => {
@@ -1761,7 +1739,11 @@ export function AppProvider({ children }) {
     return Array.isArray(list) ? list : []
   }, [cartGroupsRaw])
 
-  const [selectedCartGroupID, setSelectedCartGroupID] = useState(null)
+  const [preferredCartGroupID, setSelectedCartGroupID] = useState(null)
+  const defaultGroupID = (cartGroups.find((group) => group.isDefault) ?? cartGroups[0])?.cartGroupID
+  const selectedCartGroupID = cartGroups.find(
+    (group) => String(group.cartGroupID) === String(preferredCartGroupID)
+  )?.cartGroupID ?? defaultGroupID ?? null
   const [creatingCartGroup, setCreatingCartGroup] = useState(false)
   const [importingDocument, setImportingDocument] = useState(false)
 
@@ -1805,8 +1787,12 @@ export function AppProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    try {
+      window.localStorage.removeItem("aloha.cart.v1")
+    } catch {
+      // Cart loading works even when local storage is unavailable.
+    }
     queueMicrotask(() => {
-      setCartItems(getInitialCartItems())
       setQuickOrders(getInitialQuickOrders())
       setDashboardQuickOrderIds(getInitialDashboardQuickOrderIds())
       setStorageHydrated(true)
@@ -1838,11 +1824,6 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!storageHydrated) return
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems))
-  }, [cartItems, storageHydrated])
-
-  useEffect(() => {
-    if (!storageHydrated) return
     window.localStorage.setItem(
       QUICK_ORDERS_STORAGE_KEY,
       JSON.stringify(quickOrders)
@@ -1852,6 +1833,9 @@ export function AppProvider({ children }) {
   const fetchCustomerCart = useCallback(
     async (custnmbr = getCustnmbr()) => {
       const customerNumber = normalizeCustomerNumber(custnmbr)
+      if (!customerNumber || getCustomerNumber() !== customerNumber) return
+
+      setSettledCartCustomer(null)
       const request = dispatch(GetCart(customerNumber))
       cartRequest.current = request
       try {
@@ -1859,11 +1843,12 @@ export function AppProvider({ children }) {
         if (cartRequest.current !== request || getCustomerNumber() !== customerNumber) return
 
         if (Array.isArray(data)) {
+          const cartCatalogItems = store.getState().getSlice.itemsData
           const mappedItems = data.map((item) => {
             const cartId = item.cartId ?? item.cartID ?? item.CartId ?? item.CartID
             const itemNum = String(item.itemNumber || item.ItemNumber || item.ITEMNMBR || cartId || "").trim()
 
-            const matchedCatalogItem = findCatalogProduct(itemNum, liveItems)
+            const matchedCatalogItem = findCatalogProduct(itemNum, cartCatalogItems)
 
             const name =
               item.itemName ||
@@ -1901,40 +1886,22 @@ export function AppProvider({ children }) {
             }
           })
 
-          setCartItems((currentItems) =>
-            mappedItems.map((apiItem) => {
-              const existingItem = currentItems.find(
-                (currentItem) => String(currentItem.id) === String(apiItem.id)
-              )
-
-              // Keep the price already in the cart if the API gives no real price
-              if (
-                existingItem &&
-                (!Number.isFinite(apiItem.price) || apiItem.price <= 0)
-              ) {
-                return {
-                  ...apiItem,
-                  price: Number(existingItem.price) || 0,
-                  qtybsuom: Number(existingItem.price) || 0,
-                }
-              }
-
-              return {
-                ...apiItem,
-                price: Number(apiItem.price) || 0,
-              }
-            })
-          )
-
+          setCartItems(mappedItems)
           return mappedItems
         }
       } catch (error) {
-        if (cartRequest.current === request) console.warn("Failed to fetch customer cart from API:", error)
+        if (cartRequest.current === request && getCustomerNumber() === customerNumber) {
+          setCartItems([])
+          console.warn("Failed to fetch customer cart from API:", error)
+        }
       } finally {
-        if (cartRequest.current === request) cartRequest.current = null
+        if (cartRequest.current === request) {
+          cartRequest.current = null
+          if (getCustomerNumber() === customerNumber) setSettledCartCustomer(customerNumber)
+        }
       }
     },
-    [dispatch, liveItems]
+    [dispatch, store]
   )
 
   const fetchCartGroups = useCallback(async () => {
@@ -1994,52 +1961,27 @@ export function AppProvider({ children }) {
     }
   }
 
-  // load groups once the customer is known (same pattern as the cart fetch)
   useEffect(() => {
-    if (!storageHydrated || !getCustnmbr()) return
-    queueMicrotask(() => fetchCartGroups())
-  }, [storageHydrated, fetchCartGroups])
+    let active = true
 
-  // keep a valid selection: default cart first, otherwise the first one
-  useEffect(() => {
-    if (cartGroups.length === 0) return
-    setSelectedCartGroupID((prev) =>
-      cartGroups.some((g) => String(g.cartGroupID) === String(prev))
-        ? prev
-        : (cartGroups.find((g) => g.isDefault) ?? cartGroups[0]).cartGroupID
-    )
-  }, [cartGroups])
+    queueMicrotask(() => {
+      if (!active || getCustomerNumber() !== cartCustomerNumber) return
 
-  // initial load (page refresh while already logged in)
-  useEffect(() => {
-    if (!storageHydrated || !getCustnmbr()) return
+      if (!cartCustomerNumber) {
+        setCartItems([])
+        setSettledCartCustomer(null)
+        return
+      }
 
-    lastCustRef.current = getCustnmbr() // so the login effect below skips a duplicate fetch
-    queueMicrotask(() => fetchCustomerCart())
-  }, [storageHydrated, fetchCustomerCart])
+      fetchCustomerCart(cartCustomerNumber)
+      fetchCartGroups()
+    })
 
-  // Login saves custnmbr to localStorage but never notifies us.
-  // A route change (e.g. /login -> /) is our signal to re-check it.
-  useEffect(() => {
-    if (!storageHydrated) return
-
-    const cust = getCustnmbr()
-
-    if (!cust) {
-      lastCustRef.current = null // logged out, so the next login fetches again
-      return
-    }
-    if (lastCustRef.current === cust) return
-
-    lastCustRef.current = cust
-    fetchCustomerCart(cust)
-    fetchCartGroups()
-  }, [pathname, storageHydrated, fetchCustomerCart, fetchCartGroups])
+    return () => { active = false }
+  }, [cartCustomerNumber, fetchCustomerCart, fetchCartGroups])
 
   async function addCartItem(product, quantity = 1) {
-    // selected cart; if nothing is selected yet, use the default cart
-    const defaultGroupID = (cartGroups.find((g) => g.isDefault) ?? cartGroups[0])?.cartGroupID
-    const groupID = selectedCartGroupID ?? defaultGroupID
+    const groupID = selectedCartGroupID
 
     if (groupID == null) {
       toast.error("Please select a cart first.")
@@ -2159,13 +2101,10 @@ toast.success(`Added to cart successfully`)
 
   // Finds the item in the currently selected cart
   function findCartItem(productId) {
-    const defaultGroupID = (cartGroups.find((g) => g.isDefault) ?? cartGroups[0])?.cartGroupID
-    const groupID = selectedCartGroupID ?? defaultGroupID
-
     return cartItems.find(
       (item) =>
         item.id === productId &&
-        String(item.cartGroupID ?? defaultGroupID) === String(groupID)
+        String(item.cartGroupID ?? defaultGroupID ?? null) === String(selectedCartGroupID)
     )
   }
 
@@ -2323,8 +2262,6 @@ toast.success(`Added to cart successfully`)
   }
 
   const value = useMemo(() => {
-    const defaultGroupID = (cartGroups.find((g) => g.isDefault) ?? cartGroups[0])?.cartGroupID
-
     // show only the items of the selected cart (items with no group id count as the default cart)
     const visibleCartItems = cartItems.filter((item) => {
       if (selectedCartGroupID == null) return true
@@ -2386,6 +2323,7 @@ toast.success(`Added to cart successfully`)
     quickOrders,
     cartGroups,
     cartGroupsLoading,
+    defaultGroupID,
     selectedCartGroupID,
     creatingCartGroup,
     newCartGroupID,

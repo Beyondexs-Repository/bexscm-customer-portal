@@ -173,6 +173,7 @@ export function CartSidebar({
   onQuantityChange?: (id: string, quantity: number) => void
 }) {
   const isEmpty = items.length === 0
+  const showCartAmounts = !isLoading && !error
   const t = useTranslations("cart")
 
   const [showDescription, setShowDescription] = useState(true)
@@ -208,10 +209,15 @@ export function CartSidebar({
       >
         <SheetHeader className="border-b px-3 py-4">
           <SheetTitle className="pr-16 text-lg font-semibold">
-            {t("title")}{" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              {t("itemsCount", { count: itemCount })}
-            </span>
+            {t("title")}
+            {showCartAmounts && (
+              <>
+                {" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  {t("itemsCount", { count: itemCount })}
+                </span>
+              </>
+            )}
           </SheetTitle>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -226,7 +232,7 @@ export function CartSidebar({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                disabled={isEmpty || isCheckingOut || !onRemove}
+                disabled={!showCartAmounts || isEmpty || isCheckingOut || !onRemove}
                 onSelect={() => items.forEach((item) => onRemove?.(item.id))}
               >
                 <Trash2Icon />
@@ -246,7 +252,9 @@ export function CartSidebar({
                   <span className="font-normal text-muted-foreground">{t("selectedCart")}{" "}</span>
                   {selectedCart?.name ?? t("selectCart")}
                 </span>
-                {selectedCart && <Badge variant="secondary" aria-label={t("itemsLabel", { count: itemCount })}>{itemCount}</Badge>}
+                {selectedCart && showCartAmounts && (
+                  <Badge variant="secondary" aria-label={t("itemsLabel", { count: itemCount })}>{itemCount}</Badge>
+                )}
                 <ChevronDownIcon className="size-4 text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>
@@ -260,7 +268,7 @@ export function CartSidebar({
               >
                 {cartGroups.map((group) => {
                   const active = String(group.cartGroupID) === String(selectedCartGroupID)
-                  const count = active ? itemCount : group.itemCount ?? 0
+                  const count = active && showCartAmounts ? itemCount : group.itemCount ?? 0
                   return (
                     <DropdownMenuRadioItem
                       key={group.cartGroupID}
@@ -412,8 +420,8 @@ export function CartSidebar({
           )}
           {isLoading ? (
             <LoadingState className="min-h-full">{t("loadingCart")}</LoadingState>
-          ) :
-            isEmpty ? (error ? null : (
+          ) : error ? null :
+            isEmpty ? (
               <div className="flex h-full items-center justify-center">
                 <div className="flex flex-col items-center text-center">
                   <div className="icon-badge mb-4 size-16">
@@ -427,7 +435,7 @@ export function CartSidebar({
                   </p>
                 </div>
               </div>
-            )) : (
+            ) : (
               <div className="space-y-3">
                 {items.map((item) => {
 
@@ -600,13 +608,15 @@ export function CartSidebar({
               </Tabs.Content>
             </div>
           </Tabs.Root>
-          <div className="mt-1 flex items-center justify-between text-base font-semibold">
-            <span>{t("total")}</span>
-            <span>{total}</span>
-          </div>
+          {showCartAmounts && (
+            <div className="mt-1 flex items-center justify-between text-base font-semibold">
+              <span>{t("total")}</span>
+              <span>{total}</span>
+            </div>
+          )}
           <Button
             className="h-11 w-full gap-2"
-            disabled={isEmpty || isCheckingOut}
+            disabled={!showCartAmounts || isEmpty || isCheckingOut}
             onClick={onCheckout}
           >
             {isCheckingOut ? (

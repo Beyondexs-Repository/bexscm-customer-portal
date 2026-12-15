@@ -161,6 +161,7 @@ export default function ReorderDialog({ order, savedDraft, canRemoveItems, onClo
     toast.success("Items added to cart successfully.")
     onClose()
     onReorderSuccess?.()
+    window.dispatchEvent(new Event("aloha-cart-open"))
     await fetchCustomerCart()
   }
 

@@ -642,6 +642,7 @@ import {
   ChevronDownIcon,
   CircleAlertIcon,
   Clock3Icon,
+  Loader2,
   MessageCircleIcon,
   MoreVerticalIcon,
   SearchIcon,
@@ -929,12 +930,19 @@ const description = headerKey ? tPage(`${headerKey}.description`) : ""
   const [promoCode, setPromoCode] = React.useState("")
   const [notes, setNotes] = React.useState("")
 
-  React.useEffect(() => {
-    if (cartOpen) {
-      if (typeof fetchCustomerCart === "function") fetchCustomerCart()
-      if (typeof fetchCartGroups === "function") fetchCartGroups()
+  function handleCartOpenChange(open: boolean) {
+    if (open) {
+      fetchCustomerCart()
+      fetchCartGroups()
     }
-  }, [cartOpen, fetchCustomerCart, fetchCartGroups])
+    setCartOpen(open)
+  }
+
+  React.useEffect(() => {
+    const openCart = () => setCartOpen(true)
+    window.addEventListener("aloha-cart-open", openCart)
+    return () => window.removeEventListener("aloha-cart-open", openCart)
+  }, [])
 
   const today = React.useMemo(() => startOfDay(new Date()), [])
   const [calendarOpen, setCalendarOpen] = React.useState(false)
@@ -951,7 +959,7 @@ function getCustnmbr() {
 }
 
 async function handleCheckout() {
-  if (items.length === 0 || isCheckingOut) return
+  if (cartLoading || cartError || items.length === 0 || isCheckingOut) return
 
   const custNmbr = getCustnmbr()
   if (!custNmbr) {
@@ -1313,17 +1321,21 @@ async function handleCheckout() {
           <button
             type="button"
             className={headerActionClassName}
-            onClick={() => setCartOpen(true)}
+            onClick={() => handleCartOpenChange(true)}
             aria-label={t("openCart")}
             aria-describedby={cartItemCountId}
           >
             <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-blue-50 text-brand md:size-9 dark:bg-blue-400/15">
               <ShoppingCartIcon className="size-[18px] md:size-5" />
             </span>
-            <span aria-hidden="true" className={headerActionBadgeClassName}>
-              {itemCount}
+            {(cartLoading || !cartError) && (
+              <span aria-hidden="true" className={headerActionBadgeClassName}>
+                {cartLoading ? <Loader2 className="size-2.5 animate-spin" /> : itemCount}
+              </span>
+            )}
+            <span id={cartItemCountId} className="sr-only" aria-live="polite">
+              {cartLoading ? tCart("loadingCart") : cartError ? tCart("loadFailed") : tCart("itemsLabel", { count: itemCount })}
             </span>
-            <span id={cartItemCountId} className="sr-only">{tCart("itemsLabel", { count: itemCount })}</span>
           </button>
         )}
         <NavUser initialProfile={initialProfile} className={headerActionClassName} />
@@ -1331,7 +1343,7 @@ async function handleCheckout() {
       </div>
       <CartSidebar
         open={cartOpen}
-        onOpenChange={setCartOpen}
+        onOpenChange={handleCartOpenChange}
         itemCount={itemCount}
         total={formattedCartTotal}
         items={items}

@@ -578,7 +578,7 @@ export default function InvoicesPageClient() {
   useEffect(() => {
     if (!custnmbr) return
 
-    const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, fromDate, toDate }))
+    const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, from: toDate, to: fromDate }))
     request.then((action) => {
       if (!action.meta.aborted) setLoadedRange(rangeKey)
     })
@@ -807,7 +807,7 @@ export default function InvoicesPageClient() {
                         </td>
                         <td className="px-4 py-4">
                           <Button
-                            variant="outline"
+                            variant="default"
                             size="sm"
                             disabled={openingInvoiceId === invoice.invoiceNo}
                             onClick={() => handleOpenPdf(invoice.invoiceNo)}

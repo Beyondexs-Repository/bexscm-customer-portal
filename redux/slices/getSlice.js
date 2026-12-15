@@ -621,29 +621,86 @@ export const GetCustomerInvoiceItems = createAsyncThunk(
 
 export const GetCustomerbiinvoicesheader = createAsyncThunk(
   "Invoice_header/CustomerbiinvoiceItems",
-  async ({ custnmbr, fromDate, toDate }, { rejectWithValue }) => {
+  async ({ custnmbr, from, to }, { rejectWithValue, signal }) => {
     try {
       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${custnmbr}`
+      const headers = {
+        Accept: "application/json",
+        Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+      }
+      const startDate = String(to ?? "")
+      const endDate = String(from ?? "")
+      const startTime = Date.parse(`${startDate}T00:00:00.000Z`)
+      const endTime = Date.parse(`${endDate}T00:00:00.000Z`)
 
-      const response = await axios.get(URL, {
-        params: { fromDate, toDate },
-        headers: {
-          Accept: "application/json",
-          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
-        },
-      })
-
-      const result = response.data
-
-      if (result?.success === false) {
-        throw new Error(result?.Msg || result?.message || "Failed to fetch invoices.")
+      if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || startTime > endTime) {
+        throw new Error("Invoice date range is invalid.")
       }
 
-      // Response shape: { success, data: { invoices: [ { invoiceNo, details: {...} } ], truncated, ... } }
-      const payload = result?.data ?? result
+      const fetchRange = async ({ fromDate, toDate }) => {
+        const response = await axios.get(URL, {
+          params: { fromDate, toDate },
+          headers,
+          signal,
+        })
+        const result = response.data
+
+        if (result?.success === false) {
+          throw new Error(result?.Msg || result?.message || "Failed to fetch invoices.")
+        }
+
+        // The API caps large ranges, so smaller ranges are fetched below when truncated.
+        const payload = result?.data ?? result
+        return {
+          fromDate,
+          toDate,
+          invoices: Array.isArray(payload?.invoices) ? payload.invoices : [],
+          truncated: Boolean(payload?.truncated),
+        }
+      }
+
+      const toISODate = (timestamp) => new Date(timestamp).toISOString().slice(0, 10)
+      const pendingRanges = [{ fromDate: startDate, toDate: endDate }]
+      const completedRanges = []
+      let truncated = false
+
+      while (pendingRanges.length) {
+        const batch = pendingRanges.splice(0, 4)
+        const results = await Promise.all(batch.map(fetchRange))
+
+        for (const result of results) {
+          const rangeStart = Date.parse(`${result.fromDate}T00:00:00.000Z`)
+          const rangeEnd = Date.parse(`${result.toDate}T00:00:00.000Z`)
+          const dayCount = Math.floor((rangeEnd - rangeStart) / 86_400_000) + 1
+
+          if (result.truncated && dayCount > 1) {
+            const leftEnd = rangeStart + (Math.floor(dayCount / 2) - 1) * 86_400_000
+            const rightStart = leftEnd + 86_400_000
+            pendingRanges.push(
+              { fromDate: result.fromDate, toDate: toISODate(leftEnd) },
+              { fromDate: toISODate(rightStart), toDate: result.toDate },
+            )
+          } else {
+            completedRanges.push(result)
+            truncated ||= result.truncated
+          }
+        }
+      }
+
+      // Keep newest invoices first and remove any overlap duplicates from API date boundaries.
+      const invoicesByNumber = new Map()
+      completedRanges
+        .sort((a, b) => b.fromDate.localeCompare(a.fromDate))
+        .flatMap((range) => range.invoices)
+        .forEach((invoice, index) => {
+          const invoiceNumber = String(invoice?.invoiceNo ?? invoice?.details?.InvoiceNo ?? "").trim()
+          const key = invoiceNumber || `unkeyed-${index}`
+          if (!invoicesByNumber.has(key)) invoicesByNumber.set(key, invoice)
+        })
+
       return {
-        invoices: Array.isArray(payload?.invoices) ? payload.invoices : [],
-        truncated: Boolean(payload?.truncated),
+        invoices: Array.from(invoicesByNumber.values()),
+        truncated,
       }
     } catch (error) {
       return rejectWithValue(error.response ? error.response.data : error.message)
@@ -709,14 +766,18 @@ export const Getbiinvoicesdetails = createAsyncThunk(
   }
 )
 
-// ── GET /biinvoices/{custnmbr}/{invoiceNumber}/pdf ───────────────
+// ── GET invoice PDF ─────────────────────────────────────────────
 export const GetinvoicePDF = createAsyncThunk(
   "Invoice/InvoicePDF",
-  async (invoiceNumber, { rejectWithValue, signal }) => {
+  async (invoice, { rejectWithValue, signal }) => {
     let blobUrl
     try {
-      const custnmbr = requireCustomerNumber()
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${encodeURIComponent(custnmbr)}/${encodeURIComponent(invoiceNumber)}/pdf`
+      const invoiceNumber = String((typeof invoice === "object" ? invoice?.invoiceNumber : invoice) ?? "").trim()
+      if (!invoiceNumber) throw new Error("Invoice number is missing.")
+      const isOrderInvoice = typeof invoice === "object" && invoice?.source === "order"
+      const URL = isOrderInvoice
+        ? `${process.env.NEXT_PUBLIC_NRL_API_URL}/invoices/pdf/${encodeURIComponent(invoiceNumber)}`
+        : `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${encodeURIComponent(requireCustomerNumber())}/${encodeURIComponent(invoiceNumber)}/pdf`
 
       const response = await axios.get(URL, {
         responseType: "blob",

@@ -666,7 +666,7 @@
     },
     "products": "{count, plural, one {# product} other {# products}}",
     "units": "{count, plural, one {# unit} other {# units}}",
-    "invoiceButton": "Open PDF",
+    "invoiceButton": "Invoice (PDF)",
     "openingPdf": "Opening PDF...",
     "openPdfFailed": "Unable to open the invoice PDF.",
     "loading": "Loading invoices...",

@@ -627,7 +627,7 @@
   },
   "products": "{count} தயாரிப்புகள்",
   "units": "{count} அலகுகள்",
-  "invoiceButton": "PDF ஐத் திறக்கவும்",
+  "invoiceButton": "விலைப்பட்டியல் (PDF)",
   "openingPdf": "PDF திறக்கப்படுகிறது...",
   "openPdfFailed": "விலைப்பட்டியல் PDF ஐத் திறக்க முடியவில்லை.",
   "loading": "விலைப்பட்டியல்கள் ஏற்றப்படுகின்றன...",

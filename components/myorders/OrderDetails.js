@@ -73,7 +73,7 @@ function formatDisplayDate(value) {
 
     try {
       setIsOpeningInvoice(true)
-      await dispatch(GetinvoicePDF(invoiceNumber)).unwrap()
+      await dispatch(GetinvoicePDF({ invoiceNumber, source: "order" })).unwrap()
     } catch (error) {
       toast.error(
         typeof error === "string"
