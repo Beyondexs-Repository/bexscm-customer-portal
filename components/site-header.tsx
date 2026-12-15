@@ -825,6 +825,7 @@ interface UseCartReturn {
   itemCount: number
   total: number | string
   isLoading: boolean
+  error: string | null
   incrementItem: (id: string) => void
   decrementItem: (id: string) => void
   setItemQuantity: (id: string, quantity: number) => void
@@ -884,6 +885,7 @@ const description = headerKey ? tPage(`${headerKey}.description`) : ""
     itemCount = 0,
     total: cartTotal = 0,
     isLoading: cartLoading = false,
+    error: cartError = null,
     incrementItem,
     decrementItem,
      setItemQuantity,  
@@ -1334,6 +1336,8 @@ async function handleCheckout() {
         total={formattedCartTotal}
         items={items}
         isLoading={cartLoading}
+        error={cartError}
+        onRetry={() => fetchCustomerCart()}
         isCheckingOut={isCheckingOut}
         onIncrement={incrementItem}
         onDecrement={decrementItem}

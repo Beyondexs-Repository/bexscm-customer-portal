@@ -117,6 +117,8 @@
     "cancel": "Cancelar",
     "createCart": "Crear carrito",
     "loadingCart": "Cargando carrito...",
+    "loadFailed": "No se pudieron cargar los artículos del carrito",
+    "retryLoad": "Reintentar",
     "itemNum": "N.º de artículo",
     "orderDetails": "Detalles del pedido",
     "deliveryDate": "Fecha de entrega",

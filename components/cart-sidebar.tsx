@@ -100,6 +100,8 @@ export function CartSidebar({
   total,
   items = [],
   isLoading = false,
+  error = null,
+  onRetry,
   isCheckingOut = false,
   onIncrement,
   onDecrement,
@@ -140,6 +142,8 @@ export function CartSidebar({
 
   }[]
   isLoading?: boolean
+  error?: string | null
+  onRetry?: () => void
   isCheckingOut?: boolean
   onIncrement?: (id: string) => void
   onDecrement?: (id: string) => void
@@ -399,10 +403,17 @@ export function CartSidebar({
 
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-0 pb-3">
+          {error && !isLoading && (
+            <div role="alert" className="mb-3 space-y-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3">
+              <p className="text-sm font-semibold text-destructive">{t("loadFailed")}</p>
+              <p className="break-words text-xs text-muted-foreground">{error}</p>
+              {onRetry && <Button type="button" variant="outline" size="sm" onClick={onRetry}>{t("retryLoad")}</Button>}
+            </div>
+          )}
           {isLoading ? (
             <LoadingState className="min-h-full">{t("loadingCart")}</LoadingState>
           ) :
-            isEmpty ? (
+            isEmpty ? (error ? null : (
               <div className="flex h-full items-center justify-center">
                 <div className="flex flex-col items-center text-center">
                   <div className="icon-badge mb-4 size-16">
@@ -416,7 +427,7 @@ export function CartSidebar({
                   </p>
                 </div>
               </div>
-            ) : (
+            )) : (
               <div className="space-y-3">
                 {items.map((item) => {
 

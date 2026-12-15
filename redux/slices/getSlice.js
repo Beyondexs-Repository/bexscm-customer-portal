@@ -18,6 +18,7 @@ const initialState = {
   GetCartLoading: false,
   GetCartStatus: "idle",
   GetCartError: null,
+  GetCartRequestId: null,
 
   // ── CARTGROUPS_GET /overview ─────────────────────────────
   GetCartGroupsData: null,
@@ -199,11 +200,11 @@ paymentsError: null,
 // ── GetCart ─────────────────────────────────────
 export const GetCart = createAsyncThunk(
   "Overview/GetCartAPI",
-  async (_, { rejectWithValue }) => {
+  async (customerNumber, { rejectWithValue }) => {
     try {
-      const custnmbr = localStorage.getItem("custnmbr");
+      const custnmbr = requireCustomerNumber(customerNumber);
 
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/cart/customer/${custnmbr}?contractDate=${getPastSunday()}`;
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/cart/customer/${encodeURIComponent(custnmbr)}?contractDate=${getPastSunday()}`;
 
       const response = await axios.get(URL, {
         headers: {
@@ -218,15 +219,15 @@ export const GetCart = createAsyncThunk(
         throw new Error(
           result?.Msg ||
           result?.message ||
-          "Failed to fetch order guides."
+          "Failed to fetch cart items."
         );
       }
 
-      const list = Array.isArray(result)
-        ? result
-        : Array.isArray(result?.data)
-          ? result.data
-          : [];
+      if (response.status === 204) return [];
+
+      const cart = result?.data ?? result?.Data ?? result;
+      const list = Array.isArray(cart) ? cart : cart?.items ?? cart?.cartItems;
+      if (!Array.isArray(list)) throw new Error("The cart API returned an unexpected response.");
 
       return list;
     } catch (error) {
@@ -1636,17 +1637,22 @@ const getSlice = createSlice({
     builder
 
       // ── GetcartAPI ──────────────────────────────────────────
-      .addCase(GetCart.pending, (state) => {
+      .addCase(GetCart.pending, (state, action) => {
+        state.GetCartRequestId = action.meta.requestId
         state.GetCartStatus = "loading"
         state.GetCartLoading = true
         state.GetCartError = null
       })
       .addCase(GetCart.fulfilled, (state, action) => {
+        if (state.GetCartRequestId !== action.meta.requestId) return
+        state.GetCartRequestId = null
         state.GetCartStatus = "succeeded"
         state.GetCartLoading = false
         state.GetCartData = action.payload
       })
       .addCase(GetCart.rejected, (state, action) => {
+        if (state.GetCartRequestId !== action.meta.requestId) return
+        state.GetCartRequestId = null
         state.GetCartStatus = "failed"
         state.GetCartLoading = false
         state.GetCartError = action.payload || action.error.message

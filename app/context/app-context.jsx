@@ -1572,7 +1572,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { usePathname } from "next/navigation"
 import { hasSession } from "@/lib/auth"
 import { getCatalogProducts, findCatalogProduct } from "@/lib/catalog-products"
-import { getCustomerNumber } from "@/lib/customer"
+import { getCustomerNumber, normalizeCustomerNumber } from "@/lib/customer"
 import { isProductInGroup } from "@/lib/order-guide-membership"
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images"
 import { resolveItemImageUrl } from "@/lib/api/itemsApi"
@@ -1737,6 +1737,7 @@ export function AppProvider({ children }) {
   const dispatch = useDispatch()
   const pathname = usePathname()
   const lastCustRef = useRef(null) // last customer number we fetched data for
+  const cartRequest = useRef(null)
   const orderGuideRequest = useRef(null)
   const orderGuideRevision = useRef(0)
   const liveItems = useSelector((state) => state.getSlice.itemsData)
@@ -1744,7 +1745,8 @@ export function AppProvider({ children }) {
 
   const [cartItems, setCartItems] = useState([])
   const [quickOrders, setQuickOrdersState] = useState([])
-  const [cartLoading, setCartLoading] = useState(false)
+  const cartLoading = useSelector((state) => state.getSlice.GetCartLoading)
+  const cartError = useSelector((state) => state.getSlice.GetCartError)
   const [dashboardQuickOrderIds, setDashboardQuickOrderIds] = useState([])
   const [storageHydrated, setStorageHydrated] = useState(false)
   const [newCartGroupID, setNewCartGroupID] = useState(null)
@@ -1849,27 +1851,29 @@ export function AppProvider({ children }) {
 
   const fetchCustomerCart = useCallback(
     async (custnmbr = getCustnmbr()) => {
-      setCartLoading(true)
+      const customerNumber = normalizeCustomerNumber(custnmbr)
+      const request = dispatch(GetCart(customerNumber))
+      cartRequest.current = request
       try {
-        // GetCart thunk -> unwrap() returns the list, or throws the rejected payload
-        const data = await dispatch(GetCart(custnmbr)).unwrap()
+        const data = await request.unwrap()
+        if (cartRequest.current !== request || getCustomerNumber() !== customerNumber) return
 
         if (Array.isArray(data)) {
           const mappedItems = data.map((item) => {
-            const itemNum = String(
-              item.itemNumber || item.ItemNumber || item.cartId
-            ).trim()
+            const cartId = item.cartId ?? item.cartID ?? item.CartId ?? item.CartID
+            const itemNum = String(item.itemNumber || item.ItemNumber || item.ITEMNMBR || cartId || "").trim()
 
             const matchedCatalogItem = findCatalogProduct(itemNum, liveItems)
 
             const name =
               item.itemName ||
+              item.ItemName ||
               item.requestedItemName ||
               matchedCatalogItem?.name ||
               `Item ${itemNum}`
 
             // qtybsuom from the API is the unit price
-            const price = Number(item.qtybsuom) || 0
+            const price = Number(item.qtybsuom ?? item.QTYBSUOM) || 0
 
             const unit = matchedCatalogItem?.unit || item.unit || "LB"
 
@@ -1889,10 +1893,10 @@ export function AppProvider({ children }) {
               unit,
               sku: itemNum,
               itemNumber: itemNum, // CartSidebar also reads item.itemNumber
-              quantity: Number(item.quantity || 1),
+              quantity: Number(item.quantity ?? item.Quantity ?? 1),
               image,
-              cartId: item.cartId,
-              cartGroupID: item.cartGroupID ?? item.CartGroupID ?? null,
+              cartId,
+              cartGroupID: item.cartGroupID ?? item.CartGroupID ?? item.cartGroupId ?? item.CartGroupId ?? null,
               source: item.source || "Backend API",
             }
           })
@@ -1925,9 +1929,9 @@ export function AppProvider({ children }) {
           return mappedItems
         }
       } catch (error) {
-        console.warn("Failed to fetch customer cart from API:", error)
+        if (cartRequest.current === request) console.warn("Failed to fetch customer cart from API:", error)
       } finally {
-        setCartLoading(false)
+        if (cartRequest.current === request) cartRequest.current = null
       }
     },
     [dispatch, liveItems]
@@ -2341,6 +2345,7 @@ toast.success(`Added to cart successfully`)
       cartTotal,
       quickOrders,
       cartLoading,
+      cartError,
       setQuickOrders,
       refreshQuickOrders,
       dashboardQuickOrderIds,
@@ -2374,6 +2379,7 @@ toast.success(`Added to cart successfully`)
     catalog,
     cartItems,
     cartLoading,
+    cartError,
     dashboardQuickOrderIds,
     fetchCustomerCart,
     refreshQuickOrders,
@@ -2434,6 +2440,7 @@ export function useCart() {
     cartItemCount,
     cartTotal,
     cartLoading,
+    cartError,
     addCartItem,
     incrementCartItem,
     decrementCartItem,
@@ -2459,6 +2466,7 @@ export function useCart() {
     itemCount: cartItemCount,
     total: cartTotal,
     isLoading: cartLoading,
+    error: cartError ? getErrorMessage(cartError, "Unable to load cart items.") : null,
     addItem: addCartItem,
     incrementItem: incrementCartItem,
     decrementItem: decrementCartItem,

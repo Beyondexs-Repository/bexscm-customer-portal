@@ -151,6 +151,8 @@
     "cancel": "Cancel",
     "createCart": "Create cart",
     "loadingCart": "Loading cart...",
+    "loadFailed": "Could not load cart items",
+    "retryLoad": "Retry",
     "itemNum": "Item Num",
     "orderDetails": "Order details",
     "deliveryDate": "Delivery Date",
