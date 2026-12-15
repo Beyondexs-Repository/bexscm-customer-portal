@@ -1288,7 +1288,7 @@ export function LocationSwitcher() {
 
   const triggerDetails = [triggerName, triggerSubtitle].filter(Boolean).join(", ");
   const triggerClass =
-    "flex min-h-11 min-w-0 max-w-52 shrink items-center gap-2 py-1 pr-1.5 text-left sm:gap-2.5 sm:pr-2.5 md:max-w-none";
+    "flex min-h-10 min-w-0 max-w-52 shrink items-center gap-1.5 py-1 pr-1.5 text-left md:min-h-11 md:max-w-none md:gap-2.5 md:pr-2.5";
   const triggerButtonClass = cn(
     triggerClass,
     "group rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -1296,11 +1296,11 @@ export function LocationSwitcher() {
   const TriggerIcon = isLoadingStores ? Loader2 : loadFailed ? RefreshCw : StoreIcon;
   const triggerContent = (
     <>
-      <span aria-hidden="true" className="icon-badge size-8 sm:size-9">
-        <TriggerIcon className={cn("size-5", isLoadingStores && "animate-spin")} />
+      <span aria-hidden="true" className="icon-badge size-7 md:size-9">
+        <TriggerIcon className={cn("size-4 md:size-5", isLoadingStores && "animate-spin")} />
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5 md:wrap-anywhere">
-        <span className="text-[14px] leading-4 font-semibold text-foreground transition-colors group-hover:text-brand">
+        <span className="text-[13px] leading-4 font-semibold text-foreground transition-colors group-hover:text-brand max-md:truncate md:text-[14px]">
           {triggerName}
         </span>
         {triggerSubtitle && (

@@ -58,7 +58,7 @@ export function NavUser({ initialProfile, className }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 
   const renderAvatar = (expanded = false) => (
-    <Avatar className={expanded ? "size-10 shadow-sm after:border-0" : "size-9 after:border-0"}>
+    <Avatar className={expanded ? "size-10 shadow-sm after:border-0" : "size-8 after:border-0 md:size-9"}>
       {initialProfile?.avatar && <AvatarImage src={initialProfile.avatar} alt="" />}
       <AvatarFallback className={`bg-brand text-brand-foreground ${expanded ? "text-sm font-medium" : "text-xs font-semibold"}`}>
         {initials}

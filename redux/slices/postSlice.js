@@ -153,19 +153,17 @@ export const proceedtoCheckoutPOST = createAsyncThunk(
 // ── POST /orders/reorder/{orderNumber} ───────────────────────────────────────
 export const PostReorder = createAsyncThunk(
   "orders/PostReorder",
-  async ({ orderNumber, items }, { rejectWithValue }) => {
+  async ({ orderNumber, cartGroupID, items }, { rejectWithValue }) => {
     try {
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orders/reorder/${orderNumber}`
-      console.log("PostReorder URL:", URL)
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orders/reorder/${encodeURIComponent(orderNumber)}`
 
       const requestBody = {
+        cartGroupID,
         items: items.map((item) => ({
           itemNumber: String(item.itemNumber),
           quantity: Number(item.quantity),
         })),
       }
-      console.log("PostReorder Request Body:", requestBody)
-
       const response = await axios.post(URL, requestBody, {
         headers: {
           Accept: "application/json",
@@ -173,8 +171,8 @@ export const PostReorder = createAsyncThunk(
         },
       })
 
-      if (response.data?.success === false) {
-        throw new Error(response.data?.Msg || response.data?.message || "Failed to reorder.")
+      if (!response.data?.success) {
+        throw new Error(response.data?.Msg || response.data?.message || response.data?.error || "Failed to reorder.")
       }
 
       return response.data

@@ -278,6 +278,8 @@ import Link from "next/link"
 import { useEffect, useState, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
+import { useTranslations } from "next-intl"
+import { toast } from "sonner"
 import { ArrowLeft, FileDown, Share2, Loader2 } from "lucide-react"
 
 import { Getbiinvoicesdetails, GetinvoicePDF } from "../../redux/slices/getSlice"
@@ -316,6 +318,7 @@ const rowOptions = [5, 10, 20, 50, 100]
 export default function InvoiceDetails({ invoiceId }) {
   const searchParams = useSearchParams()
   const dispatch = useDispatch()
+  const t = useTranslations("invoicesPage")
 
   const invoiceData = useSelector((state) => state.getSlice.Getbiinvoicesdetaildata)
   const error = useSelector((state) => state.getSlice.Getbiinvoicesdetailserror)
@@ -433,10 +436,10 @@ export default function InvoiceDetails({ invoiceId }) {
     .filter(Boolean)
     .join(" - ")
 
-  const handleDownloadPdf = () => {
+  const handleOpenPdf = () => {
     dispatch(GetinvoicePDF(invoiceId))
       .unwrap()
-      .catch((err) => console.error("PDF download failed:", err))
+      .catch((error) => toast.error(typeof error === "string" ? error : error?.message || t("openPdfFailed")))
   }
 
   return (
@@ -457,9 +460,9 @@ export default function InvoiceDetails({ invoiceId }) {
         </div>
 
         <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-80">
-          <Button variant="outline" size="sm" className="w-full" onClick={handleDownloadPdf} disabled={pdfLoading}>
+          <Button variant="outline" size="sm" className="w-full" onClick={handleOpenPdf} disabled={pdfLoading}>
             {pdfLoading ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
-            {pdfLoading ? "Downloading..." : "Download"}
+            {pdfLoading ? t("openingPdf") : t("invoiceButton")}
           </Button>
           {can(role, "invoice.share") && (
             <Button size="sm" className="w-full">

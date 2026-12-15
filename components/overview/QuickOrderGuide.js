@@ -605,6 +605,7 @@ import {
   MoreVertical,
   ShoppingCart,
   X,
+  Zap,
 } from "lucide-react"
 import { toast } from "sonner"
 import QuickOrderModal from "./QuickOrderModal"
@@ -875,12 +876,12 @@ export default function QuickOrderGuide() {
 
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 p-2.5">
-        <div className={`flex flex-col ${expanded ? "min-h-0 flex-1" : showActions ? "h-[12.75rem] shrink-0" : "min-h-[12.75rem] flex-1"}`}>
+        <div className={`flex flex-col ${expanded ? "min-h-0 flex-1" : showActions ? "h-[13.5rem] shrink-0" : "min-h-[12.75rem] flex-1"}`}>
           {isLoading ? (
             <LoadingState className="min-h-0 flex-1">{t("loading")}</LoadingState>
           ) : hasEntries ? (
             <div className="-mr-[5px] min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-[5px]">
-              <div className={expanded ? "grid grid-cols-1 auto-rows-[5rem] gap-2" : "grid grid-cols-1 auto-rows-[4rem] gap-1.5"}>
+              <div className={expanded ? "grid grid-cols-1 auto-rows-[5rem] gap-2" : "grid grid-cols-1 auto-rows-[4.25rem] gap-1.5"}>
                 {visibleEntries.map((entry) => {
                   const isProduct = Boolean(entry.orderGroupItemID)
                   const isSelected = selectedIds.includes(entry.id)
@@ -927,7 +928,7 @@ export default function QuickOrderGuide() {
                               <span className="block truncate text-[11px] leading-4 text-muted-foreground" title={entry.sku + " | Pack Size: " + (entry.packSize || "—")}>
                                 {entry.sku} · Pack Size: {entry.packSize || "—"}
                               </span>
-                              <span className={expanded ? "mt-1.5 block truncate text-xs font-semibold" : "mt-0.5 block truncate text-xs font-semibold"}>
+                              <span className="mt-1.5 block truncate text-xs font-semibold">
                                 {formatProductPrice(entry.price, entry.unit)}
                               </span>
                             </>
@@ -962,7 +963,7 @@ export default function QuickOrderGuide() {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                        {isAdded && <Badge className="py-0 text-center text-[11px] leading-none">{t("added")}</Badge>}
+                        {isAdded && <Badge className="mb-1 py-0 text-center text-[11px] leading-none">{t("added")}</Badge>}
                       </div>
                     </article>
                   )
@@ -1030,7 +1031,7 @@ export default function QuickOrderGuide() {
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
           <div className="icon-badge size-10">
-            <BookOpen className="size-5" />
+            <Zap aria-hidden="true" className="size-5" />
           </div>
 
           <div className="min-w-0">

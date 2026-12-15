@@ -38,22 +38,12 @@ export function FooterNav({ inFlow = false } = {}) {
     orders: ClipboardListIcon,
     employees: UsersIcon,
   };
-  const pageIconColors = {
-    overview: "text-blue-600 dark:text-blue-400",
-    "order-guide": "text-yellow-600 dark:text-yellow-400",
-    catalog: "text-indigo-600 dark:text-indigo-400",
-    "my-orders": "text-orange-600 dark:text-orange-400",
-    messages: "text-sky-600 dark:text-sky-400",
-    orders: "text-orange-600 dark:text-orange-400",
-    employees: "text-emerald-600 dark:text-emerald-400",
-  };
   const footerNavItems = routeGroup.routes
     .filter((page) => page.footer)
     .map((page) => ({
       title: navKeys[page.id] ? t(navKeys[page.id]) : page.title,
       url: page.path,
       icon: pageIcons[page.id] ?? CircleIcon,
-      iconColor: pageIconColors[page.id] ?? "text-slate-600 dark:text-slate-400",
     }));
 
   return (
@@ -83,12 +73,12 @@ export function FooterNav({ inFlow = false } = {}) {
               href={item.url}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 text-[9px] font-medium leading-tight text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary active:bg-primary/10 active:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-[10px]",
-                isActive && "bg-primary/10 text-primary",
+                "flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 text-[9px] font-medium leading-tight text-muted-foreground transition-colors hover:bg-brand-accent hover:text-sidebar-accent-foreground active:bg-brand-accent active:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-[10px]",
+                isActive && "bg-brand-accent font-semibold text-sidebar-accent-foreground",
               )}
             >
               <Icon
-                className={cn("size-5 shrink-0", isActive ? "text-brand-orange" : item.iconColor)}
+                className={cn("size-5 shrink-0", isActive ? "text-brand-orange" : "text-brand")}
                 aria-hidden="true"
               />
               <span className="max-w-full text-center text-pretty line-clamp-2 leading-tight">

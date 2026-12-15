@@ -402,6 +402,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { useLocale, useTranslations } from "next-intl"
+import { toast } from "sonner"
 import {
   Search,
   X,
@@ -541,7 +542,7 @@ export default function InvoicesPageClient() {
   const customerbiinvoicesdata = useSelector((state) => state.getSlice.customerbiinvoicesdata)
   const error = useSelector((state) => state.getSlice.customerbiinvoiceserror)
 
-  const [downloadingId, setDownloadingId] = useState(null)
+  const [openingInvoiceId, setOpeningInvoiceId] = useState(null)
 
   // Locale-aware date formatting for API dates
   const formatDate = useMemo(() => {
@@ -661,12 +662,12 @@ export default function InvoicesPageClient() {
     router.push(`/invoices?${params}`, { scroll: false })
   }
 
-  const handleDownloadPdf = (invoiceNo) => {
-    setDownloadingId(invoiceNo)
+  const handleOpenPdf = (invoiceNo) => {
+    setOpeningInvoiceId(invoiceNo)
     dispatch(GetinvoicePDF(invoiceNo))
       .unwrap()
-      .catch((err) => console.error("PDF download failed:", err))
-      .finally(() => setDownloadingId(null))
+      .catch((error) => toast.error(typeof error === "string" ? error : error?.message || t("openPdfFailed")))
+      .finally(() => setOpeningInvoiceId((current) => current === invoiceNo ? null : current))
   }
 
   const emptyMessage = error
@@ -808,13 +809,13 @@ export default function InvoicesPageClient() {
                           <Button
                             variant="outline"
                             size="sm"
-                            disabled={downloadingId === invoice.invoiceNo}
-                            onClick={() => handleDownloadPdf(invoice.invoiceNo)}
+                            disabled={openingInvoiceId === invoice.invoiceNo}
+                            onClick={() => handleOpenPdf(invoice.invoiceNo)}
                           >
-                            {downloadingId === invoice.invoiceNo ? (
+                            {openingInvoiceId === invoice.invoiceNo ? (
                               <>
                                 <Loader2 className="size-4 animate-spin" />
-                                Downloading
+                                {t("openingPdf")}
                               </>
                             ) : (
                               <>

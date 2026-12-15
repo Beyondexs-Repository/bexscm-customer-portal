@@ -1,18 +1,22 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
-import { useSelector } from "react-redux"
-import { ChevronRight, PackageCheck, RotateCcw } from "lucide-react"
+import { useDispatch, useSelector } from "react-redux"
+import { ChevronRight, Loader2, PackageCheck, RotateCcw } from "lucide-react"
+import { toast } from "sonner"
+import ReorderDialog from "@/components/myorders/ReorderDialog"
 import { LoadingState } from "@/components/ui/loading-state"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { can } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
+import { GetCustomerOrders } from "@/redux/slices/getSlice"
 
 const RECENT_LIMIT = 5
+const normalizeReference = (value) => String(value ?? "").trim().toLowerCase()
 
 const statusStyles = {
   green:
@@ -63,6 +67,7 @@ function formatCurrency(value, locale) {
 }
 
 export default function RecentOrdersTable() {
+  const dispatch = useDispatch()
   const t = useTranslations("recentInvoices")
   const tOrders = useTranslations("myOrders")
   const locale = useLocale()
@@ -72,8 +77,16 @@ export default function RecentOrdersTable() {
   const error = useSelector((state) => state.getSlice.overviewError)
 
   const [role, setRole] = useState(null)
+  const [reorderOrder, setReorderOrder] = useState(null)
+  const [loadingReorderKey, setLoadingReorderKey] = useState(null)
+  const reorderRequest = useRef(null)
   useEffect(() => {
     setRole(localStorage.getItem("roles"))
+    return () => {
+      const request = reorderRequest.current
+      reorderRequest.current = null
+      request?.abort()
+    }
   }, [])
 
   // The Overview API already returns recent orders newest first.
@@ -111,12 +124,59 @@ export default function RecentOrdersTable() {
 
   if (role === null || !can(role, "dashboard.recentInvoices")) return null
 
-  const reorderButton = (
-    <Button type="button" size="xs" disabled className="whitespace-nowrap disabled:opacity-100">
-      <RotateCcw aria-hidden="true" />
-      {t("reorder")}
-    </Button>
-  )
+  async function openReorder(order) {
+    if (reorderRequest.current) return
+
+    const request = dispatch(GetCustomerOrders())
+    reorderRequest.current = request
+    setLoadingReorderKey(order.key)
+
+    try {
+      const { orders } = await request.unwrap()
+      if (reorderRequest.current !== request) return
+
+      const orderNumber = normalizeReference(order.orderNumber)
+      const orderId = normalizeReference(order.orderId)
+      const details = orders.find((candidate) => orderNumber &&
+        [candidate.orderNumber, candidate.gpOrderNumber].some((number) => normalizeReference(number) === orderNumber),
+      ) ?? orders.find((candidate) => orderId &&
+        [candidate.id, candidate.orderId].some((id) => normalizeReference(id) === orderId),
+      )
+
+      if (!Array.isArray(details?.items)) throw new Error("Unable to load items for this order.")
+      if (normalizeReference(details.status ?? order.status) !== "delivered") {
+        throw new Error("Only delivered orders can be reordered.")
+      }
+
+      setReorderOrder({ ...details, displayOrderNumber: order.orderNumber })
+    } catch (error) {
+      if (reorderRequest.current === request) {
+        toast.error(typeof error === "string" ? error : error?.Msg || error?.message || "Unable to load order items.")
+      }
+    } finally {
+      if (reorderRequest.current === request) {
+        reorderRequest.current = null
+        setLoadingReorderKey(null)
+      }
+    }
+  }
+
+  function reorderButton(order) {
+    const isLoadingOrder = loadingReorderKey === order.key
+    return (
+      <Button
+        type="button"
+        size="xs"
+        className="whitespace-nowrap"
+        disabled={loadingReorderKey !== null}
+        aria-busy={isLoadingOrder}
+        onClick={() => openReorder(order)}
+      >
+        {isLoadingOrder ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RotateCcw aria-hidden="true" />}
+        {t("reorder")}
+      </Button>
+    )
+  }
 
   return (
     <section className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -159,9 +219,14 @@ export default function RecentOrdersTable() {
                     {order.orderNumber}
                   </Link>
                 </div>
-                <Badge className={cn("shrink-0 whitespace-nowrap px-2 text-[10px] ring-1", statusStyles[order.statusTone])}>
-                  {t.has(order.statusKey) ? t(order.statusKey) : order.status}
-                </Badge>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge className={cn("shrink-0 whitespace-nowrap px-2 text-[10px] ring-1", statusStyles[order.statusTone])}>
+                    {t.has(order.statusKey) ? t(order.statusKey) : order.status}
+                  </Badge>
+                  {order.statusKey === "status.delivered" && (
+                    <div className="relative">{reorderButton(order)}</div>
+                  )}
+                </div>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
@@ -182,9 +247,6 @@ export default function RecentOrdersTable() {
                   <p className="font-semibold">{order.total}</p>
                 </div>
               </div>
-              {order.statusKey === "status.delivered" && (
-                <div className="relative mt-3 ml-auto w-fit">{reorderButton}</div>
-              )}
             </div>
           ))
         ) : (
@@ -240,7 +302,7 @@ export default function RecentOrdersTable() {
                       </Badge>
                     </td>
                     <td className="px-4 py-2">
-                      {order.statusKey === "status.delivered" && reorderButton}
+                      {order.statusKey === "status.delivered" ? reorderButton(order) : "-"}
                     </td>
                   </tr>
               ))
@@ -254,6 +316,13 @@ export default function RecentOrdersTable() {
           </tbody>
         </table>
       </div>
+      {reorderOrder && (
+        <ReorderDialog
+          order={reorderOrder}
+          canRemoveItems={can(role, "orderGuide.groupMove")}
+          onClose={() => setReorderOrder(null)}
+        />
+      )}
     </section>
   )
 }

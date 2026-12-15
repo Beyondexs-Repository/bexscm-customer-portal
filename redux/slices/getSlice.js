@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit"
 import axios from "axios"
+import { toast } from "sonner"
 import { requireCustomerNumber } from "@/lib/customer"
 import { getPastSunday } from "./configSlice";
 
@@ -317,13 +318,13 @@ export const GetItems = createAsyncThunk(
 // ── GET /customers/{custnmbr}/orders ─────────────────────────────────────────
 export const GetCustomerOrders = createAsyncThunk(
   "orders/GetCustomerOrders",
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue, signal }) => {
     try {
-      const custnmbr = localStorage.getItem("custnmbr");
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customers/${custnmbr}/orders`
-      console.log("GetCustomerOrders URL:", URL)
+      const custnmbr = requireCustomerNumber()
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customers/${encodeURIComponent(custnmbr)}/orders`
 
       const response = await axios.get(URL, {
+        signal,
         headers: {
           Accept: "application/json",
           Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
@@ -336,7 +337,8 @@ export const GetCustomerOrders = createAsyncThunk(
         throw new Error(result?.Msg || result?.message || "Failed to fetch orders.")
       }
 
-      const orders = Array.isArray(result) ? result : result?.orders || result?.data || []
+      const rows = Array.isArray(result) ? result : result?.orders ?? result?.data?.orders ?? result?.data
+      const orders = Array.isArray(rows) ? rows : []
       return { custnmbr, orders }
     } catch (error) {
       return rejectWithValue(error.response ? error.response.data : error.message)
@@ -706,37 +708,61 @@ export const Getbiinvoicesdetails = createAsyncThunk(
   }
 )
 
-// ── GET /Invoice/Download Invoice_PDF ───────────────────────────
+// ── GET /biinvoices/{custnmbr}/{invoiceNumber}/pdf ───────────────
 export const GetinvoicePDF = createAsyncThunk(
   "Invoice/InvoicePDF",
-  async (invoiceNumber, { rejectWithValue }) => {
+  async (invoiceNumber, { rejectWithValue, signal }) => {
+    let blobUrl
     try {
-      // const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/invoices/pdf/${encodeURIComponent(invoiceNumber)}` // <-- your real PDF endpoint
- const custnmbr = localStorage.getItem("custnmbr");
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${custnmbr}/${encodeURIComponent(invoiceNumber)}/pdf` // <-- your real PDF endpoint
+      const custnmbr = requireCustomerNumber()
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${encodeURIComponent(custnmbr)}/${encodeURIComponent(invoiceNumber)}/pdf`
 
       const response = await axios.get(URL, {
         responseType: "blob",
+        signal,
         headers: {
           Accept: "application/pdf",
           Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
         },
       })
 
-      const blobUrl = window.URL.createObjectURL(
-        new Blob([response.data], { type: "application/pdf" }),
-      )
-      const a = document.createElement("a")
-      a.href = blobUrl
-      a.download = `${invoiceNumber}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      window.URL.revokeObjectURL(blobUrl)
+      const pdf = response.data
+      if (!pdf.size || pdf.type.includes("json")) throw new Error("Invoice PDF is unavailable.")
+      blobUrl = window.URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }))
+
+      const openPdf = () => {
+        const tab = window.open(blobUrl, "_blank")
+        if (!tab) return false
+        tab.opener = null
+
+        const cleanup = window.setInterval(() => {
+          if (tab.closed) {
+            window.clearInterval(cleanup)
+            window.URL.revokeObjectURL(blobUrl)
+          }
+        }, 1000)
+        return true
+      }
+
+      if (!openPdf()) {
+        toast.info("Invoice PDF is ready.", {
+          duration: Infinity,
+          closeButton: true,
+          action: {
+            label: "Open PDF",
+            onClick: (event) => {
+              if (!openPdf()) event.preventDefault()
+            },
+          },
+          onDismiss: () => window.URL.revokeObjectURL(blobUrl),
+        })
+      }
 
       return { invoiceNumber }
     } catch (error) {
-      return rejectWithValue(error.response ? error.message : error.message)
+      if (blobUrl) window.URL.revokeObjectURL(blobUrl)
+      if (error.response?.status === 404) return rejectWithValue("No PDF is available for this invoice.")
+      return rejectWithValue(error.message)
     }
   }
 )

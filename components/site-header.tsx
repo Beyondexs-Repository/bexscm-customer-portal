@@ -769,10 +769,10 @@ const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
 ]
 
 const headerActionClassName =
-  "relative flex size-11 shrink-0 items-center justify-center rounded-full bg-transparent outline-none transition-colors hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring"
+  "relative flex size-10 shrink-0 items-center justify-center rounded-full bg-transparent outline-none transition-colors hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring md:size-11"
 
 const headerActionBadgeClassName =
-  "absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground"
+  "absolute right-0.5 top-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-semibold leading-none text-primary-foreground md:h-4 md:min-w-4 md:px-1 md:text-[10px]"
 
 const formatDeliveryDate = (date: Date) =>
   date.toLocaleDateString("en-US", {
@@ -1062,12 +1062,12 @@ async function handleCheckout() {
     <header
       data-slot="site-header"
       className={cn(
-        "@container/header sticky top-0 z-30 flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-primary/15 bg-background bg-linear-to-r from-primary/4 to-primary/2 px-3 py-2 shadow-xs transition-[width] ease-linear sm:gap-4 sm:px-4 lg:px-6",
+        "@container/header sticky top-0 z-30 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-primary/15 bg-background bg-linear-to-r from-primary/4 to-primary/2 px-2.5 py-1.5 shadow-xs transition-[width] ease-linear md:min-h-16 md:gap-4 md:px-4 md:py-2 lg:px-6",
         className
       )}
       {...props}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 md:gap-2">
         <SidebarTrigger className="-ml-1 shrink-0" />
         <Separator
           orientation="vertical"
@@ -1089,16 +1089,16 @@ async function handleCheckout() {
           </div>
         )} */}
       </div>
-      <div className="flex min-w-0 shrink-0 items-center justify-end gap-2 pr-1 @min-[900px]/header:gap-4">
+      <div className="flex min-w-0 shrink-0 items-center justify-end gap-1 md:gap-2 md:pr-1 @min-[900px]/header:gap-4">
         {isMessagesPage ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="grid size-9 place-items-center rounded-md outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid size-8 place-items-center rounded-md outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:size-9"
                 aria-label="Open message options"
               >
-                <MoreVerticalIcon className="size-5" />
+                <MoreVerticalIcon className="size-[18px] md:size-5" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
@@ -1244,8 +1244,8 @@ async function handleCheckout() {
               className={headerActionClassName}
               aria-label={unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications")}
             >
-              <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-blue-50 text-brand dark:bg-blue-400/15">
-                <BellIcon className="size-5" />
+              <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-blue-50 text-brand md:size-9 dark:bg-blue-400/15">
+                <BellIcon className="size-[18px] md:size-5" />
               </span>
               {unreadCount > 0 && (
                 <span aria-hidden="true" className={headerActionBadgeClassName}>
@@ -1315,8 +1315,8 @@ async function handleCheckout() {
             aria-label={t("openCart")}
             aria-describedby={cartItemCountId}
           >
-            <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-blue-50 text-brand dark:bg-blue-400/15">
-              <ShoppingCartIcon className="size-5" />
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-blue-50 text-brand md:size-9 dark:bg-blue-400/15">
+              <ShoppingCartIcon className="size-[18px] md:size-5" />
             </span>
             <span aria-hidden="true" className={headerActionBadgeClassName}>
               {itemCount}

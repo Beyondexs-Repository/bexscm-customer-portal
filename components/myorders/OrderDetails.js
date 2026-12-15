@@ -1,6 +1,5 @@
 "use client"
 
-import { createPortal } from "react-dom"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import {
@@ -10,13 +9,10 @@ import {
   CircleDollarSign,
   Download,
   MapPin,
-  Minus,
-  Plus,
   PackageCheck,
   Phone,
   RotateCcw,
   Store,
-  Trash2,
   Loader2,
   User,
   X,
@@ -24,15 +20,15 @@ import {
 import { useState, useEffect, useMemo } from "react"
 import { useDispatch } from "react-redux"
 import OrderItemRatings, { buildRatingsFormData } from "./OrderItemRatings"
+import ReorderDialog from "./ReorderDialog"
 import { myOrderitemsRating } from "../../redux/slices/postSlice"
 import { GetinvoicePDF } from "../../redux/slices/getSlice"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { useCart } from "@/app/context/app-context"
 import { formatCurrency, statusStyles } from "./MyOrders"
 import ProductImage from "@/components/product-image"
-import { can, canAct, getManageableRoles } from "@/lib/permissions"
+import { can } from "@/lib/permissions"
 
 
 export default function OrderDetails({ order, onBack, onClose, onReorderSuccess }) {
@@ -56,163 +52,37 @@ function formatDisplayDate(value) {
   return `${datePart} at ${timePart}`
 }
   const [ratingsByOrder, setRatingsByOrder] = useState({})
-  const { fetchCustomerCart, selectedCartGroupID } = useCart()
-  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false)
-  console.log(order, "--find order in order details");
-  const [reOrderModalOpen, setReOrderModalOpen] = useState(false);
-  const [reOrderItems, setReOrderItems] = useState([]);
+  const [isOpeningInvoice, setIsOpeningInvoice] = useState(false)
+  const [reorderOrder, setReorderOrder] = useState(null)
   const [ratingOrderId, setRatingOrderId] = useState(null);
-  //reorderapi
-  const [isReOrdering, setIsReOrdering] = useState(false);
 
   const t = useTranslations("myOrders")
+  const tInvoice = useTranslations("invoicesPage")
   const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0)
+  const isDelivered = String(order.status ?? "").trim().toLowerCase() === "delivered"
+  const invoiceNumber = String(order.invoiceNumber ?? "").trim()
 
   const [role, setRole] = useState(null)
   useEffect(() => {
     setRole(localStorage.getItem("roles"))
   }, [])
 
-  const reorderOrderApi = async (orderNumber, items, cartGroupId) => {
-    try {
-      const url = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orders/reorder/${orderNumber}`;
-
-      console.log("Reorder API URL:", url);
-
-      const requestBody = {
-        cartGroupID: cartGroupId,
-        items: items.map((item) => ({
-          itemNumber: String(item.itemNumber),
-          quantity: Number(item.quantity),
-        })),
-      };
-
-      console.log("Reorder Request Body:", requestBody);
-
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
-        },
-        body: JSON.stringify(requestBody),
-      });
-
-      console.log("Reorder HTTP Status:", response.status);
-      console.log("Reorder HTTP OK:", response.ok);
-
-      const responseText = await response.text();
-
-      console.log("Reorder Raw Response:", responseText);
-
-      let result = null;
-
-      try {
-        result = responseText ? JSON.parse(responseText) : null;
-      } catch (error) {
-        console.warn("Reorder response is not JSON:", responseText);
-      }
-
-      console.log("Reorder Parsed Response:", result);
-
-      if (!response.ok) {
-        throw new Error(
-          result?.Msg ||
-          result?.message ||
-          result?.error ||
-          `Unable to reorder. HTTP ${response.status}`,
-        );
-      }
-
-      if (!result?.success) {
-        throw new Error(
-          result?.Msg ||
-          result?.message ||
-          result?.error ||
-          "Failed to reorder.",
-        );
-      }
-
-      return result;
-    } catch (error) {
-      console.error("Reorder API Error:", error);
-      throw error;
-    }
-  };
-  const handleDownloadInvoice = async () => {
-    const invoiceNumber = String(order?.invoiceNumber ?? "").trim()
-
-    if (!invoiceNumber) {
-      toast.error("Invoice number is missing.")
-      return
-    }
+  const handleOpenInvoice = async () => {
+    if (!invoiceNumber || isOpeningInvoice) return
 
     try {
-      setIsDownloadingInvoice(true)
+      setIsOpeningInvoice(true)
       await dispatch(GetinvoicePDF(invoiceNumber)).unwrap()
     } catch (error) {
-      console.error("PDF download failed:", error)
       toast.error(
         typeof error === "string"
           ? error
-          : error?.Msg || error?.message || "Unable to download invoice."
+          : error?.Msg || error?.message || tInvoice("openPdfFailed")
       )
     } finally {
-      setIsDownloadingInvoice(false)
+      setIsOpeningInvoice(false)
     }
   }
-  const getItemNumber = (item) =>
-    String(item.itemNumber ?? item.sku ?? item.itemCode ?? "").trim()
-
-  const handleReorder = async () => {
-    console.log("handleReorder clicked", reOrderItems)
-
-    if (!order?.orderNumber) {
-      toast.error("Order number is missing.")
-      return
-    }
-
-    const requestItems = reOrderItems.map((item) => ({
-      itemNumber: getItemNumber(item),
-      quantity: Number(item.quantity) || 0,
-    }))
-
-    if (!requestItems.length) {
-      toast.error("Please select at least one item.")
-      return
-    }
-
-    // Stop before calling the API if any item number is missing
-    const invalid = requestItems.filter((i) => !i.itemNumber || i.quantity < 1)
-    if (invalid.length) {
-      console.error("Invalid reorder items:", invalid, "source items:", reOrderItems)
-      toast.error("Some items have no item number, so they can't be reordered.")
-      return
-    }
-    if (!selectedCartGroupID) {
-      toast.error("No cart selected. Please select a cart and try again.")
-      return
-    }
-    try {
-      setIsReOrdering(true)
-      const result = await reorderOrderApi(order.orderNumber, requestItems, selectedCartGroupID)
-
-      if (result?.success) {
-        toast.success("Items added to cart successfully.")
-        setReOrderModalOpen(false)
-        setReOrderItems([])
-        onReorderSuccess?.()
-        fetchCustomerCart(localStorage.getItem("custnmbr"))
-      }
-    } catch (error) {
-      console.error("Reorder failed:", error)
-      toast.error(error?.message || "Unable to add the reordered items to cart.")
-    } finally {
-      setIsReOrdering(false)
-    }
-  }
-
   const serverRatings = useMemo(() => {
     const map = {}
     order.items.forEach((item) => {
@@ -537,293 +407,38 @@ function formatDisplayDate(value) {
         </div>
       </div>
 
-      {order.status !== "Order Sent" && (
-        <div className="z-10 shrink-0 border-t bg-card p-3 sm:p-4">
-          <div className="grid grid-cols-2 gap-3">
-            {/* ReOrder - Left */}
+      <div className="z-10 shrink-0 border-t bg-card p-3 sm:p-4">
+        <div className={cn("grid gap-3", isDelivered ? "grid-cols-2" : "grid-cols-1")}>
+          {isDelivered && (
             <Button
               variant="default"
               className="h-11 w-full"
-              onClick={() => {
-                setReOrderItems(
-                  order.items.map((item) => {
-                    const qty = Number(item.quantity) || 1
-                    return {
-                      ...item,
-                      quantity: qty,
-                      unitPrice: (Number(item.price) || 0) / qty,
-                    }
-                  })
-                )
-                setReOrderModalOpen(true)
-              }}
+              onClick={() => setReorderOrder(order)}
             >
               <RotateCcw aria-hidden="true" className="size-4" />
               Reorder
             </Button>
+          )}
 
-            <Button
-              variant="default"
-              className="h-11 w-full"
-              disabled={isDownloadingInvoice}
-              onClick={handleDownloadInvoice}
-            >
-              {isDownloadingInvoice ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Downloading
-                </>
-              ) : (
-                <>
-                  <Download className="size-4" />
-                  {t("downloadInvoice")}
-                </>
-              )}
-            </Button>
-          </div>
+          <Button
+            variant="default"
+            className="h-11 w-full"
+            disabled={!invoiceNumber || isOpeningInvoice}
+            onClick={handleOpenInvoice}
+          >
+            {isOpeningInvoice ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+            {isOpeningInvoice ? tInvoice("openingPdf") : t("invoicePdf")}
+          </Button>
         </div>
-      )}
+      </div>
 
-      {/* For modal */}
-      {reOrderModalOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-xl border bg-card shadow-xl">
-
-            {/* Modal Header */}
-            <div className="flex items-start justify-between gap-3 border-b p-4">
-              <div>
-                <h2 className="text-base font-bold">
-                  Reorder
-                </h2>
-
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t("orderNumber", { number: order.orderNumber })}
-                </p>
-              </div>
-
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setReOrderModalOpen(false)}
-                aria-label="Close"
-              >
-                <X className="size-4" />
-              </Button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="max-h-[65vh] overflow-y-auto p-4">
-
-
-              <div className="mt-0 divide-y rounded-lg border">
-                {reOrderItems.map((item) => {
-                  const quantity = Number(item.quantity) || 1
-                  const unitPrice = Number(item.unitPrice) || 0
-                  const itemTotal = quantity * unitPrice
-                  // const price = Number(item.price) || 0
-                  // const itemTotal = quantity * price
-                  return (
-                    <div
-                      key={item.id}
-                      className="relative flex gap-3 p-3"
-                    >
-                      {/* Delete Button - Top Right */}
-                      {can(role, "orderGuide.groupMove") && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          className="absolute right-2 top-2"
-                          onClick={() => {
-                            setReOrderItems((currentItems) =>
-                              currentItems.filter(
-                                (currentItem) =>
-                                  currentItem.id !== item.id
-                              )
-                            )
-                          }}
-                          aria-label="Delete product"
-                        >
-                          <Trash2 className="size-4 text-destructive" />
-                        </Button>
-                      )}
-
-                      {/* Product Image */}
-                      <div className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-muted">
-                        {/* <img
-                          src={item.image}
-                          alt={item.name}
-                          className="size-full object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none"
-                          }}
-                        /> */}
-                        <ProductImage
-                          item={item}
-                          className="size-full object-cover"
-                        />
-                      </div>
-
-                      {/* Product Details */}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold">
-                          {item.name}
-                        </p>
-
-                        <p className="truncate text-xs text-muted-foreground">
-                          {t("brand")} {item.brand}
-                        </p>
-
-                        <p className="truncate text-xs text-muted-foreground">
-                          {t("packSize")} {item.packSize}
-                        </p>
-
-                        <p className="truncate text-xs text-muted-foreground">
-                          {t("itemNumber")} {item.itemNumber}
-                        </p>
-
-                        {/* Quantity Selector */}
-                        <div className="mt-2 inline-flex items-center rounded-md border bg-background">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            className="size-7"
-                            onClick={() => {
-                              setReOrderItems((currentItems) =>
-                                currentItems.map((currentItem) =>
-                                  currentItem.id === item.id
-                                    ? {
-                                      ...currentItem,
-                                      quantity: Math.max(
-                                        1,
-                                        Number(currentItem.quantity) - 1
-                                      ),
-                                    }
-                                    : currentItem
-                                )
-                              )
-                            }}
-                          >
-                            <Minus className="size-3.5" />
-                          </Button>
-
-                          <span className="min-w-7 text-center text-xs font-semibold">
-                            {quantity}
-                          </span>
-
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            className="size-7"
-                            onClick={() => {
-                              setReOrderItems((currentItems) =>
-                                currentItems.map((currentItem) =>
-                                  currentItem.id === item.id
-                                    ? {
-                                      ...currentItem,
-                                      quantity:
-                                        Number(currentItem.quantity) + 1,
-                                    }
-                                    : currentItem
-                                )
-                              )
-                            }}
-                          >
-                            <Plus className="size-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Units / Price */}
-                      <div className="w-20 shrink-0 pt-8 absolute bottom-2 right-2 text-right">
-                        <p className="text-sm font-bold">
-                          {t("units", { count: quantity })}
-                        </p>
-
-                        <p className="mt-1 text-sm">
-                          {formatCurrency(itemTotal)}
-                        </p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-
-
-            </div>
-
-            <div className="flex flex-col gap-2 border-t p-4 pb-0">
-              {/* Order Summary */}
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between gap-3">
-                  <span className="font-semibold">
-                    {t("totalUnits")}
-                  </span>
-
-                  <span className="font-bold">
-                    {reOrderItems.reduce(
-                      (sum, item) =>
-                        sum + (Number(item.quantity) || 0),
-                      0
-                    )}
-                  </span>
-                </div>
-
-                <div className="flex justify-between gap-3">
-                  <span className="font-semibold">
-                    {t("orderTotal")}
-                  </span>
-
-                  <span className="font-bold">
-                    {formatCurrency(
-                      reOrderItems.reduce(
-                        (sum, item) =>
-                          sum +
-                          (Number(item.quantity) || 0) *
-                          (Number(item.unitPrice) || 0),
-                        0
-                      )
-                    )}
-                  </span>
-                </div>
-              </div>
-              {/* Modal Footer */}
-              <div className="flex justify-end gap-2 border-t p-4">
-                <Button
-                  variant="outline"
-                  onClick={() => setReOrderModalOpen(false)}
-                  disabled={isReOrdering}
-                >
-                  Cancel
-                </Button>
-
-                <Button
-                  onClick={handleReorder}
-                  disabled={isReOrdering || reOrderItems.length === 0}
-                >
-                  {isReOrdering ? "Adding..." : "Add to Cart"}
-                </Button>
-                {/* <Button
-                variant="outline"
-                onClick={() => setReOrderModalOpen(false)}
-              >
-                Cancel
-              </Button>
-
-              <Button
-                onClick={() => {
-                  // ReOrder action will be added here
-                }}
-              >
-                Add to Cart
-              </Button> */}
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body,
+      {isDelivered && reorderOrder?.orderNumber === order.orderNumber && reorderOrder && (
+        <ReorderDialog
+          order={reorderOrder}
+          canRemoveItems={can(role, "orderGuide.groupMove")}
+          onClose={() => setReorderOrder(null)}
+          onReorderSuccess={onReorderSuccess}
+        />
       )}
     </section>
   )
