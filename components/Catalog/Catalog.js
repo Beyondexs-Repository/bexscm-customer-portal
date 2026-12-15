@@ -1273,6 +1273,7 @@
 "use client";
 import { useDispatch, useSelector } from "react-redux";
 import { GetItems } from "../../redux/slices/getSlice"; 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -1293,6 +1294,7 @@ import {
   Loader2,
   List,
   LayoutGrid,
+  Plus,
 } from "lucide-react";
 import { CatalogListView } from "./CatalogListView";
 import { CatalogCard } from "./CatalogCard";
@@ -1319,6 +1321,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images";
+import { readReorderDraft, reorderReturnPath, saveReorderDraft, useReorderDraft } from "@/lib/reorder-draft";
 import VoiceSearch from "@/components/ai/VoiceSearch";
 import { askVoiceAi } from "@/components/ai/voiceOpenAiClient";
 
@@ -1797,6 +1800,17 @@ function CatalogFilterControls({
 }
 
 export function Catalog() {
+  const reorderDraftId = useSearchParams().get("reorderDraft");
+  return <CatalogContent key={reorderDraftId ?? "catalog"} reorderDraftId={reorderDraftId} />;
+}
+
+function CatalogContent({ reorderDraftId }) {
+  const router = useRouter();
+  const reorderMode = Boolean(reorderDraftId);
+  const reorderDraft = useReorderDraft(reorderDraftId);
+  const addedReorderItems = new Map(reorderDraft?.items
+    .filter((item) => item.fromCatalog || item.addedInCatalog)
+    .map((item) => [item.itemNumber, item]));
   const [selectedIds, setSelectedIds] = useState([]);
   const [orderGuideOpen, setOrderGuideOpen] = useState(false);
   const [orderGuideProducts, setOrderGuideProducts] = useState([]);
@@ -1821,7 +1835,7 @@ const [isDirectAdding, setIsDirectAdding] = useState(false);
   if (orderId && groupId) setTarget({ orderId, groupId });
 }, []);
 
-const targetOrder = target ? quickOrders.find((o) => String(o.id) === target.orderId) : null;
+const targetOrder = !reorderMode && target ? quickOrders.find((o) => String(o.id) === target.orderId) : null;
 const isDefaultTarget = target?.groupId === "default" || target?.groupId === "all";
 const targetGroup = targetOrder
   ? isDefaultTarget
@@ -1872,17 +1886,20 @@ const rawItems = useMemo(() => {
   const [addingIds, setAddingIds] = useState([]);
 
   function getCartState(productId) {
-    const cartItem = cartItems.find((item) => item.id === productId);
+    const cartItem = reorderMode ? null : cartItems.find((item) => item.id === productId);
+    const reorderItem = addedReorderItems.get(productId);
     return {
-      quantity: cartItem?.quantity ?? draftQuantities[productId] ?? 1,
+      quantity: reorderItem?.quantity ?? cartItem?.quantity ?? draftQuantities[productId] ?? 1,
       isInCart: Boolean(cartItem),
+      isInReorder: Boolean(reorderItem),
       isAdding: addingIds.includes(productId),
     };
   }
 
   function handleQuantityChange(productId, change) {
-    if (getCartState(productId).isAdding) return;
-    if (getCartState(productId).isInCart) {
+    const { isAdding, isInCart, isInReorder } = getCartState(productId);
+    if (isAdding || isInReorder) return;
+    if (isInCart) {
       if (change > 0) incrementItem(productId);
       else decrementItem(productId);
       return;
@@ -1909,8 +1926,8 @@ const rawItems = useMemo(() => {
   //   }
   // }
    function handleQuantitySet(productId, nextQuantity) {
-    const { isInCart, isAdding } = getCartState(productId);
-    if (isAdding) return;
+    const { isInCart, isAdding, isInReorder } = getCartState(productId);
+    if (isAdding || isInReorder) return;
     const target = Math.max(1, Math.floor(Number(nextQuantity)) || 1);
     if (!isInCart) {
       setDraftQuantities((current) => ({ ...current, [productId]: target }));
@@ -1920,6 +1937,7 @@ const rawItems = useMemo(() => {
   }
 
   function toggleProductSelection(productId) {
+    if (addedReorderItems.has(productId)) return;
     setSelectedIds((current) => current.includes(productId)
       ? current.filter((id) => id !== productId)
       : [...current, productId]);
@@ -1930,7 +1948,53 @@ const rawItems = useMemo(() => {
     setSelectedIds((current) => current.filter((id) => !idsToClear.has(id)));
   }
 
+  function addToReorder(productsToAdd) {
+    const draft = readReorderDraft(reorderDraftId);
+    if (!draft) {
+      toast.error(t("reorderUnavailable"));
+      return;
+    }
+
+    const items = [...draft.items];
+    const addedIds = new Set(items.filter((item) => item.fromCatalog || item.addedInCatalog).map((item) => item.itemNumber));
+    const validProducts = productsToAdd.filter((product) => product.id && !addedIds.has(product.id));
+    if (!validProducts.length) return;
+
+    for (const product of validProducts) {
+      const itemNumber = product.id;
+      const quantity = draftQuantities[itemNumber] ?? 1;
+      const existing = items.findIndex((item) => item.itemNumber === itemNumber);
+
+      if (existing >= 0) {
+        const item = items[existing];
+        items[existing] = { ...item, quantity: item.quantity + quantity, addedInCatalog: true };
+      } else {
+        items.push({
+          ...product,
+          draftId: `catalog:${itemNumber}`,
+          itemNumber,
+          quantity,
+          unitPrice: product.price,
+          fromCatalog: true,
+        });
+      }
+    }
+
+    try {
+      saveReorderDraft({ ...draft, items });
+      clearProductSelection(validProducts);
+      toast.success(t("reorderItemsAdded", { count: validProducts.length }));
+    } catch {
+      toast.error(t("reorderSaveFailed"));
+    }
+  }
+
   async function handleAddToCart(product) {
+    if (reorderMode) {
+      addToReorder([product]);
+      return;
+    }
+
     const { isInCart, isAdding, quantity } = getCartState(product.id);
     if (isInCart || isAdding) return;
 
@@ -2135,7 +2199,7 @@ const rawItems = useMemo(() => {
   const startIndex = products.length === 0 ? 0 : (safePage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, products.length);
   const visibleProducts = products.slice(startIndex, endIndex);
-  const selectedProducts = visibleProducts.filter((product) => selectedIds.includes(product.id));
+  const selectedProducts = (reorderMode ? allProducts : visibleProducts).filter((product) => selectedIds.includes(product.id));
   const visiblePages = getVisiblePages(safePage, totalPages);
 
   function handleCategoryChange(nextCategoryName) {
@@ -2213,6 +2277,11 @@ const rawItems = useMemo(() => {
   }
 
   async function handleVoiceAction(aiResult, transcript) {
+    if (reorderMode) {
+      applyVoiceSearch(aiResult.searchText || transcript);
+      return;
+    }
+
     const quantity = Math.max(1, Number(aiResult.quantity) || 1);
     const productNumbers = aiResult.productNumbers || [];
     const product = findVoiceProduct(aiResult, transcript) || findProduct(allProducts, aiResult.searchText || transcript);
@@ -2317,7 +2386,7 @@ const rawItems = useMemo(() => {
   const resultsRange = !itemsLoading && itemsStatus !== "failed" && products.length > 0
     ? t("showingProducts", { start: startIndex + 1, end: endIndex, total: products.length })
     : null;
-  const resultsBar = resultsRange ? (
+  const resultsBar = resultsRange || (reorderMode && selectedProducts.length > 0) ? (
     <div className={cn(
       "mb-2 min-h-10 min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-muted-foreground sm:text-sm md:mb-3 md:flex md:pr-1",
       selectedProducts.length > 0 ? "flex" : "hidden",
@@ -2335,7 +2404,9 @@ const rawItems = useMemo(() => {
             size="sm"
             className="ml-auto h-9 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-2.5 text-xs font-semibold hover:bg-primary/90 md:ml-0 md:h-8 md:px-3"
             onClick={() => {
-              if (targetGroup) {
+              if (reorderMode) {
+                addToReorder(selectedProducts);
+              } else if (targetGroup) {
                 handleDirectAdd(selectedProducts);
               } else {
                 setOrderGuideProducts(selectedProducts);
@@ -2343,16 +2414,38 @@ const rawItems = useMemo(() => {
               }
             }}
           >
-            <Star className="size-3.5" />
-            {t("addToOrderGuide")}
+            {reorderMode ? <Plus className="size-3.5" /> : <Star className="size-3.5" />}
+            {t(reorderMode ? "addToReorder" : "addToOrderGuide")}
           </Button>
         </div>
       )}
     </div>
   ) : null;
 
+  if (reorderMode && !reorderDraft) {
+    return (
+      <main className="grid justify-items-center gap-3 p-6 text-center">
+        <p role="alert" className="text-sm text-muted-foreground">{t("reorderUnavailable")}</p>
+        <Button type="button" variant="outline" onClick={() => router.replace("/catalog/")}>
+          {t("backToCatalog")}
+        </Button>
+      </main>
+    );
+  }
+
   return (
     <main className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden p-2 sm:p-3 lg:p-4">
+      {reorderDraft && (
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-primary/25 bg-brand-accent px-3 py-2 text-sm">
+          <div className="min-w-0">
+            <p className="font-semibold">{t("reorderSelection")}</p>
+            <p aria-live="polite" className="text-xs text-muted-foreground">{t("reorderItemCount", { count: reorderDraft.items.length })}</p>
+          </div>
+          <Button type="button" size="sm" onClick={() => router.replace(reorderReturnPath(reorderDraft))}>
+            {t("reorderDone")}
+          </Button>
+        </div>
+      )}
       {voiceStatus !== "idle" ? (
         <div
           role="status"
@@ -2532,6 +2625,7 @@ const rawItems = useMemo(() => {
             {layout === "list" ? (
               <CatalogListView
                 products={visibleProducts}
+                reorderMode={reorderMode}
                 selectedIds={selectedIds}
                 onSelect={toggleProductSelection}
                 getCartState={getCartState}
@@ -2545,6 +2639,7 @@ const rawItems = useMemo(() => {
                   <CatalogCard
                     key={product.id}
                     product={product}
+                    reorderMode={reorderMode}
                     selected={selectedIds.includes(product.id)}
                     onSelect={() => toggleProductSelection(product.id)}
                     {...getCartState(product.id)}
@@ -2656,15 +2751,17 @@ const rawItems = useMemo(() => {
         </p>
       )}
 
-      <OrderGuidePickerDialog
-        products={orderGuideProducts}
-        onAddComplete={() => clearProductSelection(orderGuideProducts)}
-        quickOrders={quickOrders}
-        open={orderGuideOpen}
-        onOpenChange={setOrderGuideOpen}
-        onAdd={addProductToQuickOrder}
-        onRemove={removeProductFromQuickOrder}
-      />
+      {!reorderMode && (
+        <OrderGuidePickerDialog
+          products={orderGuideProducts}
+          onAddComplete={() => clearProductSelection(orderGuideProducts)}
+          quickOrders={quickOrders}
+          open={orderGuideOpen}
+          onOpenChange={setOrderGuideOpen}
+          onAdd={addProductToQuickOrder}
+          onRemove={removeProductFromQuickOrder}
+        />
+      )}
     </main>
   );
 }

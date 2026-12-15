@@ -137,7 +137,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Loader2, ShoppingCart } from "lucide-react";
+import { Check, Loader2, Plus, ShoppingCart } from "lucide-react";
 import { ProductImage } from "./CatalogCard";
 import { QuantityInput } from "../Catalog/Quantityinput";
 import { ProductDetailsLink } from "./ProductDetailsLink";
@@ -146,7 +146,7 @@ const buttonClass =
   "inline-flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 
-export function CatalogListView({ products, selectedIds, onSelect, getCartState, onQuantityChange, onQuantitySet, onAddToCart }) {
+export function CatalogListView({ products, selectedIds, onSelect, getCartState, onQuantityChange, onQuantitySet, onAddToCart, reorderMode }) {
   const t = useTranslations("catalog");
   return (
     <section aria-label="Catalog list" className="min-w-0">
@@ -177,7 +177,9 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
           <tbody className="grid gap-2 lg:table-row-group lg:divide-y">
             {products.map((product) => {
               const selected = selectedIds.includes(product.id);
-              const { quantity, isInCart, isAdding } = getCartState(product.id);
+              const { quantity, isInCart, isAdding, isInReorder } = getCartState(product.id);
+              const actionLabel = isInReorder ? "addedShort" : reorderMode ? "addToReorder" : isInCart ? "addedToCart" : "addToCart";
+              const ActionIcon = isInReorder ? Check : reorderMode ? Plus : ShoppingCart;
               return (
                 <tr
                   key={product.id}
@@ -188,6 +190,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                       type="checkbox"
                       aria-label={`Select ${product.name}`}
                       checked={selected}
+                      disabled={isInReorder}
                       className="size-4 cursor-pointer accent-primary"
                       onChange={() => onSelect(product.id)}
                     />
@@ -200,13 +203,14 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                           type="checkbox"
                           aria-label={`Select ${product.name}`}
                           checked={selected}
+                          disabled={isInReorder}
                           className="absolute left-1.5 top-1.5 z-10 size-4 cursor-pointer accent-primary lg:hidden"
                           onChange={() => onSelect(product.id)}
                         />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-start justify-between gap-2">
-                          <ProductDetailsLink productId={product.id} className="min-w-0 flex-1 break-words text-xs font-semibold hover:text-primary lg:truncate lg:text-sm">
+                          <ProductDetailsLink productId={reorderMode ? null : product.id} className="min-w-0 flex-1 break-words text-xs font-semibold hover:text-primary lg:truncate lg:text-sm">
                             {product.name}
                           </ProductDetailsLink>
                           <p className="shrink-0 whitespace-nowrap text-sm font-bold lg:hidden">${product.price.toFixed(2)}</p>
@@ -235,14 +239,14 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                           type="button"
                           className="grid h-full min-w-0 place-items-center bg-background p-0 text-foreground hover:bg-muted disabled:opacity-40"
                           aria-label={`Decrease ${product.name} quantity`}
-                          disabled={isAdding || (!isInCart && quantity === 1)}
+                          disabled={isAdding || isInReorder || (!isInCart && quantity === 1)}
                           onClick={() => onQuantityChange(product.id, -1)}
                         >
                           −
                         </button>
                         <QuantityInput
                           value={quantity}
-                          disabled={isAdding}
+                          disabled={isAdding || isInReorder}
                           label={`${product.name} quantity`}
                           onCommit={(next) => onQuantitySet(product.id, next)}
                         />
@@ -250,7 +254,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                           type="button"
                           className="grid h-full min-w-0 place-items-center bg-background p-0 text-foreground hover:bg-muted"
                           aria-label={`Increase ${product.name} quantity`}
-                          disabled={isAdding}
+                          disabled={isAdding || isInReorder}
                           onClick={() => onQuantityChange(product.id, 1)}
                         >
                           +
@@ -259,17 +263,17 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                       <button
                         type="button"
                         aria-label={
-                          isInCart
+                          reorderMode ? t(actionLabel) : isInCart
                             ? `${product.name} added to cart`
                             : `Add ${product.name} to cart`
                         }
-                        disabled={isAdding || isInCart}
+                        disabled={isAdding || isInCart || isInReorder}
                         aria-busy={isAdding}
-                        className={`${buttonClass} min-w-0 max-lg:gap-1 max-lg:px-1 max-lg:text-[10px] max-lg:leading-tight max-lg:whitespace-normal lg:min-w-28 ${isInCart ? "bg-secondary text-secondary-foreground" : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"}`}
+                        className={`${buttonClass} min-w-0 max-lg:gap-1 max-lg:px-1 max-lg:text-[10px] max-lg:leading-tight max-lg:whitespace-normal lg:min-w-28 ${isInCart || isInReorder ? "bg-secondary text-secondary-foreground" : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"}`}
                         onClick={() => onAddToCart(product)}
                       >
-                        {isAdding ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : <ShoppingCart className="size-3.5 shrink-0" />}
-                        <span>{t(isInCart ? "addedToCart" : "addToCart")}</span>
+                        {isAdding ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : <ActionIcon className="size-3.5 shrink-0" />}
+                        <span>{t(actionLabel)}</span>
                       </button>
                     </div>
                   </td>

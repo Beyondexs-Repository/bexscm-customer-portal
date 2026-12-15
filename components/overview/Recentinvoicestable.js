@@ -12,6 +12,7 @@ import { LoadingState } from "@/components/ui/loading-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { can } from "@/lib/permissions"
+import { normalizeOrderNumber } from "@/lib/reorder-draft"
 import { cn } from "@/lib/utils"
 import { GetCustomerOrders } from "@/redux/slices/getSlice"
 
@@ -99,9 +100,9 @@ export default function RecentOrdersTable() {
 
   const displayOrders = useMemo(
     () => recentOrders.map((order, index) => {
-      const orderNumber = String(
-        order.orderNumber ?? order.OrderNumber ?? order.orderNo ?? order.SOPNUMBE ?? order.id ?? "—",
-      ).trim()
+      const orderNumber = normalizeOrderNumber(
+        order.orderNumber ?? order.OrderNumber ?? order.orderNo ?? order.SOPNUMBE ?? order.gpOrderNumber ?? order.id ?? order.orderId,
+      )
       const status = String(order.status ?? order.Status ?? "—").trim()
       const deliveryDate = order.deliveryDate ?? order.DeliveryDate ?? order.reqDate ?? order.REQDATE
       const statusKey = `status.${status.toLowerCase()}`
@@ -109,7 +110,8 @@ export default function RecentOrdersTable() {
       return {
         key: order.id ?? order.orderNumber ?? `${orderNumber}-${index}`,
         orderId: String(order.id ?? order.orderId ?? orderNumber),
-        orderNumber,
+        orderNumber: orderNumber || "—",
+        orderHref: orderNumber ? `/my-orders?id=${encodeURIComponent(orderNumber)}` : "/my-orders",
         placedOn: formatDate(order.orderDate, locale),
         deliveryDate: formatDate(deliveryDate, locale),
         orderType: order.type ?? order.createType ?? order.source ?? order.Source ?? "—",
@@ -138,7 +140,7 @@ export default function RecentOrdersTable() {
       const orderNumber = normalizeReference(order.orderNumber)
       const orderId = normalizeReference(order.orderId)
       const details = orders.find((candidate) => orderNumber &&
-        [candidate.orderNumber, candidate.gpOrderNumber].some((number) => normalizeReference(number) === orderNumber),
+        [candidate.orderNumber, candidate.gpOrderNumber].some((number) => normalizeOrderNumber(number).toLowerCase() === orderNumber),
       ) ?? orders.find((candidate) => orderId &&
         [candidate.id, candidate.orderId].some((id) => normalizeReference(id) === orderId),
       )
@@ -148,7 +150,7 @@ export default function RecentOrdersTable() {
         throw new Error("Only delivered orders can be reordered.")
       }
 
-      setReorderOrder({ ...details, displayOrderNumber: order.orderNumber })
+      setReorderOrder({ ...details, displayOrderNumber: order.orderNumber === "—" ? undefined : order.orderNumber })
     } catch (error) {
       if (reorderRequest.current === request) {
         toast.error(typeof error === "string" ? error : error?.Msg || error?.message || "Unable to load order items.")
@@ -212,7 +214,7 @@ export default function RecentOrdersTable() {
                 <div className="min-w-0">
                   <p className="text-[11px] text-muted-foreground">Order No.</p>
                   <Link
-                    href={`/my-orders?id=${encodeURIComponent(order.orderId)}`}
+                    href={order.orderHref}
                     className="block truncate text-sm font-bold after:absolute after:inset-0 after:rounded-xl"
                     aria-label={`View order ${order.orderNumber}`}
                   >
@@ -279,7 +281,7 @@ export default function RecentOrdersTable() {
                   <tr key={order.key} className="transition-colors hover:bg-muted/40">
                     <td className="whitespace-nowrap px-4 py-3 text-xs">
                       <Link
-                        href={`/my-orders?id=${encodeURIComponent(order.orderId)}`}
+                        href={order.orderHref}
                         className="font-semibold text-foreground hover:text-primary hover:underline"
                         aria-label={`View order ${order.orderNumber}`}
                       >

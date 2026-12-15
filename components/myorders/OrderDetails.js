@@ -25,6 +25,7 @@ import { myOrderitemsRating } from "../../redux/slices/postSlice"
 import { GetinvoicePDF } from "../../redux/slices/getSlice"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { normalizeOrderNumber } from "@/lib/reorder-draft"
 import { cn } from "@/lib/utils"
 import { formatCurrency, statusStyles } from "./MyOrders"
 import ProductImage from "@/components/product-image"
@@ -181,7 +182,7 @@ function formatDisplayDate(value) {
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
             <p className="min-w-0 truncate text-xs font-bold text-muted-foreground">
-              {t("orderNumber", { number: order.orderNumber })}
+              {t("orderNumber", { number: normalizeOrderNumber(order.orderNumber || order.gpOrderNumber) })}
             </p>
 
             <Badge className={cn("h-auto shrink-0 px-2 py-0.5 text-[10px] leading-none ring-1", statusStyles[order.statusTone])}>

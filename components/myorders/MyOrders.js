@@ -230,6 +230,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { useSearchParams } from "next/navigation"
 
+import { normalizeOrderNumber } from "@/lib/reorder-draft"
 import { cn } from "@/lib/utils"
 
 import OrderList from "./OrderList"
@@ -371,12 +372,17 @@ export default function MyOrders() {
     setSelectedOrderId(initialOrderId || null)
   }, [initialOrderId])
 
-  const selectedOrder = selectedOrderId
+  const selectedReference = String(selectedOrderId ?? "").trim().toLowerCase()
+  const selectedOrder = selectedReference
     ? filteredOrders.find((order) =>
         [order.id, order.orderId, order.orderNumber, order.gpOrderNumber].some(
-          (value) => String(value ?? "").toLowerCase() === String(selectedOrderId).toLowerCase(),
+          (value) => String(value ?? "").trim().toLowerCase() === selectedReference,
         ),
-      ) || null
+      ) ?? filteredOrders.find((order) =>
+        [order.orderNumber, order.gpOrderNumber, order.id, order.orderId].some(
+          (value) => normalizeOrderNumber(value).toLowerCase() === selectedReference,
+        ),
+      ) ?? null
     : null
 
   const fetchCustomerOrders = async (customerId) => {

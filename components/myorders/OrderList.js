@@ -771,6 +771,7 @@ import PaginationCustom from "@/components/ui/pagination-custom"
 import { cn, formatDeliveryDate } from "@/lib/utils"
 
 import { formatCurrency, statusFilters, statusStyles, typeFilters, isDeliveredOrder, isUpcomingOrder } from "./MyOrders"
+import { normalizeOrderNumber } from "@/lib/reorder-draft"
 
 // function StatCard({ icon: Icon, value, label, tone }) {
 //   return (
@@ -841,7 +842,7 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
           <p className="min-w-0 truncate text-xs font-bold">
-            {t("orderNumber", { number: order.orderNumber })}
+            {t("orderNumber", { number: normalizeOrderNumber(order.orderNumber || order.gpOrderNumber) })}
           </p>
 
           <Badge className={cn("h-auto shrink-0 px-2 py-0.5 text-[10px] leading-none ring-1", statusStyles[String(order.status).trim().toLowerCase() === "open" ? "green" : order.statusTone || "blue"])}>

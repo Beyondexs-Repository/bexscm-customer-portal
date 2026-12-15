@@ -1,9 +1,11 @@
 "use client"
 
+import { Suspense } from "react"
 import { usePathname } from "next/navigation"
 import { AuthGuard } from "@/components/auth-guard"
 import { AppSidebar } from "@/components/app-sidebar"
 import { FooterNav } from "@/components/FooterNav"
+import { ResumeReorderDialog } from "@/components/myorders/ReorderDialog"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import routes from "@/data/routes.json"
@@ -41,6 +43,9 @@ export function PortalLayout({ children }) {
           </div>
 
           <FooterNav inFlow={isCatalogPage} />
+          <Suspense fallback={null}>
+            <ResumeReorderDialog />
+          </Suspense>
         </SidebarInset>
       </SidebarProvider>
     </AuthGuard>

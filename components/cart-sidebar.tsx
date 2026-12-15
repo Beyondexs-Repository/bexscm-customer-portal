@@ -453,7 +453,7 @@ export function CartSidebar({
                               aria-label={t("remove", { name: item.name })}
                               onClick={() => onRemove?.(item.id)}
                             >
-                              <Trash2Icon />
+                              <Trash2Icon className="text-destructive" />
                             </Button>
                           </div>
 

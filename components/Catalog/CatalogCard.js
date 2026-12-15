@@ -180,7 +180,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Package2, ShoppingCart, Star } from "lucide-react";
+import { Check, Loader2, Package2, Plus, ShoppingCart, Star } from "lucide-react";
 import { useQuickOrders } from "@/app/context/app-context";
 import ItemProductImage from "@/components/product-image";
 import { cn } from "@/lib/utils";
@@ -214,8 +214,9 @@ export function ProductImage({ product, compact = false }) {
 
 // export function CatalogCard({ product, selected, onSelect, quantity, isInCart, isAdding, onQuantityChange, onQuantitySet, onAddToCart }) {
   export function CatalogCard({ product, selected, onSelect, quantity, isInCart, isAdding,
-  onQuantityChange, onQuantitySet, onAddToCart, targetGroup, onDirectAdd }) {
+  onQuantityChange, onQuantitySet, onAddToCart, targetGroup, onDirectAdd, reorderMode, isInReorder }) {
 const t = useTranslations("catalog");
+  const actionLabel = isInReorder ? "addedShort" : reorderMode ? "addToReorder" : isInCart ? "addedToCart" : "addToCart";
   const { quickOrders, addProductToQuickOrder, removeProductFromQuickOrder } = useQuickOrders();
   const [orderGuideOpen, setOrderGuideOpen] = useState(false);
   // const isInOrderGuide = quickOrders.some((order) =>
@@ -232,12 +233,13 @@ const t = useTranslations("catalog");
           type="checkbox"
           aria-label={`Select ${product.name}`}
           checked={selected}
+          disabled={isInReorder}
           onChange={onSelect}
           className="absolute left-2 top-2 z-10 size-4 cursor-pointer accent-primary"
         />
         <ProductImage product={product} />
 
-        <TooltipProvider>
+        {!reorderMode && <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -259,7 +261,7 @@ const t = useTranslations("catalog");
               <p>{t("addToOrderGuide")}</p>
             </TooltipContent>
           </Tooltip>
-        </TooltipProvider>
+        </TooltipProvider>}
       </div>
 
       <div className="space-y-2 p-2 lg:space-y-3 lg:p-3">
@@ -270,7 +272,7 @@ const t = useTranslations("catalog");
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild onPointerMove={preventTooltipForVisibleName} onFocus={preventTooltipForVisibleName}>
-                <ProductDetailsLink productId={product.id} className="block truncate text-xs font-bold hover:text-primary lg:text-sm">
+                <ProductDetailsLink productId={reorderMode ? null : product.id} className={cn("block truncate text-xs font-bold lg:text-sm", !reorderMode && "hover:text-primary")}>
                   {product.name}
                 </ProductDetailsLink>
               </TooltipTrigger>
@@ -297,7 +299,7 @@ const t = useTranslations("catalog");
               variant="ghost"
               size="icon-sm"
               aria-label={`Decrease ${product.name} quantity`}
-              disabled={isAdding || (!isInCart && quantity === 1)}
+              disabled={isAdding || isInReorder || (!isInCart && quantity === 1)}
               className="h-full w-full min-w-0 rounded-none bg-background p-0 text-foreground hover:bg-muted"
               onClick={() => onQuantityChange(product.id, -1)}
             >
@@ -305,7 +307,7 @@ const t = useTranslations("catalog");
             </Button>
             <QuantityInput
               value={quantity}
-              disabled={isAdding}
+              disabled={isAdding || isInReorder}
               label={`${product.name} quantity`}
               onCommit={(next) => onQuantitySet(product.id, next)}
               className="rounded-none shadow-none dark:bg-muted/50"
@@ -314,7 +316,7 @@ const t = useTranslations("catalog");
               variant="ghost"
               size="icon-sm"
               aria-label={`Increase ${product.name} quantity`}
-              disabled={isAdding}
+              disabled={isAdding || isInReorder}
               className="h-full w-full min-w-0 rounded-none bg-background p-0 text-foreground hover:bg-muted"
               onClick={() => onQuantityChange(product.id, 1)}
             >
@@ -323,32 +325,38 @@ const t = useTranslations("catalog");
           </div>
 
           <Button
-            variant={isInCart ? "secondary" : "default"}
-            disabled={isAdding || isInCart}
-            aria-label={t(isInCart ? "addedToCart" : "addToCart")}
+            variant={isInCart || isInReorder ? "secondary" : "default"}
+            disabled={isAdding || isInCart || isInReorder}
+            aria-label={t(actionLabel)}
             aria-busy={isAdding}
             className="h-8 min-w-0 gap-1 rounded-md px-1 text-[0.68rem] font-bold leading-tight lg:px-2 lg:text-xs"
             onClick={() => onAddToCart(product)}
           >
             {isAdding ? (
               <Loader2 className="size-3.5 animate-spin" />
+            ) : isInReorder ? (
+              <Check className="size-3.5" />
+            ) : reorderMode ? (
+              <Plus className="size-3.5" />
             ) : (
               <ShoppingCart className={cn("size-3.5", isInCart && "hidden lg:block")} />
             )}
-            <span className="lg:hidden">{t(isInCart ? "addedShort" : "addShort")}</span>
-            <span className="hidden lg:inline">{t(isInCart ? "addedToCart" : "addToCart")}</span>
+            <span className="lg:hidden">{t(isInCart || isInReorder ? "addedShort" : "addShort")}</span>
+            <span className="hidden lg:inline">{t(actionLabel)}</span>
           </Button>
         </div>
       </div>
 
-      <OrderGuidePickerDialog
-        product={product}
-        quickOrders={quickOrders}
-        open={orderGuideOpen}
-        onOpenChange={setOrderGuideOpen}
-        onAdd={addProductToQuickOrder}
-        onRemove={removeProductFromQuickOrder}
-      />
+      {!reorderMode && (
+        <OrderGuidePickerDialog
+          product={product}
+          quickOrders={quickOrders}
+          open={orderGuideOpen}
+          onOpenChange={setOrderGuideOpen}
+          onAdd={addProductToQuickOrder}
+          onRemove={removeProductFromQuickOrder}
+        />
+      )}
     </article>
   );
 }
