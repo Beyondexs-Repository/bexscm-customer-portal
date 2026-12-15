@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit"
 import axios from "axios"
+import { requireCustomerNumber } from "@/lib/customer"
 import { getPastSunday } from "./configSlice";
 
 // ─── Inline API helper (no lib/api dependency — Crea pattern) ───────────────
@@ -384,6 +385,32 @@ export const GetOrderGuideList = createAsyncThunk(
     }
   }
 );
+
+export const GetQuickOrderItems = createAsyncThunk(
+  "overview/GetQuickOrderItems",
+  async (_, { rejectWithValue }) => {
+    try {
+      const custnmbr = requireCustomerNumber()
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems/quickorder/customer/${encodeURIComponent(custnmbr)}`
+
+      const response = await axios.get(URL, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
+
+      const result = response.data
+      if (result?.success === false || !Array.isArray(result?.data)) {
+        throw new Error(result?.Msg || result?.message || "Failed to fetch Quick Order items.")
+      }
+
+      return result.data
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
 
 export const GetoverviewquickorderGuideList = createAsyncThunk(
   "overview/quickorder",

@@ -620,11 +620,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useCart, useQuickOrders } from "@/app/context/app-context"
-import { quickOrderItemsKey } from "@/lib/quick-order-items"
 import { useGuideProducts } from "@/hooks/useGuideProducts"
 import { formatProductPrice } from "@/lib/catalog-products"
-import { GetoverviewquickorderGuideList } from "../../redux/slices/getSlice"
-import { PostCart, PutOrderGuideQuikorders, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
+import { requireCustomerNumber } from "@/lib/customer"
+import { GetoverviewquickorderGuideList, GetQuickOrderItems } from "../../redux/slices/getSlice"
+import { PostCart, PutOrderGuideQuikorders, PutQuickOrderItems, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
 
 const ADDED_KEY = "quickOrder.addedGuideIds"
 
@@ -661,7 +661,7 @@ export default function QuickOrderGuide() {
   const [selectedIds, setSelectedEntryIds] = useState([])
   const [addedGuides, setAddedGuides] = useState(null)
   const [isAddingToCart, setIsAddingToCart] = useState(false)
-  const [removingGuideId, setRemovingGuideId] = useState(null)
+  const [removingEntryId, setRemovingEntryId] = useState(null)
 
   const defaultCartGroupId = (cartGroups.find((group) => group.isDefault) ?? cartGroups[0])?.cartGroupID
   const cartGroupId = selectedCartGroupID ?? defaultCartGroupId ?? null
@@ -672,48 +672,49 @@ export default function QuickOrderGuide() {
     ? cartEntry.guideIds
     : []
 
-  // Fetch order guides and keep only the quick-order ones
   useEffect(() => {
     let ignore = false
 
     async function loadQuickOrders() {
       try {
         setIsLoading(true)
-        const saved = JSON.parse(localStorage.getItem(quickOrderItemsKey()) || "[]")
-        const savedProducts = saved.map((item) => ({
-          ...item,
-          guideName: item.guideName || t("guideFallback", { id: item.guideId }),
-        }))
-        setProducts(savedProducts)
-        setAddedGuides(readAddedGuides())
-        const list = await dispatch(GetoverviewquickorderGuideList()).unwrap()
+        const [itemsResult, guidesResult] = await Promise.allSettled([
+          dispatch(GetQuickOrderItems()).unwrap(),
+          dispatch(GetoverviewquickorderGuideList()).unwrap(),
+        ])
         if (ignore) return
 
-        const guideNames = new Map(list.map((guide) => [String(guide.orderGuideID), guide.name]))
-        setProducts(savedProducts.map((item) => ({
-          ...item,
-          guideName: guideNames.get(String(item.guideId)) || item.guideName,
+        setAddedGuides(readAddedGuides())
+        const items = itemsResult.status === "fulfilled" ? itemsResult.value : []
+        setProducts(items.map((item) => ({
+          id: `item:${item.orderGroupItemId}`,
+          orderGroupItemID: item.orderGroupItemId,
+          sku: String(item.itemNumber ?? "").trim(),
+          name: item.itemName,
+          guideId: String(item.orderGuideId),
+          guideName: item.orderGuideName,
         })))
 
-        const quickGuides = list
+        const list = guidesResult.status === "fulfilled" ? guidesResult.value : []
+        setGuides(list
           .filter((guide) => guide.quickOrder === "Y")
           .map((guide) => ({
             id: String(guide.orderGuideID),
             name: guide.name,
             groupCount: Number(guide.groupCount ?? 0),
             itemsCount: Number(guide.itemsCount ?? 0),
-          }))
+          })))
 
-        setGuides(quickGuides)
+        const failure = [itemsResult, guidesResult].find((result) => result.status === "rejected")
+        if (failure) throw failure.reason
       } catch (error) {
         if (ignore) return
-        console.error("Failed to load quick order guides:", error)
+        console.error("Failed to load Quick Order:", error)
         toast.error(
           typeof error === "string"
             ? error
             : error?.Msg || error?.message || t("toast.loadFailed"),
         )
-        setGuides([])
       } finally {
         if (!ignore) setIsLoading(false)
       }
@@ -749,8 +750,8 @@ export default function QuickOrderGuide() {
   }
 
   async function handleRemoveEntry(entry) {
-    const guideId = entry.id
-    if (removingGuideId || isAddingToCart) return
+    const entryId = entry.id
+    if (removingEntryId || isAddingToCart) return
 
     const userId = localStorage.getItem("loggedInUser")?.trim()
     if (!userId) {
@@ -758,45 +759,51 @@ export default function QuickOrderGuide() {
       return
     }
 
+    const modifyBY = Number.isNaN(Number(userId)) ? userId : Number(userId)
     try {
+      setRemovingEntryId(entryId)
       if (entry.orderGroupItemID) {
-        const remaining = products.filter((item) => item.id !== guideId)
-        localStorage.setItem(quickOrderItemsKey(), JSON.stringify(remaining))
-        setProducts(remaining)
-        setSelectedEntryIds((current) => current.filter((id) => id !== guideId))
+        await dispatch(PutQuickOrderItems({
+          custnmbr: requireCustomerNumber(),
+          orderGroupItemIds: [entry.orderGroupItemID],
+          quickOrder: "N",
+          modifyBY,
+        })).unwrap()
+
+        setProducts((current) => current.filter((item) => item.id !== entryId))
+        setSelectedEntryIds((current) => current.filter((id) => id !== entryId))
         toast.success(t("toast.removed"))
         return
       }
 
-      setRemovingGuideId(guideId)
       await dispatch(PutOrderGuideQuikorders({
-        orderGuideID: Number(guideId),
+        orderGuideID: Number(entryId),
         quickOrder: "N",
-        modifyBY: Number.isNaN(Number(userId)) ? userId : Number(userId),
+        modifyBY,
       })).unwrap()
 
-      setGuides((current) => current.filter((guide) => guide.id !== guideId))
-      setSelectedEntryIds((current) => current.filter((id) => id !== guideId))
+      setGuides((current) => current.filter((guide) => guide.id !== entryId))
+      setSelectedEntryIds((current) => current.filter((id) => id !== entryId))
       if (addedGuides) {
         const byCart = Object.fromEntries(Object.entries(addedGuides.byCart).map(([key, entry]) => [
           key,
-          { ...entry, guideIds: entry.guideIds.filter((id) => id !== guideId) },
+          { ...entry, guideIds: entry.guideIds.filter((id) => id !== entryId) },
         ]))
         saveAddedGuides({ ...addedGuides, byCart })
       }
       setQuickOrders((current) => current.map((guide) =>
-        String(guide.id) === guideId ? { ...guide, quickOrder: "N" } : guide,
+        String(guide.id) === entryId ? { ...guide, quickOrder: "N" } : guide,
       ))
       toast.success(t("toast.removed"))
     } catch (error) {
       toast.error(typeof error === "string" ? error : error?.Msg || error?.message || t("toast.removeFailed"))
     } finally {
-      setRemovingGuideId(null)
+      setRemovingEntryId(null)
     }
   }
 
   async function handleAddToCart() {
-    if ((!pendingIds.length && !pendingProducts.length) || isAddingToCart || removingGuideId) return
+    if ((!pendingIds.length && !pendingProducts.length) || isAddingToCart || removingEntryId) return
 
     const custNmbr = localStorage.getItem("custnmbr")
     if (!custNmbr) {
@@ -862,14 +869,16 @@ export default function QuickOrderGuide() {
 
   function renderList(visibleEntries, expanded = false) {
     const visibleIds = visibleEntries.map((entry) => entry.id)
-    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id))
+    const hasEntries = visibleIds.length > 0
+    const showActions = !isLoading && hasEntries
+    const allSelected = hasEntries && visibleIds.every((id) => selectedIds.includes(id))
 
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 p-2.5">
-        <div className={expanded ? "flex min-h-0 flex-1 flex-col" : "flex h-[12.75rem] shrink-0 flex-col"}>
+        <div className={`flex flex-col ${expanded ? "min-h-0 flex-1" : showActions ? "h-[12.75rem] shrink-0" : "min-h-[12.75rem] flex-1"}`}>
           {isLoading ? (
             <LoadingState className="min-h-0 flex-1">{t("loading")}</LoadingState>
-          ) : visibleEntries.length > 0 ? (
+          ) : hasEntries ? (
             <div className="-mr-[5px] min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-[5px]">
               <div className={expanded ? "grid grid-cols-1 auto-rows-[5rem] gap-2" : "grid grid-cols-1 auto-rows-[4rem] gap-1.5"}>
                 {visibleEntries.map((entry) => {
@@ -934,7 +943,7 @@ export default function QuickOrderGuide() {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button type="button" variant="ghost" size="icon-sm" aria-label={t("guideActionsAria", { name: entry.name })}>
-                              {removingGuideId === entry.id ? <Loader2 className="animate-spin" /> : <MoreVertical />}
+                              {removingEntryId === entry.id ? <Loader2 className="animate-spin" /> : <MoreVertical />}
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
@@ -945,7 +954,7 @@ export default function QuickOrderGuide() {
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              disabled={Boolean(removingGuideId) || isAddingToCart}
+                              disabled={Boolean(removingEntryId) || isAddingToCart}
                               onSelect={() => handleRemoveEntry(entry)}
                             >
                               <X />
@@ -969,44 +978,49 @@ export default function QuickOrderGuide() {
               <p className="mt-1 max-w-48 text-xs leading-relaxed text-muted-foreground">
                 {t("emptyDescription")}
               </p>
+              <Button asChild size="sm" className="mt-3">
+                <Link href="/order-guide">{t("openOrderGuide")}</Link>
+              </Button>
             </div>
           )}
         </div>
 
-        <div className="mt-auto grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-2 border-t pt-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
-            disabled={!visibleEntries.length || isAddingToCart}
-            onClick={() => setSelectedEntryIds((current) => allSelected
-              ? current.filter((id) => !visibleIds.includes(id))
-              : [...new Set([...current, ...visibleIds])]
-            )}
-          >
-            {allSelected ? t("clearAll") : t("selectAll")}
-          </Button>
+        {showActions && (
+          <div className="mt-auto grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-2 border-t pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
+              disabled={isAddingToCart}
+              onClick={() => setSelectedEntryIds((current) => allSelected
+                ? current.filter((id) => !visibleIds.includes(id))
+                : [...new Set([...current, ...visibleIds])]
+              )}
+            >
+              {allSelected ? t("clearAll") : t("selectAll")}
+            </Button>
 
-          <Button
-            type="button"
-            className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
-            size="sm"
-            disabled={selectedIds.length === 0 || selectedAllAdded || isAddingToCart || Boolean(removingGuideId)}
-            onClick={handleAddToCart}
-          >
-            {isAddingToCart ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <ShoppingCart className="size-4" />
-            )}
-            {isAddingToCart
-              ? t("adding")
-              : selectedAllAdded
-                ? t("added")
-                : pendingCount ? t("addCountToCart", { count: pendingCount }) : t("addToCart")}
-          </Button>
-        </div>
+            <Button
+              type="button"
+              className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
+              size="sm"
+              disabled={selectedIds.length === 0 || selectedAllAdded || isAddingToCart || Boolean(removingEntryId)}
+              onClick={handleAddToCart}
+            >
+              {isAddingToCart ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <ShoppingCart className="size-4" />
+              )}
+              {isAddingToCart
+                ? t("adding")
+                : selectedAllAdded
+                  ? t("added")
+                  : pendingCount ? t("addCountToCart", { count: pendingCount }) : t("addToCart")}
+            </Button>
+          </div>
+        )}
       </div>
     )
   }

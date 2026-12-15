@@ -23,7 +23,7 @@ export function useGuideProducts(products) {
     const item = catalog.get(sku)
     if (!sku || !item) return product
 
-    // Quick Order stores a snapshot. Prefer live guide details over catalog fallbacks.
+    // Quick Order uses catalog details. For order guides, use the catalog as a fallback.
     const [primary, fallback] = product.guideId ? [item, product] : [product, item]
     return {
       ...product,

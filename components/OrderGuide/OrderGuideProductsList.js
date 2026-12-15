@@ -12048,11 +12048,11 @@
 //without group like all orderguidegroups displaying list 
 
 "use client";
-import { quickOrderItemsKey } from "@/lib/quick-order-items";
+import { requireCustomerNumber } from "@/lib/customer";
 import { useGuideProducts } from "@/hooks/useGuideProducts";
 import { formatProductPrice } from "@/lib/catalog-products";
 import { useDispatch } from "react-redux";
-import { PutItemSequence, PostCart, DeleteOrderGroupItem, Essentialupdate, Notesupdate } from "../../redux/slices/postSlice";
+import { PutItemSequence, PostCart, DeleteOrderGroupItem, Essentialupdate, Notesupdate, PutQuickOrderItems } from "../../redux/slices/postSlice";
 import { useEffect, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
@@ -13131,6 +13131,7 @@ export function OrderGuideProductsList({
   const tCart = useTranslations("cart");
   const [isReordering, setIsReordering] = useState(false);
   const [isDeletingProduct, setIsDeletingProduct] = useState(false);
+  const [isUpdatingQuickOrder, setIsUpdatingQuickOrder] = useState(false);
   const { items, incrementItem, decrementItem, fetchCustomerCart } =
     useCart();
 
@@ -13231,31 +13232,48 @@ export function OrderGuideProductsList({
     setRole(localStorage.getItem("roles"));
   }, []);
 
-  function addSelectedToQuickOrder() {
-    try {
-      const key = quickOrderItemsKey();
-      const saved = JSON.parse(localStorage.getItem(key) || "[]");
-      const items = new Map(saved.map((item) => [item.id, item]));
+  async function addSelectedToQuickOrder() {
+    if (isUpdatingQuickOrder || !selectedCount) return;
+    const loggedInUser = localStorage.getItem("loggedInUser")?.trim();
+    if (!loggedInUser) {
+      toast.error("Unable to identify the logged-in user.");
+      return;
+    }
 
-      for (const product of selectedProducts) {
-        const sku = getCartProductId(product);
-        const id = "item:" + sku;
-        const orderGroupItemID = Number(product.orderGroupItemID);
-        if (!orderGroupItemID) throw new Error("Refresh the order guide and try again.");
-        const { name, price, unit, packSize, image } = product;
-        items.set(id, {
-          id, sku, name, price, unit, packSize, image, orderGroupItemID,
-          guideId: selectedOrder.id, guideName: selectedOrder.name,
-        });
+    try {
+      const custnmbr = requireCustomerNumber();
+      const orderGroupItemIds = selectedProducts.map((product) => Number(product.orderGroupItemID));
+      if (orderGroupItemIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+        throw new Error("Refresh the order guide and try again.");
       }
 
-      localStorage.setItem(key, JSON.stringify([...items.values()]));
-      setSelection({ group: selectionKey, ids: [] });
-      const added = items.size - saved.length;
-      if (added) toast.success(`Added ${added} ${added === 1 ? "item" : "items"} to Quick Order.`);
-      else toast.info("Selected items are already in Quick Order.");
+      setIsUpdatingQuickOrder(true);
+      const { updatedCount, notFoundIds } = await dispatch(PutQuickOrderItems({
+        custnmbr,
+        orderGroupItemIds,
+        quickOrder: "Y",
+        modifyBY: Number.isNaN(Number(loggedInUser)) ? loggedInUser : Number(loggedInUser),
+      })).unwrap();
+
+      const missingIds = new Set(notFoundIds?.map(Number));
+      const savedIds = new Set(selectedProducts
+        .filter((product) => !missingIds.has(Number(product.orderGroupItemID)))
+        .map((product) => product.id));
+      setSelection((current) => current.group === selectionKey
+        ? { ...current, ids: current.ids.filter((id) => !savedIds.has(id)) }
+        : current);
+
+      if (missingIds.size) {
+        toast.warning(`${updatedCount} added to Quick Order. ${missingIds.size} could not be found.`);
+      } else if (updatedCount > 0) {
+        toast.success(`Added ${updatedCount} ${updatedCount === 1 ? "item" : "items"} to Quick Order.`);
+      } else {
+        toast.info("Selected items are already in Quick Order.");
+      }
     } catch (error) {
-      toast.error(error.message || "Unable to add items to Quick Order.");
+      toast.error(typeof error === "string" ? error : error?.Msg || error?.message || "Unable to add items to Quick Order.");
+    } finally {
+      setIsUpdatingQuickOrder(false);
     }
   }
 
@@ -14356,8 +14374,8 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
 
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:self-center">
             {canAddProducts && selectedCount > 0 && (
-              <Button size="sm" className="h-9 grow sm:h-8 sm:grow-0" onClick={addSelectedToQuickOrder}>
-                <Plus className="size-4" />
+              <Button size="sm" className="h-9 grow sm:h-8 sm:grow-0" disabled={isUpdatingQuickOrder} onClick={addSelectedToQuickOrder}>
+                {isUpdatingQuickOrder ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
                 Add to Quick Order
               </Button>
             )}
