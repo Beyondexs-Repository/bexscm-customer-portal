@@ -633,8 +633,7 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   BadgeCheckIcon,
@@ -643,7 +642,6 @@ import {
   ChevronDownIcon,
   CircleAlertIcon,
   Clock3Icon,
-  LogOutIcon,
   MessageCircleIcon,
   MoreVerticalIcon,
   SearchIcon,
@@ -657,18 +655,14 @@ import { toast } from "sonner"
 import { useDispatch } from "react-redux"
 import { proceedtoCheckoutPOST } from "../redux//slices/postSlice"
 import { cn } from "@/lib/utils"
-import { clearSession } from "@/lib/auth"
 import { getNotificationPreferences, useNotificationPreferences, type NotificationPreference } from "@/lib/notification-preferences"
 import { useCart } from "@/app/context/app-context"
 import { CartSidebar } from "@/components/cart-sidebar"
-import { AccountMenuPreferences } from "@/components/nav-user"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { NavUser } from "@/components/nav-user"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
@@ -677,12 +671,6 @@ import { LocationSwitcher } from "./location-switcher";
 
 const CUTOFF_TIME = "8:00 AM"
 const CUTOFF_DATE = "6/6"
-const DEFAULT_PROFILE = {
-  firstName: "Crate",
-  lastName: "Inc",
-  email: "hello@crateinc.com",
-  avatar: "",
-}
 
 // const HEADER_ROUTES = [
 //   ["/", "Overview", "View account activity, recent orders, and shortcuts"],
@@ -739,7 +727,7 @@ function getHeader(pathname: string) {
 }
 
 
-type HeaderProfile = typeof DEFAULT_PROFILE
+type HeaderProfile = { firstName: string; lastName: string; email: string; avatar: string }
 
 type HeaderNotification = {
   id: string
@@ -780,16 +768,8 @@ const SAMPLE_NOTIFICATIONS: HeaderNotification[] = [
   },
 ]
 
-function getFullName(profile: HeaderProfile) {
-  return [profile.firstName, profile.lastName].filter(Boolean).join(" ")
-}
-
-function getInitials(profile: HeaderProfile) {
-  return `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`.toUpperCase()
-}
-
 const headerActionClassName =
-  "relative flex size-11 shrink-0 items-center justify-center rounded-full bg-background outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+  "relative flex size-11 shrink-0 items-center justify-center rounded-full bg-transparent outline-none transition-colors hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring"
 
 const headerActionBadgeClassName =
   "absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground"
@@ -885,7 +865,6 @@ function SiteHeader({
 }: React.PropsWithChildren<React.ComponentProps<"header"> & {
   initialProfile?: Partial<HeaderProfile> | null
 }>) {
-  const router = useRouter()
   const dispatch = useDispatch<any>()
   const pathname = usePathname()
   const t = useTranslations("header")
@@ -900,13 +879,6 @@ const description = headerKey ? tPage(`${headerKey}.description`) : ""
   const isMessagesPage = pathname === "/messages"
   const canSearchMessages = true
   const canClearChat = true
-  const profileUrl = "/profile"
-  const profile: HeaderProfile = {
-    ...DEFAULT_PROFILE,
-    ...initialProfile,
-  }
-  const profileName = getFullName(profile)
-  const profileInitials = getInitials(profile)
   const {
     items = [],
     itemCount = 0,
@@ -1081,11 +1053,6 @@ async function handleCheckout() {
       document.removeEventListener("pointerdown", handlePointerDown)
     }
   }, [calendarOpen])
-
-  function handleLogout() {
-    clearSession()
-    router.replace("/login")
-  }
 
   function dispatchMessagesAction(action: "search" | "clear") {
     window.dispatchEvent(new CustomEvent(`aloha-messages-${action}`))
@@ -1277,7 +1244,7 @@ async function handleCheckout() {
               className={headerActionClassName}
               aria-label={unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications")}
             >
-              <span aria-hidden="true" className="icon-badge size-9">
+              <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-blue-50 text-brand dark:bg-blue-400/15">
                 <BellIcon className="size-5" />
               </span>
               {unreadCount > 0 && (
@@ -1348,7 +1315,7 @@ async function handleCheckout() {
             aria-label={t("openCart")}
             aria-describedby={cartItemCountId}
           >
-            <span aria-hidden="true" className="icon-badge size-9">
+            <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-blue-50 text-brand dark:bg-blue-400/15">
               <ShoppingCartIcon className="size-5" />
             </span>
             <span aria-hidden="true" className={headerActionBadgeClassName}>
@@ -1357,52 +1324,7 @@ async function handleCheckout() {
             <span id={cartItemCountId} className="sr-only">{tCart("itemsLabel", { count: itemCount })}</span>
           </button>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className={cn(headerActionClassName, "@min-[900px]/header:hidden")}
-              aria-label={t("openProfileMenu")}
-            >
-              <Avatar>
-                <AvatarImage src={profile.avatar} alt={profileName} />
-                <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
-                  {profileInitials}
-                </AvatarFallback>
-              </Avatar>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
-            <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-3 px-2.5 py-2 text-left text-sm">
-                <Avatar className="size-9">
-                  <AvatarImage src={profile.avatar} alt={profileName} />
-                  <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
-                    {profileInitials}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="truncate font-medium">{profileName}</span>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild className="cursor-pointer gap-2 px-2.5 py-2">
-                <Link href={profileUrl}>
-                  <BadgeCheckIcon className="text-brand" />
-                  {t("myProfile")}
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <AccountMenuPreferences />
-            <DropdownMenuItem
-              variant="destructive"
-              className="mt-1.5 cursor-pointer gap-2 bg-destructive/4 px-2.5 py-2 data-[variant=destructive]:focus:bg-destructive/7 dark:data-[variant=destructive]:focus:bg-destructive/12"
-              onClick={handleLogout}
-            >
-              <LogOutIcon className="text-destructive" />
-              {t("logOut")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <NavUser initialProfile={initialProfile} className={headerActionClassName} />
         {children}
       </div>
       <CartSidebar

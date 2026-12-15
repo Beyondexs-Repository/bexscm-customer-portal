@@ -16,7 +16,7 @@
     "overview": "Overview",
     "orderGuide": "Order Guide",
     "catalog": "Catalog",
-    "myOrders": "My Orders",
+    "myOrders": "Orders",
     "metrics": "Metrics",
     "invoices": "Invoices",
     "messages": "Chat",
@@ -75,7 +75,7 @@
       "description": "View and manage store employees"
     },
     "profile": {
-      "title": "Profile",
+      "title": "Settings",
       "description": "Manage your account and contact information"
     }
   },
@@ -89,7 +89,7 @@
     "cutoffTime": "Cutoff Time",
     "prev": "Prev",
     "next": "Next",
-    "myProfile": "Manage account",
+    "settings": "Settings",
     "logOut": "Log out",
     "openProfileMenu": "Open profile menu",
     "openCart": "Open cart",
@@ -183,7 +183,7 @@
       "description": "View and manage your orders"
     },
     "profile": {
-      "title": "Manage account",
+      "title": "Settings",
       "description": "View and update account details and preferences"
     },
     "messages": {
@@ -207,7 +207,7 @@
     "viewOrders": "View Orders"
   },
   "profilePage": {
-    "title": "Profile",
+    "title": "Settings",
     "description": "Manage your personal details, preferences, and account settings.",
     "active": "Active",
     "inactive": "Inactive",
@@ -354,7 +354,7 @@
     "ordersDelivered": "Orders Delivered",
     "upcomingOrders": "Upcoming Orders",
     "totalSpend": "Total Spend",
-    "recentOrders": "Order history",
+    "recentOrders": "My Orders",
     "filterHint": "Filter by status, order type, or sort direction.",
     "orderType": "Order Type",
     "allTypes": "All Types",
@@ -570,6 +570,7 @@
     }
   },
   "recentInvoices": {
+    "reorder": "Reorder",
     "title": "Recent Invoices",
     "description": "View and manage your latest orders",
     "viewAll": "View all",
@@ -597,9 +598,12 @@
     }
   },
   "quickOrderGuide": {
-    "title": "Quick Order Guides",
-    "description": "Select guides to add their products",
-    "openGuidesAria": "Open order guides",
+    "title": "Quick Order",
+    "description": "Items you add from Order Guide appear here.",
+    "openGuidesAria": "View all Quick Order items",
+    "all": "All",
+    "guideFallback": "Order Guide {id}",
+    "addCountToCart": "Add {count} to cart",
     "selectGuideAria": "Select {name}",
     "guideActionsAria": "Actions for {name}",
     "view": "View",
@@ -608,18 +612,18 @@
     "groups": "{count, plural, one {# group} other {# groups}}",
     "products": "{count, plural, one {# product} other {# products}}",
     "added": "Added",
-    "emptyTitle": "No Quick Order Guides Yet",
-    "emptyDescription": "Add a guide to Quick Order to see it here.",
+    "emptyTitle": "No items yet",
+    "emptyDescription": "Open Order Guide and add items to Quick Order.",
     "selectAll": "Select all",
     "clearAll": "Clear all",
     "addToCart": "Add to cart",
     "adding": "Adding...",
     "toast": {
-      "loadFailed": "Failed to load quick order guides.",
+      "loadFailed": "Unable to load Quick Order.",
       "customerNotFound": "Unable to identify the customer.",
       "userNotFound": "Unable to identify the logged-in user.",
-      "removed": "Removed from Quick Order Guides.",
-      "removeFailed": "Unable to remove this guide from Quick Order Guides.",
+      "removed": "Removed from Quick Order.",
+      "removeFailed": "Unable to remove this guide from Quick Order.",
       "addedSkipped": "{added} added, {skipped} skipped",
       "itemsAdded": "{count} item(s) added to cart",
       "addedToCart": "Added to cart",

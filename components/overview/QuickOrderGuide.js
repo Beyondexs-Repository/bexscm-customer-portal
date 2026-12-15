@@ -599,7 +599,6 @@ import { useDispatch } from "react-redux"
 import { useTranslations } from "next-intl"
 import {
   BookOpen,
-  ChevronRight,
   Eye,
   FolderOpen,
   Loader2,
@@ -608,6 +607,9 @@ import {
   X,
 } from "lucide-react"
 import { toast } from "sonner"
+import QuickOrderModal from "./QuickOrderModal"
+import ProductImage from "@/components/product-image"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -618,9 +620,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useCart, useQuickOrders } from "@/app/context/app-context"
-// import { GetOrderGuideList } from "../../redux/slices/getSlice"
+import { quickOrderItemsKey } from "@/lib/quick-order-items"
+import { useGuideProducts } from "@/hooks/useGuideProducts"
+import { formatProductPrice } from "@/lib/catalog-products"
 import { GetoverviewquickorderGuideList } from "../../redux/slices/getSlice"
-import { PutOrderGuideQuikorders, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
+import { PostCart, PutOrderGuideQuikorders, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
 
 const ADDED_KEY = "quickOrder.addedGuideIds"
 
@@ -650,8 +654,11 @@ export default function QuickOrderGuide() {
   const { setQuickOrders } = useQuickOrders()
 
   const [guides, setGuides] = useState([])
+  const [products, setProducts] = useState([])
+  const quickProducts = useGuideProducts(products)
+  const entries = [...quickProducts, ...guides]
   const [isLoading, setIsLoading] = useState(true)
-  const [selectedGuideIds, setSelectedGuideIds] = useState([])
+  const [selectedIds, setSelectedEntryIds] = useState([])
   const [addedGuides, setAddedGuides] = useState(null)
   const [isAddingToCart, setIsAddingToCart] = useState(false)
   const [removingGuideId, setRemovingGuideId] = useState(null)
@@ -672,13 +679,24 @@ export default function QuickOrderGuide() {
     async function loadQuickOrders() {
       try {
         setIsLoading(true)
-        // const list = await dispatch(GetOrderGuideList()).unwrap()
-const list = await dispatch(GetoverviewquickorderGuideList()).unwrap()
+        const saved = JSON.parse(localStorage.getItem(quickOrderItemsKey()) || "[]")
+        const savedProducts = saved.map((item) => ({
+          ...item,
+          guideName: item.guideName || t("guideFallback", { id: item.guideId }),
+        }))
+        setProducts(savedProducts)
+        setAddedGuides(readAddedGuides())
+        const list = await dispatch(GetoverviewquickorderGuideList()).unwrap()
         if (ignore) return
+
+        const guideNames = new Map(list.map((guide) => [String(guide.orderGuideID), guide.name]))
+        setProducts(savedProducts.map((item) => ({
+          ...item,
+          guideName: guideNames.get(String(item.guideId)) || item.guideName,
+        })))
 
         const quickGuides = list
           .filter((guide) => guide.quickOrder === "Y")
-          .slice(0, 4)
           .map((guide) => ({
             id: String(guide.orderGuideID),
             name: guide.name,
@@ -686,9 +704,7 @@ const list = await dispatch(GetoverviewquickorderGuideList()).unwrap()
             itemsCount: Number(guide.itemsCount ?? 0),
           }))
 
-  console.log("Quick Order Guides:", quickGuides) // Debugging line to check the fetched guides
-setGuides(quickGuides)
-setAddedGuides(readAddedGuides())
+        setGuides(quickGuides)
       } catch (error) {
         if (ignore) return
         console.error("Failed to load quick order guides:", error)
@@ -718,27 +734,22 @@ setAddedGuides(readAddedGuides())
     }
   }
 
-  const visibleGuideIds = guides.map((guide) => guide.id)
-  const selectedIds = selectedGuideIds.filter((id) => visibleGuideIds.includes(id))
-  const allSelected = guides.length > 0 && selectedIds.length === guides.length
+  const cartSkus = new Set(cartItems.map((item) => String(item.itemNumber || item.sku || item.id).trim()))
+  const pendingProducts = products.filter((item) => selectedIds.includes(item.id) && !cartSkus.has(item.sku))
+  const pendingIds = guides.filter((guide) => selectedIds.includes(guide.id) && !addedGuideIds.includes(guide.id)).map((guide) => guide.id)
+  const pendingCount = pendingProducts.length + pendingIds.length
+  const selectedAllAdded = selectedIds.length > 0 && pendingCount === 0
 
-  // Only guides not yet added get sent to the API
-  const pendingIds = selectedIds.filter((id) => !addedGuideIds.includes(id))
-  const selectedAllAdded = selectedIds.length > 0 && pendingIds.length === 0
-
-  function toggleGuide(guideId) {
-    setSelectedGuideIds((current) =>
+  function toggleEntry(guideId) {
+    setSelectedEntryIds((current) =>
       current.includes(guideId)
         ? current.filter((id) => id !== guideId)
         : [...current, guideId],
     )
   }
 
-  function toggleAllGuides() {
-    setSelectedGuideIds(allSelected ? [] : visibleGuideIds)
-  }
-
-  async function handleRemoveGuide(guideId) {
+  async function handleRemoveEntry(entry) {
+    const guideId = entry.id
     if (removingGuideId || isAddingToCart) return
 
     const userId = localStorage.getItem("loggedInUser")?.trim()
@@ -748,6 +759,15 @@ setAddedGuides(readAddedGuides())
     }
 
     try {
+      if (entry.orderGroupItemID) {
+        const remaining = products.filter((item) => item.id !== guideId)
+        localStorage.setItem(quickOrderItemsKey(), JSON.stringify(remaining))
+        setProducts(remaining)
+        setSelectedEntryIds((current) => current.filter((id) => id !== guideId))
+        toast.success(t("toast.removed"))
+        return
+      }
+
       setRemovingGuideId(guideId)
       await dispatch(PutOrderGuideQuikorders({
         orderGuideID: Number(guideId),
@@ -756,7 +776,7 @@ setAddedGuides(readAddedGuides())
       })).unwrap()
 
       setGuides((current) => current.filter((guide) => guide.id !== guideId))
-      setSelectedGuideIds((current) => current.filter((id) => id !== guideId))
+      setSelectedEntryIds((current) => current.filter((id) => id !== guideId))
       if (addedGuides) {
         const byCart = Object.fromEntries(Object.entries(addedGuides.byCart).map(([key, entry]) => [
           key,
@@ -776,7 +796,7 @@ setAddedGuides(readAddedGuides())
   }
 
   async function handleAddToCart() {
-    if (pendingIds.length === 0 || isAddingToCart || removingGuideId) return
+    if ((!pendingIds.length && !pendingProducts.length) || isAddingToCart || removingGuideId) return
 
     const custNmbr = localStorage.getItem("custnmbr")
     if (!custNmbr) {
@@ -787,18 +807,23 @@ setAddedGuides(readAddedGuides())
     try {
       setIsAddingToCart(true)
 
-      const result = await dispatch(
-        QuickOrdeguidetocartPOST({
-          data: {
-            custNmbr,
-            orderGuideIDs: pendingIds.map(Number),
-            cartGroupId,
-          },
-        }),
-      ).unwrap()
+      const requests = []
+      if (pendingProducts.length) {
+        const orderGroupItemIds = pendingProducts.map((item) => item.orderGroupItemID)
+        requests.push(dispatch(PostCart({ data: { custNmbr, orderGroupItemIds, cartGroupId } })).unwrap())
+      }
+      if (pendingIds.length) {
+        const orderGuideIDs = pendingIds.map(Number)
+        requests.push(dispatch(QuickOrdeguidetocartPOST({ data: { custNmbr, orderGuideIDs, cartGroupId } })).unwrap())
+      }
 
-      const added = result?.totalAdded ?? result?.added?.length
-      const skipped = result?.skipped?.length ?? 0
+      const results = await Promise.allSettled(requests)
+      const updatedCart = await fetchCustomerCart(custNmbr)
+      const failure = results.find((result) => result.status === "rejected")
+      if (failure) throw failure.reason
+
+      const added = results.reduce((sum, { value }) => sum + Number(value.totalAdded ?? value.added?.length ?? 0), 0)
+      const skipped = results.reduce((sum, { value }) => sum + (value.skipped?.length ?? 0), 0)
       if (Number(added) === 0) {
         if (skipped > 0) toast.warning(t("toast.addedSkipped", { added, skipped }))
         else toast.error(t("toast.addFailed"))
@@ -806,11 +831,10 @@ setAddedGuides(readAddedGuides())
       }
 
       // Keep the Added marker only while these cart lines still exist.
-      const updatedCart = await fetchCustomerCart(custNmbr)
       const lineIds = updatedCart?.filter((item) =>
         cartGroupId === null || String(item.cartGroupID ?? defaultCartGroupId) === cartKey,
       ).map(getCartLineId)
-      if (lineIds?.length) {
+      if (pendingIds.length && lineIds?.length) {
         const byCart = addedGuides?.custNmbr === custNmbr ? addedGuides.byCart : {}
         const guideIds = Array.from(new Set([...addedGuideIds, ...pendingIds]))
         saveAddedGuides({ custNmbr, byCart: { ...byCart, [cartKey]: { guideIds, lineIds } } })
@@ -822,7 +846,7 @@ setAddedGuides(readAddedGuides())
           added > 0 ? t("toast.itemsAdded", { count: added }) : t("toast.addedToCart"),
         )
 
-      setSelectedGuideIds([])
+      setSelectedEntryIds([])
       setCartOpen?.(true) // open the cart sidebar (no-op if not wired up in app-context)
     } catch (error) {
       console.error("Quick order add to cart failed:", error)
@@ -836,123 +860,137 @@ setAddedGuides(readAddedGuides())
     }
   }
 
-  return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="icon-badge size-10">
-            <BookOpen className="size-5" />
-          </div>
+  function renderList(visibleEntries, expanded = false) {
+    const visibleIds = visibleEntries.map((entry) => entry.id)
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id))
 
-          <div className="min-w-0">
-            <h2 className="text-base font-bold sm:text-lg">{t("title")}</h2>
-            <p className="truncate text-xs text-muted-foreground">
-              {t("description")}
-            </p>
-          </div>
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 p-2.5">
+        <div className={expanded ? "flex min-h-0 flex-1 flex-col" : "flex h-[12.75rem] shrink-0 flex-col"}>
+          {isLoading ? (
+            <LoadingState className="min-h-0 flex-1">{t("loading")}</LoadingState>
+          ) : visibleEntries.length > 0 ? (
+            <div className="-mr-[5px] min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-[5px]">
+              <div className={expanded ? "grid grid-cols-1 auto-rows-[5rem] gap-2" : "grid grid-cols-1 auto-rows-[4rem] gap-1.5"}>
+                {visibleEntries.map((entry) => {
+                  const isProduct = Boolean(entry.orderGroupItemID)
+                  const isSelected = selectedIds.includes(entry.id)
+                  const isAdded = isProduct ? cartSkus.has(entry.sku) : addedGuideIds.includes(entry.id)
+
+                  return (
+                    <article
+                      key={entry.id}
+                      className="flex min-w-0 items-center rounded-lg border bg-background pr-1.5 transition-colors hover:border-primary/30 hover:bg-muted/40"
+                    >
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-1">
+                        <span className={expanded ? "relative size-16 shrink-0" : "relative size-13 shrink-0"}>
+                          {isProduct ? (
+                            <ProductImage item={entry} loading="lazy" className="size-full rounded-md bg-muted object-contain" />
+                          ) : (
+                            <span className="icon-badge size-full rounded-md"><FolderOpen className="size-4" /></span>
+                          )}
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            disabled={isAddingToCart}
+                            onChange={() => toggleEntry(entry.id)}
+                            className="absolute top-1 left-1 size-3.5 cursor-pointer rounded-sm bg-white accent-primary ring-1 ring-white"
+                            aria-label={t("selectGuideAria", { name: entry.name })}
+                          />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <Tooltip>
+                            <TooltipTrigger asChild onPointerMove={(event) => {
+                              const { scrollWidth, clientWidth } = event.currentTarget
+                              if (scrollWidth <= clientWidth) event.preventDefault()
+                            }}>
+                              <span className="block truncate text-[13px] leading-5 font-semibold hover:text-primary">
+                                {entry.name}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent sideOffset={4} className="max-w-[min(20rem,90vw)] wrap-anywhere">
+                              {entry.name}
+                            </TooltipContent>
+                          </Tooltip>
+                          {isProduct ? (
+                            <>
+                              <span className="block truncate text-[11px] leading-4 text-muted-foreground" title={entry.sku + " | Pack Size: " + (entry.packSize || "—")}>
+                                {entry.sku} · Pack Size: {entry.packSize || "—"}
+                              </span>
+                              <span className={expanded ? "mt-1.5 block truncate text-xs font-semibold" : "mt-0.5 block truncate text-xs font-semibold"}>
+                                {formatProductPrice(entry.price, entry.unit)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="block truncate text-[11px] text-muted-foreground">
+                              {t("groups", { count: entry.groupCount })} · {t("products", { count: entry.itemsCount })}
+                            </span>
+                          )}
+                        </span>
+                      </label>
+
+                      <div className="flex h-full shrink-0 flex-col items-end justify-between py-1">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("guideActionsAria", { name: entry.name })}>
+                              {removingGuideId === entry.id ? <Loader2 className="animate-spin" /> : <MoreVertical />}
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <Link href={{ pathname: "/order-guide", query: { orderGuideId: entry.guideId ?? entry.id } }}>
+                                <Eye />
+                                {t("view")}
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={Boolean(removingGuideId) || isAddingToCart}
+                              onSelect={() => handleRemoveEntry(entry)}
+                            >
+                              <X />
+                              {t("remove")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        {isAdded && <Badge className="py-0 text-center text-[11px] leading-none">{t("added")}</Badge>}
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto rounded-lg border border-dashed p-2 text-center">
+              <div className="icon-badge size-11">
+                <BookOpen className="size-5" />
+              </div>
+              <p className="mt-3 text-sm font-semibold">{t("emptyTitle")}</p>
+              <p className="mt-1 max-w-48 text-xs leading-relaxed text-muted-foreground">
+                {t("emptyDescription")}
+              </p>
+            </div>
+          )}
         </div>
 
-        <Button asChild variant="outline" size="icon-sm">
-          <Link href="/order-guide" aria-label={t("openGuidesAria")}>
-            <ChevronRight className="size-4" />
-          </Link>
-        </Button>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-        {isLoading ? (
-          <LoadingState className="min-h-32 flex-1">{t("loading")}</LoadingState>
-        ) : guides.length > 0 ? (
-          <div className="min-h-0 flex-1 overflow-y-auto pr-2">
-            <div className="grid gap-2">
-              {guides.map((guide) => {
-                const isSelected = selectedIds.includes(guide.id)
-                const isAdded = addedGuideIds.includes(guide.id)
-
-                return (
-                  <article
-                    key={guide.id}
-                    className="flex items-center rounded-lg border bg-background pr-2 transition-colors hover:border-primary/30 hover:bg-muted/40"
-                  >
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-3">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleGuide(guide.id)}
-                        className="size-4 shrink-0 cursor-pointer rounded border-border accent-primary"
-                        aria-label={t("selectGuideAria", { name: guide.name })}
-                      />
-
-                      <span className="icon-badge size-9">
-                        <FolderOpen className="size-4" />
-                      </span>
-
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{guide.name}</span>
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                          {t("groups", { count: guide.groupCount })} ·{" "}
-                          {t("products", { count: guide.itemsCount })}
-                        </span>
-                      </span>
-  
-
-                      {isAdded && <Badge className="shrink-0">{t("added")}</Badge>}
-                    </label>
-
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t("guideActionsAria", { name: guide.name })}>
-                          {removingGuideId === guide.id ? <Loader2 className="animate-spin" /> : <MoreVertical />}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link href={{ pathname: "/order-guide", query: { orderGuideId: guide.id } }}>
-                            <Eye />
-                            {t("view")}
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={Boolean(removingGuideId) || isAddingToCart}
-                          onSelect={() => handleRemoveGuide(guide.id)}
-                        >
-                          <X />
-                          {t("remove")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </article>
-                )
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed p-5 text-center">
-            <div className="icon-badge size-11">
-              <BookOpen className="size-5" />
-            </div>
-            <p className="mt-3 text-sm font-semibold">{t("emptyTitle")}</p>
-            <p className="mt-1 max-w-48 text-xs leading-relaxed text-muted-foreground">
-              {t("emptyDescription")}
-            </p>
-          </div>
-        )}
-
-        <div className="mt-auto grid shrink-0 grid-cols-2 gap-2 border-t pt-3">
+        <div className="mt-auto grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-2 border-t pt-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-10 w-full"
-            disabled={guides.length === 0}
-            onClick={toggleAllGuides}
+            className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
+            disabled={!visibleEntries.length || isAddingToCart}
+            onClick={() => setSelectedEntryIds((current) => allSelected
+              ? current.filter((id) => !visibleIds.includes(id))
+              : [...new Set([...current, ...visibleIds])]
+            )}
           >
             {allSelected ? t("clearAll") : t("selectAll")}
           </Button>
 
           <Button
             type="button"
-            className="h-10 w-full"
+            className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
             size="sm"
             disabled={selectedIds.length === 0 || selectedAllAdded || isAddingToCart || Boolean(removingGuideId)}
             onClick={handleAddToCart}
@@ -966,10 +1004,34 @@ setAddedGuides(readAddedGuides())
               ? t("adding")
               : selectedAllAdded
                 ? t("added")
-                : t("addToCart")}
+                : pendingCount ? t("addCountToCart", { count: pendingCount }) : t("addToCart")}
           </Button>
         </div>
       </div>
+    )
+  }
+
+  return (
+    <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="icon-badge size-10">
+            <BookOpen className="size-5" />
+          </div>
+
+          <div className="min-w-0">
+            <h2 className="text-base font-bold sm:text-lg">{t("title")} {!isLoading && <span className="text-sm font-medium text-muted-foreground">({entries.length})</span>}</h2>
+            <p className="text-xs text-muted-foreground">
+              {t("description")}
+            </p>
+          </div>
+        </div>
+
+        <QuickOrderModal entries={entries}>
+          {(filtered) => renderList(filtered, true)}
+        </QuickOrderModal>
+      </div>
+      {renderList(entries)}
     </section>
   )
 }

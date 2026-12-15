@@ -134,20 +134,20 @@ function OrderGuideSkeleton() {
         <Shimmer className="size-8 shrink-0" />
       </div>
 
-      <div className="flex-1 space-y-2 p-4">
-        {Array.from({ length: 2 }, (_, index) => (
-          <div key={index} className="flex items-center gap-3 rounded-lg border p-3">
-            <Shimmer className="size-4 shrink-0" />
-            <Shimmer className="size-8 shrink-0 rounded-md" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Shimmer className="h-3.5 w-24" />
-              <Shimmer className="h-3 w-32" />
+      <div className="flex-1 space-y-1.5 p-2.5">
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="flex h-16 items-center gap-2 rounded-lg border px-2">
+            <Shimmer className="size-13 shrink-0 rounded-md" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <Shimmer className="h-3 w-4/5" />
+              <Shimmer className="h-3 w-2/3" />
+              <Shimmer className="h-3 w-1/3" />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 border-t p-4">
+      <div className="mx-2.5 grid grid-cols-2 gap-2 border-t pt-3 pb-2.5">
         <Shimmer className="h-9" />
         <Shimmer className="h-9" />
       </div>

@@ -3,14 +3,10 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { NavMain } from "@/components/nav-main";
-import { NavUser } from "@/components/nav-user";
 import { TeamSwitcher } from "@/components/team-switcher";
-// import { LocaleSwitcher } from "@/components/locale-switcher";
-// import { ModeToggle } from "@/components/mode-toggle";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar";
@@ -30,7 +26,6 @@ import {
 import { RxDashboard } from "react-icons/rx";
 import { LuNotepadText } from "react-icons/lu";
 import routes from "@/data/routes.json";
-// import { LocationSwitcher } from "./location-switcher";
 import { can } from "@/lib/permissions";
 
 
@@ -100,15 +95,6 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={navMain} />
       </SidebarContent>
-      <SidebarFooter>
-        {/* <LocationSwitcher /> */}
-        {/* <div className="flex flex-col gap-0.5">
-          <LocaleSwitcher />
-          <ModeToggle />
-        </div>
-        <Separator className="my-1" /> */}
-        <NavUser />
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

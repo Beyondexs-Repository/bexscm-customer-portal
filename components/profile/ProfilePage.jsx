@@ -147,6 +147,7 @@ export default function ProfilePage() {
     localStorage.setItem('emailID', emailID)
     localStorage.setItem('countryCode', countryCode)
     localStorage.setItem('mobileNumber', mobileNumber)
+    window.dispatchEvent(new Event('profile-updated'))
 
     setOriginalProfile({
       name,

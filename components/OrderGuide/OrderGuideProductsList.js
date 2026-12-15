@@ -12048,8 +12048,11 @@
 //without group like all orderguidegroups displaying list 
 
 "use client";
+import { quickOrderItemsKey } from "@/lib/quick-order-items";
+import { useGuideProducts } from "@/hooks/useGuideProducts";
+import { formatProductPrice } from "@/lib/catalog-products";
 import { useDispatch } from "react-redux";
-import { PutItemSequence, PostCart, DeleteOrderGroupItem, PutOrderGuideQuikorders, Essentialupdate, Notesupdate } from "../../redux/slices/postSlice";
+import { PutItemSequence, PostCart, DeleteOrderGroupItem, Essentialupdate, Notesupdate } from "../../redux/slices/postSlice";
 import { useEffect, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
@@ -12108,10 +12111,6 @@ import ItemProductImage from "@/components/product-image";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { can, canAct, getManageableRoles } from "@/lib/permissions"
-
-function formatPrice(price, unit) {
-  return `$${Number(price).toFixed(2)} / ${unit}`;
-}
 
 function touchOrder(order) {
   return {
@@ -12932,7 +12931,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
                   {product.sku ? `Item code: ${product.sku}` : "Item code: —"}
                 </span>
                 <span className="hidden px-0.5 text-border min-[480px]:inline">|</span>
-                <span className="whitespace-nowrap">Pack Size: 1 {product.unit}</span>
+                <span className="whitespace-nowrap">Pack Size: {product.packSize || "—"}</span>
               </p>
             </>
           ) : (
@@ -12943,7 +12942,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
                 </p>
               </div>
               <div className="grid gap-0.5 text-[0.6rem] font-medium text-muted-foreground lg:text-[0.7rem]">
-                <span className="truncate">Pack Size: 1 {product.unit}</span>
+                <span className="truncate">Pack Size: {product.packSize || "—"}</span>
               </div>
             </>
           )}
@@ -12954,7 +12953,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
               listLayout && "text-sm lg:text-sm",
             )}
           >
-            {formatPrice(product.price, product.unit)}
+            {formatProductPrice(product.price, product.unit)}
           </p>
         </div>
 
@@ -13130,7 +13129,6 @@ export function OrderGuideProductsList({
   const t = useTranslations("orderGuide");
   const tCatalog = useTranslations("catalog");
   const tCart = useTranslations("cart");
-  const [isUpdatingQuickOrder, setIsUpdatingQuickOrder] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
   const [isDeletingProduct, setIsDeletingProduct] = useState(false);
   const { items, incrementItem, decrementItem, fetchCustomerCart } =
@@ -13162,7 +13160,7 @@ export function OrderGuideProductsList({
   const [preferredLayout, setLayout] = useState(null);
   const layout = preferredLayout ?? (isMobile ? "list" : "list");
 
-  const allProducts = selectedGroup?.products ?? [];
+  const allProducts = useGuideProducts(selectedGroup?.products ?? []);
   const isAllView = Boolean(selectedGroup?.isAll);
   const isDefaultView = Boolean(selectedGroup?.isDefault); // local "Default" (ungrouped) group
   const orderGroups = selectedOrder?.groups ?? [];
@@ -13227,92 +13225,37 @@ export function OrderGuideProductsList({
     (product) => cartQuantities.get(getCartProductId(product)) > 0,
   );
   const allSelected = products.length > 0 && selectedCount === products.length;
-  const isOnDashboard = selectedOrder?.quickOrder === "Y";
-  const dashboardQuickOrderCount = quickOrders.filter(
-    (order) => order.quickOrder === "Y",
-  ).length;
 
-     const [role, setRole] = useState(null)
-    useEffect(() => {
-      setRole(localStorage.getItem("roles"))
-    }, [])
+  const [role, setRole] = useState(null);
+  useEffect(() => {
+    setRole(localStorage.getItem("roles"));
+  }, []);
 
-  // function toggleDashboardQuickOrder() {
-  //   if (!selectedOrder) return;
-
-  //   if (isOnDashboard) {
-  //     setDashboardQuickOrderIds((ids) =>
-  //       ids.filter((id) => id !== selectedOrder.id),
-  //     );
-  //     toast.success("Removed from the Quick Order card.");
-  //     return;
-  //   }
-
-  //   if (dashboardQuickOrderIds.length >= 4) {
-  //     toast.error("You can show only 4 quick orders on the overview.");
-  //     return;
-  //   }
-
-  //   setDashboardQuickOrderIds((ids) => [...ids, selectedOrder.id]);
-  //   toast.success("Added to the Quick Order card.");
-  // }
-  async function toggleDashboardQuickOrder() {
-    if (!selectedOrder || isUpdatingQuickOrder) return;
-
-    if (!userId) {
-      toast.error("Unable to identify the logged-in user.");
-      return;
-    }
-
-    const modifyBY = Number.isNaN(Number(userId)) ? userId : Number(userId);
-    const orderGuideID = Number(selectedOrder.id);
-
-    // Removing
-    if (isOnDashboard) {
-      try {
-        setIsUpdatingQuickOrder(true);
-        await dispatch(
-          PutOrderGuideQuikorders({ orderGuideID, quickOrder: "N", modifyBY }),
-        ).unwrap();
-
-        setQuickOrders((orders) =>
-          orders.map((order) =>
-            order.id === selectedOrder.id ? { ...order, quickOrder: "N" } : order,
-          ),
-        );
-        toast.success("Removed from the Quick Order card.");
-      } catch (error) {
-        console.error("Remove quick order failed:", error);
-        toast.error(error?.Msg || error?.message || "Failed to remove from Quick Order.");
-      } finally {
-        setIsUpdatingQuickOrder(false);
-      }
-      return;
-    }
-
-    // Adding
-    if (dashboardQuickOrderCount >= 4) {
-      toast.error("You can show only 4 quick orders on the overview.");
-      return;
-    }
-
+  function addSelectedToQuickOrder() {
     try {
-      setIsUpdatingQuickOrder(true);
-      await dispatch(
-        PutOrderGuideQuikorders({ orderGuideID, quickOrder: "Y", modifyBY }),
-      ).unwrap();
+      const key = quickOrderItemsKey();
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      const items = new Map(saved.map((item) => [item.id, item]));
 
-      setQuickOrders((orders) =>
-        orders.map((order) =>
-          order.id === selectedOrder.id ? { ...order, quickOrder: "Y" } : order,
-        ),
-      );
-      toast.success("Added to the Quick Order card.");
+      for (const product of selectedProducts) {
+        const sku = getCartProductId(product);
+        const id = "item:" + sku;
+        const orderGroupItemID = Number(product.orderGroupItemID);
+        if (!orderGroupItemID) throw new Error("Refresh the order guide and try again.");
+        const { name, price, unit, packSize, image } = product;
+        items.set(id, {
+          id, sku, name, price, unit, packSize, image, orderGroupItemID,
+          guideId: selectedOrder.id, guideName: selectedOrder.name,
+        });
+      }
+
+      localStorage.setItem(key, JSON.stringify([...items.values()]));
+      setSelection({ group: selectionKey, ids: [] });
+      const added = items.size - saved.length;
+      if (added) toast.success(`Added ${added} ${added === 1 ? "item" : "items"} to Quick Order.`);
+      else toast.info("Selected items are already in Quick Order.");
     } catch (error) {
-      console.error("Add quick order failed:", error);
-      toast.error(error?.Msg || error?.message || "Failed to add to Quick Order.");
-    } finally {
-      setIsUpdatingQuickOrder(false);
+      toast.error(error.message || "Unable to add items to Quick Order.");
     }
   }
 
@@ -14411,7 +14354,13 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
             </div>
           </div>
 
-          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0 sm:self-center">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:self-center">
+            {canAddProducts && selectedCount > 0 && (
+              <Button size="sm" className="h-9 grow sm:h-8 sm:grow-0" onClick={addSelectedToQuickOrder}>
+                <Plus className="size-4" />
+                Add to Quick Order
+              </Button>
+            )}
             {canAddProducts && can(role, "orderGuide.products") ? (
               <Button asChild size="sm" className="h-9 min-w-max grow whitespace-nowrap sm:h-8 sm:grow-0">
                 <Link
@@ -14427,26 +14376,6 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
               </Button>
             ) : null}
 
-            {canAddProducts ? (
-              <Button
-                type="button"
-                variant={isOnDashboard ? "destructive" : "default"}
-                size="sm"
-                className="h-9 min-w-max grow whitespace-nowrap sm:h-8 sm:grow-0"
-                disabled={isUpdatingQuickOrder}
-                onClick={toggleDashboardQuickOrder}
-              >
-                {/* {!isOnDashboard ? <Plus className="size-4" /> : null} */}
-                {isUpdatingQuickOrder ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : !isOnDashboard ? (
-                  <Plus className="size-4" />
-                ) : null}
-                {isOnDashboard
-                  ? "Remove from Quick Order"
-                  : "Add to Quick Order"}
-              </Button>
-            ) : null}
           </div>
         </div>
 
@@ -14716,7 +14645,7 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{activeProduct.name}</p>
-                      <p className="text-sm text-muted-foreground">{formatPrice(activeProduct.price, activeProduct.unit)}</p>
+                      <p className="text-sm text-muted-foreground">{formatProductPrice(activeProduct.price, activeProduct.unit)}</p>
                     </div>
                   </div>
                 ) : null}

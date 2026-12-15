@@ -16,7 +16,7 @@
     "overview": "Resumen",
     "orderGuide": "Guía de pedidos",
     "catalog": "Catálogo",
-    "myOrders": "Mis pedidos",
+    "myOrders": "Pedidos",
     "metrics": "Métricas",
     "invoices": "Facturas",
     "messages": "Chat",
@@ -44,7 +44,7 @@
   "metrics": { "title": "Métricas", "description": "Revisa las tendencias de compra, la actividad de pedidos y los saldos de facturas" },
   "messages": { "title": "Mensajes", "description": "Contacta con soporte y revisa las conversaciones" },
   "employees": { "title": "Empleados", "description": "Consulta y administra los empleados de la tienda" },
-  "profile": { "title": "Perfil", "description": "Administra tu cuenta y tu información de contacto" }
+  "profile": { "title": "Configuración", "description": "Administra tu cuenta y tu información de contacto" }
 },
   "userMenu": {
     "myProfile": "Administrar cuenta",
@@ -55,7 +55,7 @@
     "cutoffTime": "Hora límite",
     "prev": "Anterior",
     "next": "Siguiente",
-    "myProfile": "Administrar cuenta",
+    "settings": "Configuración",
     "logOut": "Cerrar sesión",
     "openProfileMenu": "Abrir menú de perfil",
     "openCart": "Abrir carrito",
@@ -149,7 +149,7 @@
       "description": "Ve y administra tus pedidos"
     },
     "profile": {
-      "title": "Administrar cuenta",
+      "title": "Configuración",
       "description": "Ve y actualiza los detalles y preferencias de la cuenta"
     },
     "messages": {
@@ -173,7 +173,7 @@
     "viewOrders": "Ver pedidos"
   },
   "profilePage": {
-    "title": "Perfil",
+    "title": "Configuración",
     "description": "Administra tus datos personales, preferencias y configuración de la cuenta.",
     "active": "Activo",
     "inactive": "Inactivo",
@@ -320,7 +320,7 @@
     "ordersDelivered": "Pedidos entregados",
     "upcomingOrders": "Pedidos próximos",
     "totalSpend": "Gasto total",
-    "recentOrders": "Historial de pedidos",
+    "recentOrders": "Mis pedidos",
     "filterHint": "Filtra por estado, tipo de pedido o dirección de orden.",
     "orderType": "Tipo de pedido",
     "allTypes": "Todos los tipos",
@@ -534,6 +534,7 @@
   }
 },
 "recentInvoices": {
+  "reorder": "Volver a pedir",
   "title": "Facturas recientes",
   "description": "Consulta y gestiona tus pedidos más recientes",
   "viewAll": "Ver todas",

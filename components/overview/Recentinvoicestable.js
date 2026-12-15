@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { useSelector } from "react-redux"
-import { ChevronRight, PackageCheck } from "lucide-react"
+import { ChevronRight, PackageCheck, RotateCcw } from "lucide-react"
 import { LoadingState } from "@/components/ui/loading-state"
 
 import { Badge } from "@/components/ui/badge"
@@ -111,6 +111,13 @@ export default function RecentOrdersTable() {
 
   if (role === null || !can(role, "dashboard.recentInvoices")) return null
 
+  const reorderButton = (
+    <Button type="button" size="xs" disabled className="whitespace-nowrap disabled:opacity-100">
+      <RotateCcw aria-hidden="true" />
+      {t("reorder")}
+    </Button>
+  )
+
   return (
     <section className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
       <div className="flex flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -140,16 +147,17 @@ export default function RecentOrdersTable() {
           <p className="py-8 text-center text-xs font-semibold text-destructive">{errorMessage}</p>
         ) : displayOrders.length > 0 ? (
           displayOrders.map((order) => (
-            <Link
-              key={order.key}
-              href={`/my-orders?id=${encodeURIComponent(order.orderId)}`}
-              className="block rounded-xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={`View order ${order.orderNumber}`}
-            >
+            <div key={order.key} className="relative rounded-xl border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/40">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] text-muted-foreground">Order No.</p>
-                  <p className="truncate text-sm font-bold">{order.orderNumber}</p>
+                  <Link
+                    href={`/my-orders?id=${encodeURIComponent(order.orderId)}`}
+                    className="block truncate text-sm font-bold after:absolute after:inset-0 after:rounded-xl"
+                    aria-label={`View order ${order.orderNumber}`}
+                  >
+                    {order.orderNumber}
+                  </Link>
                 </div>
                 <Badge className={cn("shrink-0 whitespace-nowrap px-2 text-[10px] ring-1", statusStyles[order.statusTone])}>
                   {t.has(order.statusKey) ? t(order.statusKey) : order.status}
@@ -174,7 +182,10 @@ export default function RecentOrdersTable() {
                   <p className="font-semibold">{order.total}</p>
                 </div>
               </div>
-            </Link>
+              {order.statusKey === "status.delivered" && (
+                <div className="relative mt-3 ml-auto w-fit">{reorderButton}</div>
+              )}
+            </div>
           ))
         ) : (
           <p className="py-8 text-center text-sm text-muted-foreground">No orders found</p>
@@ -191,12 +202,13 @@ export default function RecentOrdersTable() {
               <th scope="col" className="px-4 py-3 font-semibold">{tOrders("type")}</th>
               <th scope="col" className="px-4 py-3 font-semibold">{t("columns.total")}</th>
               <th scope="col" className="px-4 py-3 font-semibold">{t("columns.status")}</th>
+              <th scope="col" className="px-4 py-3 font-semibold">{t("columns.action")}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {error ? (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-xs font-semibold text-destructive">
+                <td colSpan={7} className="px-4 py-12 text-center text-xs font-semibold text-destructive">
                   {errorMessage}
                 </td>
               </tr>
@@ -227,11 +239,14 @@ export default function RecentOrdersTable() {
                         {t.has(order.statusKey) ? t(order.statusKey) : order.status}
                       </Badge>
                     </td>
+                    <td className="px-4 py-2">
+                      {order.statusKey === "status.delivered" && reorderButton}
+                    </td>
                   </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-sm text-muted-foreground">
+                <td colSpan={7} className="px-4 py-12 text-center text-sm text-muted-foreground">
                   No orders found
                 </td>
               </tr>
