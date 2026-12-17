@@ -7,7 +7,7 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { ArrowDown, ArrowUp, Download, Loader2, MoreVertical, Package2, Pencil, Plus, Settings2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { GetOrderGuidePARsheet } from "@/redux/slices/getSlice";
-import { PutOrderGuideSequence, DeleteOrderGuide, DeleteOrderGuideGroup } from "@/redux/slices/postSlice";
+import { RenameOrderGuide, PutOrderGuideSequence, DeleteOrderGuide, DeleteOrderGuideGroup } from "@/redux/slices/postSlice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -19,7 +19,7 @@ import { useQuickOrders } from "@/app/context/app-context";
 import {
   createOrderGuideGroup,
   getAllOrderGuideProducts,
-  renameOrderGuide,
+  // renameOrderGuide,
   renameOrderGuideGroup,
   updateDefaultOrderGuide,
 } from "@/lib/api/order-guides";
@@ -309,7 +309,7 @@ export function useOrderGuideActions({
         onGroupChange(id == null ? "all" : String(id));
         toast.success(`Group "${name}" created successfully`);
       } else if (!dialog.group && name !== dialog.order.name) {
-        await renameOrderGuide(dialog.order.id, name, userId);
+        await RenameOrderGuide(dialog.order.id, name, userId);
         setQuickOrders((orders) => orders.map((guide) =>
           guide.id === dialog.order.id ? touchOrder({ ...guide, name }) : guide,
         ));

@@ -353,12 +353,12 @@ export const PostOrderGuide = createAsyncThunk(
 )
 
 // ── PUT /orderguides/{orderGuideID} ──────────────────────────────────────────
-export const PutOrderGuide = createAsyncThunk(
-  "orderGuide/PutOrderGuide",
+export const RenameOrderGuide = createAsyncThunk(
+  "orderGuide/RenameOrderGuide",
   async ({ orderGuideID, name, modifyBY }, { rejectWithValue }) => {
     try {
       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/${orderGuideID}`
-      console.log("PutOrderGuide URL:", URL)
+      console.log("RenameOrderGuide URL:", URL)
 
       const response = await axios.put(
         URL,
