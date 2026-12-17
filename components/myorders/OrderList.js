@@ -740,37 +740,27 @@
 // }
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import {
   CalendarClock,
   ChevronRight,
   CircleDollarSign,
-  Filter,
   PackageCheck,
   RefreshCw,
-  Search,
   Truck,
-  UserCheck,
-  X,
 } from "lucide-react"
 import { LuNotepadText } from "react-icons/lu"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import OrderHistoryFilters from "@/components/OrderHistoryFilters"
 import { LoadingState } from "@/components/ui/loading-state"
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import PaginationCustom from "@/components/ui/pagination-custom"
 import { cn, formatDeliveryDate } from "@/lib/utils"
 
-import { formatCurrency, statusFilters, statusStyles, typeFilters, isDeliveredOrder, isUpcomingOrder } from "./MyOrders"
+import { formatCurrency, statusStyles } from "./MyOrders"
+import { isDeliveredOrder, isUpcomingOrder, orderType } from "@/lib/order-history-filters"
 import { normalizeOrderNumber } from "@/lib/reorder-draft"
 
 // function StatCard({ icon: Icon, value, label, tone }) {
@@ -878,7 +868,7 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
 
       <div className="hidden min-w-0 md:block">
         <p className="text-[11px] text-muted-foreground">{t("type")}</p>
-        <p className="break-words text-xs font-bold leading-snug">{order.type || order.createType}</p>
+        <p className="break-words text-xs font-bold leading-snug">{orderType(order)}</p>
       </div>
 {/* NEW: GP Order Number */}
 <div className="hidden min-w-0 md:block">
@@ -897,53 +887,40 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
     </button>
   )
 }
-function getCustnmbr() {
-  if (typeof window === "undefined") return undefined
-  return window.localStorage.getItem("custnmbr") || undefined
-}
 export default function OrderList({
   orders = [],
   filteredOrders = [],
   selectedOrder,
-  statusFilter,
-  typeFilter,
-  customerId = "400001",
+  filters,
+  onFiltersChange,
   isLoading = false,
   error = null,
-  onCustomerIdChange,
   onRefresh,
-  onStatusFilterChange,
-  onTypeFilterChange,
   onSelectOrder,
   canViewOrderDetails,
   initialSearch = "",
 }) {
   const t = useTranslations("myOrders")
-  const [inputCustomer, setInputCustomer] = useState(customerId)
-  const [prevCustomerId, setPrevCustomerId] = useState(customerId)
-
-  // Live text filter (order number / status / type) — mirrors the
-  // instant "type to filter" behavior, applied on top of whatever is
-  // already loaded, without needing to hit Search or refetch.
   const [searchText, setSearchText] = useState(initialSearch)
+  const [previousSearch, setPreviousSearch] = useState(initialSearch)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(5)
+  const statusFilter = filters.status
 
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
-
-  if (prevCustomerId !== customerId) {
-    setPrevCustomerId(customerId)
-    setInputCustomer(customerId)
+  if (previousSearch !== initialSearch) {
+    setPreviousSearch(initialSearch)
+    setSearchText(initialSearch)
+    setCurrentPage(1)
   }
 
-  // Reset to page 1 whenever filters, search text, or customer changes
-  useEffect(() => {
+  function updateFilters(next) {
     setCurrentPage(1)
-  }, [statusFilter, typeFilter, customerId, searchText, filteredOrders.length])
+    onFiltersChange(next)
+  }
 
-  useEffect(() => {
-    setSearchText(initialSearch)
-  }, [initialSearch])
+  function onStatusFilterChange(status) {
+    updateFilters({ ...filters, status })
+  }
 
   // Instant client-side search across order number, status, and type.
   const searchedOrders = useMemo(() => {
@@ -956,7 +933,7 @@ export default function OrderList({
       const apiOrderId = String(order.orderId ?? "").toLowerCase()
       const gpOrderNumber = String(order.gpOrderNumber ?? "").toLowerCase()
       const status = String(order.status ?? "").toLowerCase()
-      const type = String(order.type ?? "").toLowerCase()
+      const type = orderType(order).toLowerCase()
       const deliveryDate = String(order.deliveryDate ?? "").toLowerCase()
       const placedOn = String(order.placedOn ?? "").toLowerCase()
       const placedAt = String(order.placedAt ?? "").toLowerCase()
@@ -985,40 +962,8 @@ export default function OrderList({
   }, [searchedOrders, validCurrentPage, pageSize])
 
   const deliveredCount = orders.filter(isDeliveredOrder).length
-const upcomingCount = orders.filter(isUpcomingOrder).length
-  // const deliveredCount = orders.filter((order) => {
-  //   const s = String(order.status).toLowerCase()
-  //   return s.includes("delivered") || s.includes("completed")
-  // }).length
-
-  // const upcomingCount = orders.filter((order) => {
-  //   const s = String(order.status).toLowerCase()
-  //   return s.includes("sent") || s.includes("created") || s.includes("pending") || s.includes("open")
-  // }).length
-
+  const upcomingCount = orders.filter(isUpcomingOrder).length
   const totalThisMonth = orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0)
-
-  const statusFilterLabels = {
-    all: t("allOrders"),
-    upcoming: t("upcoming"),
-    past: t("past"),
-  }
-
-  // Submit still lets you switch which customer's orders are loaded
-  // (server-side), while typing itself filters instantly (client-side).
-  const handleCustomerSubmit = (e) => {
-    e.preventDefault()
-    const val = inputCustomer.trim() || "400001"
-    if (onCustomerIdChange) {
-      onCustomerIdChange(val)
-    }
-  }
-
-  const handleSearchChange = (e) => {
-    const val = e.target.value
-    setInputCustomer(val)
-    setSearchText(val)
-  }
 
   return (
     <div className={cn("flex flex-col gap-4 pb-2 xl:pb-0", isLoading && "flex-1")}>
@@ -1054,115 +999,20 @@ const upcomingCount = orders.filter(isUpcomingOrder).length
 
       {/* Main Order List Section */}
       <section className={cn("flex flex-col rounded-lg border bg-background p-3 shadow-sm sm:p-4", isLoading && "flex-1")}>
-        {/* Customer Input & Controls Header */}
-        <div className="flex flex-col gap-3 border-b pb-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl">
-                <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-brand" />
-                {t("recentOrders")}
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">{t("filterHint")}</p>
-            </div>
-
-            {/* Status Filter Tabs (Moved to Top Right) */}
-            <div className="grid grid-cols-3 rounded-lg bg-muted p-1">
-              {statusFilters.map((filter) => (
-                <Button
-                  key={filter}
-                  variant={statusFilter === filter ? "default" : "ghost"}
-                  size="sm"
-                  className="h-8 min-w-0 px-2 text-[11px] sm:px-3 sm:text-xs"
-                  onClick={() => onStatusFilterChange(filter)}
-                >
-                  <span className="truncate">{statusFilterLabels[filter]}</span>
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Filters & Actions Bar */}
-          <div className="flex items-center justify-between gap-2 pt-1 sm:gap-3">
-            {/* Search / Customer ID Input Form */}
-            <form onSubmit={handleCustomerSubmit} className="flex min-w-0 flex-1 items-center sm:max-w-64">
-              <div className="relative min-w-0 flex-1">
-                <Input
-                  type="text"
-                  // placeholder="Search Order or Customer ID"
-                  placeholder="Search Order No"
-                  // value={inputCustomer}
-                  value={searchText}
-                  onChange={handleSearchChange}
-                  className="h-9 pr-14 text-xs [font-family:inherit] text-inherit "
-                />
-                <button type="submit" aria-label="Search Customer Orders" className="absolute right-2 top-2.5 text-muted-foreground hover:text-foreground">
-                  <Search className="size-4" />
-                </button>
-                {searchText && (
-                  <button
-                    type="button"
-                    aria-label="Clear search"
-                    title="Clear search"
-                    onClick={() => {
-                      setSearchText("")
-                      setInputCustomer("")
-                    }}
-                    className="absolute right-8 top-2.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="size-4" />
-                  </button>
-                )}
-              </div>
-              {/* <Button type="submit" size="sm" variant="default" className="h-9 px-3 text-xs">
-                {t("search") || "Search"}
-              </Button> */}
-              {/* Refresh button temporarily hidden. */}
-              {/* {onRefresh && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={onRefresh}
-                  disabled={isLoading}
-                  className="h-9 px-2"
-                  title="Refresh orders"
-                >
-                  <RefreshCw className={cn("size-3.5", isLoading && "animate-spin")} />
-                </Button>
-              )} */}
-            </form>
-
-            <div className="flex items-center gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant={typeFilter === "All Types" ? "outline" : "secondary"}
-                    size="sm"
-                    className="h-9 w-9 shrink-0 px-0 text-xs sm:w-32 sm:gap-2 sm:px-3"
-                    aria-label={typeFilter === "All Types" ? t("orderType") : `${t("orderType")} (${typeFilter})`}
-                  >
-                    <Filter aria-hidden="true" className="size-3.5" />
-                    <span className="hidden max-w-40 truncate sm:inline">
-                      {typeFilter === "All Types" ? t("orderType") : typeFilter}
-                    </span>
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuLabel>{t("type")}</DropdownMenuLabel>
-                  <DropdownMenuCheckboxItem checked={typeFilter === "All Types"} onCheckedChange={() => onTypeFilterChange("All Types")}>
-                    {t("allTypes")}
-                  </DropdownMenuCheckboxItem>
-                  {typeFilters.map((type) => (
-                    <DropdownMenuCheckboxItem key={type} checked={typeFilter === type} onCheckedChange={() => onTypeFilterChange(type)}>
-                      {type}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
+        <div className="space-y-3 border-b pb-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl">
+            <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-brand" />
+            {t("recentOrders")}
+          </h2>
+          <OrderHistoryFilters
+            filters={filters}
+            records={orders}
+            onChange={updateFilters}
+            search={searchText}
+            onSearch={(value) => { setSearchText(value); setCurrentPage(1) }}
+            placeholder={t("searchOrders")}
+            allowAllDates
+          />
         </div>
 
         {/* Results Count / Range Info - Placed above orders list */}

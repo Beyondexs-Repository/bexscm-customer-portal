@@ -305,7 +305,47 @@
     "noUsersFound": "No se encontraron usuarios",
     "noUsersHint": "Intenta otra búsqueda, rol o filtro de estado."
   },
+  "orderFilters": {
+    "orderStatus": "Estado del pedido",
+    "dateRange": "Rango de fechas",
+    "sortBy": "Ordenar por",
+    "clearSearch": "Borrar búsqueda",
+    "from": "Desde",
+    "to": "Hasta",
+    "missingDates": "Selecciona ambas fechas.",
+    "invalidDates": "La fecha inicial no puede ser posterior a la fecha final.",
+    "types": {
+      "all": "Todos los tipos",
+      "app": "Aplicación",
+      "web": "Web",
+      "others": "Otros",
+      "unknown": "No disponible"
+    },
+    "statuses": {
+      "all": "Todos los estados",
+      "upcoming": "Próximos",
+      "delivered": "Entregados",
+      "past": "Anteriores",
+      "unknown": "No disponible"
+    },
+    "dates": {
+      "all": "Todas las fechas",
+      "7d": "Últimos 7 días",
+      "30d": "Últimos 30 días",
+      "last-month": "Mes pasado",
+      "3m": "Últimos 3 meses",
+      "6m": "Últimos 6 meses",
+      "custom": "Rango personalizado"
+    },
+    "sorts": {
+      "newest": "Más recientes",
+      "oldest": "Más antiguos",
+      "highest": "Total de mayor a menor",
+      "lowest": "Total de menor a mayor"
+    }
+  },
   "myOrders": {
+    "searchOrders": "Buscar pedidos…",
     "selectOrder": "Selecciona un pedido para ver los detalles.",
     "orderNumber": "Pedido #{number}",
     "placedOn": "Realizado el {date} a las {time}",
@@ -388,6 +428,25 @@
 "allGroup": "Todos",
     "allGroups": "Todos los grupos",
     "filterByGroup": "Filtrar por grupo",
+    "filterByGuide": "Guía de pedidos",
+    "groupName": "Nombre del grupo",
+    "addOrderGuide": "Agregar guía de pedidos",
+    "addItems": "Agregar artículos",
+    "customOrder": "Orden personalizado",
+    "sortCodeAsc": "Código (menor a mayor)",
+    "sortCodeDesc": "Código (mayor a menor)",
+    "guideActions": "Acciones de la guía de pedidos",
+    "groupActions": "Acciones del grupo",
+    "editOrder": "Editar guía de pedidos",
+    "editGroup": "Editar grupo",
+    "renameOrder": "Cambiar nombre de la guía",
+    "renameGroup": "Cambiar nombre del grupo",
+    "invalidPar": "Ingresa un valor PAR de cero o más.",
+    "applyParHint": "Este valor se aplica a todos los productos de «{name}».",
+    "confirmDeleteGuide": "¿Eliminar la guía de pedidos «{name}»? Esta acción no se puede deshacer.",
+    "confirmDeleteGroup": "¿Eliminar el grupo «{name}» de «{guide}»? Esta acción no se puede deshacer.",
+    "moveUp": "Subir guía",
+    "moveDown": "Bajar guía",
     "ungrouped": "Sin grupo",
 "toast": {
   "userNotFound": "No se pudo identificar al usuario que inició sesión.",
@@ -454,6 +513,7 @@
     "addedToCart": "Agregado al carrito",
     "all": "Todos",
 "sortNameAsc": "Nombre A-Z",
+"sortNameDesc": "Nombre Z-A",
 "sortPriceAsc": "Precio de menor a mayor",
 "sortPriceDesc": "Precio de mayor a menor",
 "productLayout": "Diseño de productos",
@@ -573,7 +633,8 @@
 "quickOrderGuide": {
   "title": "Guías de pedido rápido",
   "description": "Selecciona guías para agregar sus productos",
-  "openGuidesAria": "Abrir guías de pedidos",
+  "viewAll": "Ver todos",
+  "openGuidesAria": "Ver todos los artículos del pedido rápido",
   "selectGuideAria": "Seleccionar {name}",
   "guideActionsAria": "Acciones para {name}",
   "view": "Ver",

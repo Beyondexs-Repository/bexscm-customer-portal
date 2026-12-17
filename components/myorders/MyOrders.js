@@ -232,15 +232,15 @@ import { useSearchParams } from "next/navigation"
 
 import { normalizeOrderNumber } from "@/lib/reorder-draft"
 import { cn } from "@/lib/utils"
+import { getCustomerNumber } from "@/lib/customer"
+import { useCustomerOrders } from "@/hooks/useCustomerOrders"
+import { dateRange, matchesOrderFilters, sortHistory } from "@/lib/order-history-filters"
 
 import OrderList from "./OrderList"
 import OrderDetails from "./OrderDetails"
 
 const MIN_DETAILS_WIDTH = 430
 const DEFAULT_DETAILS_WIDTH = 460
-
-export const statusFilters = ["all", "upcoming", "past"]
-export const typeFilters = ["App", "Web", "Others"]
 
 export const statusStyles = {
   green:
@@ -262,45 +262,20 @@ export function formatCurrency(value) {
   }).format(value)
 }
 
-export function getOrderBucket(order) {
-  const status = String(order.status || "").toLowerCase()
-  if (
-    status.includes("sent") ||
-    status.includes("created") ||
-    status.includes("pending") ||
-    status.includes("open") ||
-    status.includes("processing")
-  ) {
-    return "upcoming"
-  }
-  return "past"
-}
-
-export function isDeliveredOrder(order) {
-  const s = String(order.status || "").toLowerCase()
-  return s.includes("delivered") || s.includes("completed")
-}
-
-export function isUpcomingOrder(order) {
-  return getOrderBucket(order) === "upcoming"
-}
-
 export default function MyOrders() {
   const searchParams = useSearchParams()
   const initialOrderId = searchParams.get("id") ?? ""
   const t = useTranslations("myOrders")
   const canViewOrderDetails = true
   const [selectedOrderId, setSelectedOrderId] = useState(initialOrderId || null)
-  const [statusFilter, setStatusFilter] = useState("all")
-  const [typeFilter, setTypeFilter] = useState("All Types");
-  const DEFAULT_CUSTNMBR = localStorage.getItem("custnmbr");
-  const [customerId, setCustomerId] = useState(DEFAULT_CUSTNMBR);
-  // const [orders, setOrders] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [filters, setFilters] = useState({ ...dateRange("all"), status: "all", type: "all", sort: "newest" })
   const [refreshKey, setRefreshKey] = useState(0)
-  const [orderList, setOrderList] = useState([]);
-
+  const { orders: orderList, isLoading, error } = useCustomerOrders(getCustomerNumber(), refreshKey)
+  const [previousId, setPreviousId] = useState(initialOrderId)
+  if (previousId !== initialOrderId) {
+    setPreviousId(initialOrderId)
+    setSelectedOrderId(initialOrderId || null)
+  }
 
   const gridRef = useRef(null)
   const dragRef = useRef(null)
@@ -341,36 +316,11 @@ export default function MyOrders() {
 
  
 
-  const handleCustomerIdChange = useCallback((newId) => {
-    setIsLoading(true)
-    setCustomerId(newId)
-  }, [])
-
-  const filteredOrders = useMemo(
-    () =>
-      orderList.filter((order) => {
-        const matchesStatus =
-          // statusFilter === "all" || getOrderBucket(order) === statusFilter
-  statusFilter === "all" ||
-  (statusFilter === "delivered"
-    ? isDeliveredOrder(order)
-    : getOrderBucket(order) === statusFilter)
-    
-        const orderType = String(order.type || order.createType || "").trim().toLowerCase()
-        const matchesType =
-          typeFilter === "All Types" ||
-          (typeFilter === "App" && orderType === "app") ||
-          (typeFilter === "Web" && orderType === "web") ||
-          (typeFilter === "Others" && orderType !== "app" && orderType !== "web")
-
-        return matchesStatus && matchesType
-      }),
-    [orderList, statusFilter, typeFilter],
-  )
-
-  useEffect(() => {
-    setSelectedOrderId(initialOrderId || null)
-  }, [initialOrderId])
+  const filteredOrders = useMemo(() => sortHistory(
+    orderList.filter((order) => matchesOrderFilters(order, filters)),
+    filters,
+    (order) => order.orderDate || order.placedOn || order.createdDTS,
+  ), [orderList, filters])
 
   const selectedReference = String(selectedOrderId ?? "").trim().toLowerCase()
   const selectedOrder = selectedReference
@@ -384,71 +334,6 @@ export default function MyOrders() {
         ),
       ) ?? null
     : null
-
-  const fetchCustomerOrders = async (customerId) => {
-    setIsLoading(true);
-
-    try {
-      const url = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customers/${DEFAULT_CUSTNMBR}/orders`;
-
-      console.log("Customer ID:", customerId);
-      console.log("Customer Orders API URL:", url);
-
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
-        },
-      });
-
-      console.log("Customer Orders HTTP Status:", response.status);
-      console.log("Customer Orders HTTP OK:", response.ok);
-
-      const responseText = await response.text();
-
-      console.log("Customer Orders Raw Response:", responseText);
-
-      let result = null;
-
-      try {
-        result = responseText ? JSON.parse(responseText) : null;
-      } catch (error) {
-        console.warn("Response is not JSON:", responseText);
-      }
-
-      console.log("Customer Orders Parsed Response:", result);
-
-      if (!response.ok) {
-        throw new Error(
-          result?.Msg ||
-          result?.message ||
-          result?.error ||
-          `Unable to fetch customer orders. HTTP ${response.status}`
-        );
-      }
-
-      setOrderList(result);
-
-      return result;
-    } catch (error) {
-      console.error("Customer Orders Error:", error);
-      setOrderList([]);
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-
-  useEffect(() => {
-    fetchCustomerOrders(customerId);
-    console.log("Orderview", orderList);
-  }, [customerId, refreshKey])
-
-  useEffect(() => {
-    console.log("Orderview Updated:", orderList);
-  }, [orderList]);
 
   return (
   <main
@@ -470,15 +355,11 @@ export default function MyOrders() {
         filteredOrders={filteredOrders}
         selectedOrder={selectedOrder}
         initialSearch={initialOrderId}
-        statusFilter={statusFilter}
-        typeFilter={typeFilter}
-        customerId={customerId}
+        filters={filters}
+        onFiltersChange={setFilters}
         isLoading={isLoading}
         error={error}
-        onCustomerIdChange={handleCustomerIdChange}
         onRefresh={handleRefresh}
-        onStatusFilterChange={setStatusFilter}
-        onTypeFilterChange={setTypeFilter}
         onSelectOrder={
           canViewOrderDetails ? setSelectedOrderId : () => {}
         }

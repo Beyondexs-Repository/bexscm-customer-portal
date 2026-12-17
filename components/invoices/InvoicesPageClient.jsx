@@ -398,95 +398,40 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import {
-  Search,
-  X,
   ReceiptText,
   DollarSign,
   Package,
   Scale,
   Download,
   Loader2,
-  CalendarDays,
-  ChevronDown,
 } from "lucide-react"
 
+import OrderHistoryFilters from "@/components/OrderHistoryFilters"
+import { useCustomerOrders } from "@/hooks/useCustomerOrders"
+import { getCustomerNumber } from "@/lib/customer"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  invoiceFilters, invoiceFilterParams, invoiceOrderFields, matchesOrderFilters,
+  ordersByInvoice, parseHistoryDate, sortHistory,
+} from "@/lib/order-history-filters"
 import { GetCustomerbiinvoicesheader, GetinvoicePDF } from "../../redux/slices/getSlice"
 import InvoicePagination from "@/components/invoices/InvoicePagination"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import {
   InvoicePaginationSkeleton,
   InvoiceRowsSkeleton,
   InvoiceValueSkeleton,
 } from "./invoiceskeleton"
-import { can } from "@/lib/permissions"
+import { can, canAct } from "@/lib/permissions"
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
 const rowOptions = [10, 20, 50, 100]
-const dateRanges = {
-  "7d": "Last 7 Days",
-  "30d": "Last 30 Days",
-  "last-month": "Last Month",
-  "3m": "Last 3 Months",
-  "6m": "Last 6 Months",
-  custom: "Custom Date Range",
-}
-
-// ---------- date helpers (no timezone shifts) ----------
-const pad = (n) => String(n).padStart(2, "0")
-
-// Date -> "YYYY-MM-DD" using LOCAL date parts
-const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-
-const isISODate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "")
-
-const presetDates = (range, today = new Date()) => {
-  const year = today.getFullYear()
-  const month = today.getMonth()
-  if (range === "last-month") {
-    return {
-      from: toISO(new Date(year, month - 1, 1)),
-      to: toISO(new Date(year, month, 0)),
-    }
-  }
-
-  const from = new Date(today)
-  if (range === "3m" || range === "6m") {
-    // Clamp to the last day of the target month for dates like May 31.
-    const target = month - (range === "3m" ? 3 : 6)
-    const lastDay = new Date(year, target + 1, 0).getDate()
-    from.setMonth(target, Math.min(today.getDate(), lastDay))
-  } else {
-    // Both endpoints are included.
-    from.setDate(today.getDate() - (range === "30d" ? 29 : 6))
-  }
-  return { from: toISO(from), to: toISO(today) }
-}
-
-// API date "11/22/2026" -> Date (local). Also accepts "YYYY-MM-DD".
-const parseApiDate = (value) => {
-  const text = String(value ?? "").trim()
-  const us = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
-  if (us) return new Date(Number(us[3]), Number(us[1]) - 1, Number(us[2]))
-  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
-  return null
-}
-
 const clean = (value) => String(value ?? "").trim()
 
 export default function InvoicesPageClient() {
@@ -506,39 +451,14 @@ export default function InvoicesPageClient() {
   // What the person is typing right now. The table filters on this, so results update on every letter.
   const [draftQuery, setDraftQuery] = useState(query)
 
-  // Keep the box in sync when the URL query changes (clear, back/forward, pagination)
-  useEffect(() => {
-    setDraftQuery((current) => (current.trim() === query ? current : query))
-  }, [query])
+  const [previousQuery, setPreviousQuery] = useState(query)
+  if (query !== previousQuery) {
+    setPreviousQuery(query)
+    setDraftQuery(query)
+  }
 
-  // Go back to page 1 whenever the search text changes
-  const skipFirstRun = useRef(true)
-  useEffect(() => {
-    if (skipFirstRun.current) {
-      skipFirstRun.current = false
-      return
-    }
-    if (requestedPage > 1) {
-      const params = new URLSearchParams(searchParams.toString())
-      params.delete("page")
-      router.replace(`/invoices?${params}`, { scroll: false })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftQuery])
-
-  const requestedRange = searchParams.get("range")
-  const fromParam = searchParams.get("from")
-  const toParam = searchParams.get("to")
-  const isCustom = isISODate(fromParam) && isISODate(toParam)
-  const range = isCustom
-    ? "custom"
-    : requestedRange !== "custom" && Object.hasOwn(dateRanges, requestedRange)
-      ? requestedRange
-      : "7d"
-  const { from: fromDate, to: toDate } = isCustom
-    ? { from: fromParam, to: toParam }
-    : presetDates(range)
-
+  const filters = invoiceFilters(searchParams)
+  const { from: fromDate, to: toDate } = filters
   const customerbiinvoicesdata = useSelector((state) => state.getSlice.customerbiinvoicesdata)
   const error = useSelector((state) => state.getSlice.customerbiinvoiceserror)
 
@@ -552,28 +472,24 @@ export default function InvoicesPageClient() {
       year: "numeric",
     })
     return (value) => {
-      const d = parseApiDate(value)
+      const d = parseHistoryDate(value)
       return !d || Number.isNaN(d.getTime()) ? "-" : formatter.format(d)
     }
   }, [locale])
 
-  // Read localStorage only on the client
-  const [custnmbr, setCustnmbr] = useState(null)
-  useEffect(() => {
-    setCustnmbr(localStorage.getItem("custnmbr") ?? "")
-  }, [])
-
-  const [role, setRole] = useState(null)
-  useEffect(() => {
-    setRole(localStorage.getItem("roles"))
-  }, [])
-  // role is null until localStorage is read; treat the list as visible until then
+  const custnmbr = getCustomerNumber()
+  const role = typeof window === "undefined" ? null : localStorage.getItem("roles")
   const showList = role === null || can(role, "invoice.list")
+  const { orders, isLoading: loadingOrders } = useCustomerOrders(
+    showList && canAct(role, "order.history") ? custnmbr : null,
+  )
+  const linkedOrders = useMemo(() => ordersByInvoice(orders), [orders])
+  const needsOrderData = filters.type !== "all" || filters.status !== "all"
 
   const [loadedRange, setLoadedRange] = useState(null)
   const rangeKey = `${custnmbr}:${fromDate}:${toDate}`
   const loading = useSelector((state) => state.getSlice.customerbiinvoicesloading)
-  const invoicesReady = custnmbr === "" || (!loading && loadedRange === rangeKey)
+  const invoicesReady = !custnmbr || (!loading && loadedRange === rangeKey && !(needsOrderData && loadingOrders))
 
   useEffect(() => {
     if (!custnmbr) return
@@ -596,7 +512,9 @@ export default function InvoicesPageClient() {
         return {
           id: `${invoiceNo}-${index}`,
           invoiceNo,
-          invoiceDateLabel: formatDate(d.InvoiceDate),
+          ...invoiceOrderFields(inv, linkedOrders),
+          invoiceDate: d.InvoiceDate ?? inv.invoiceDate,
+          invoiceDateLabel: formatDate(d.InvoiceDate ?? inv.invoiceDate),
           terms: clean(d.Terms) || "-",
           salesRep: clean(d.SalesRep) || "-",
           route: clean(d.Route) || "-",
@@ -607,19 +525,20 @@ export default function InvoicesPageClient() {
           total: Number(d.InvTotal) || 0,
         }
       }),
-    [customerbiinvoicesdata, formatDate],
+    [customerbiinvoicesdata, formatDate, linkedOrders],
   )
 
   // Live filter: runs on every keystroke
   const searchText = draftQuery.trim()
   const normalizedQuery = searchText.toLowerCase()
-  const filteredInvoices = allInvoices.filter(
-    (invoice) =>
-      !normalizedQuery ||
-      invoice.invoiceNo.toLowerCase().includes(normalizedQuery) ||
-      invoice.salesRep.toLowerCase().includes(normalizedQuery) ||
-      invoice.route.toLowerCase().includes(normalizedQuery) ||
-      invoice.shipTo.toLowerCase().includes(normalizedQuery),
+  // The invoice endpoint already scopes the records to the requested dates.
+  const filteredInvoices = sortHistory(
+    allInvoices.filter((invoice) => matchesOrderFilters(invoice, filters) && (
+      !normalizedQuery || [invoice.invoiceNo, invoice.salesRep, invoice.route, invoice.shipTo]
+        .some((value) => value.toLowerCase().includes(normalizedQuery))
+    )),
+    { sort: filters.sort },
+    (invoice) => invoice.invoiceDate,
   )
 
   const totals = filteredInvoices.reduce(
@@ -647,19 +566,22 @@ export default function InvoicesPageClient() {
   const start = (currentPage - 1) * pageSize
   const invoices = filteredInvoices.slice(start, start + pageSize)
 
-  // Params kept across pagination
-  const rangeParams = new URLSearchParams(isCustom ? { from: fromDate, to: toDate } : { range })
+  const rangeParams = invoiceFilterParams(filters)
 
-  const changeRange = (nextRange, from, to) => {
-    const params = new URLSearchParams({ rows: String(pageSize) })
-    if (nextRange === "custom") {
-      params.set("from", from)
-      params.set("to", to)
-    } else {
-      params.set("range", nextRange)
-    }
+  function changeFilters(next) {
+    const params = invoiceFilterParams(next)
+    params.set("rows", String(pageSize))
     if (searchText) params.set("query", searchText)
     router.push(`/invoices?${params}`, { scroll: false })
+  }
+
+  function changeSearch(value) {
+    setDraftQuery(value)
+    if (requestedPage > 1) {
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete("page")
+      router.replace(`/invoices?${params}`, { scroll: false })
+    }
   }
 
   const handleOpenPdf = (invoiceNo) => {
@@ -699,59 +621,14 @@ export default function InvoicesPageClient() {
         ))}
       </div>
 
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-        {/* Live search: filters on every letter, Enter is not needed */}
-        <form onSubmit={(e) => e.preventDefault()} className="relative min-w-0 lg:w-64">
-          <Input
-            value={draftQuery}
-            onChange={(e) => setDraftQuery(e.target.value)}
-            className="h-9 pr-14 text-xs md:text-xs"
-            placeholder={t("searchPlaceholder")}
-            aria-label={t("searchAria")}
-            enterKeyHint="search"
-          />
-          <span className="pointer-events-none absolute inset-y-0 right-1 grid w-7 place-items-center text-muted-foreground">
-            <Search aria-hidden="true" className="size-4" />
-          </span>
-          {draftQuery ? (
-            <button
-              type="button"
-              onClick={() => setDraftQuery("")}
-              aria-label={t("clearSearchAria")}
-              className="absolute right-8 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <X className="size-4" />
-            </button>
-          ) : null}
-        </form>
-
-        <div className="ml-auto flex max-w-full flex-wrap items-end justify-end gap-2">
-          {isCustom && (
-            <CustomDateFields fromDate={fromDate} toDate={toDate} changeRange={changeRange} />
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-9 w-48 justify-between text-xs" aria-label={`Date range: ${dateRanges[range]}`}>
-                {dateRanges[range]}
-                <ChevronDown className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuRadioGroup value={range} onValueChange={(value) => changeRange(value, fromDate, toDate)}>
-                {Object.entries(dateRanges).map(([value, label]) => (
-                  <DropdownMenuRadioItem
-                    key={value}
-                    value={value}
-                    className="h-8 cursor-pointer pr-2 pl-8 data-[state=checked]:font-semibold [&>span]:right-auto [&>span]:left-2"
-                  >
-                    {label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
+      <OrderHistoryFilters
+        filters={filters}
+        records={allInvoices}
+        onChange={changeFilters}
+        search={draftQuery}
+        onSearch={changeSearch}
+        placeholder={t("searchPlaceholder")}
+      />
 
       {showList && (
         <Card className="overflow-hidden py-0">
@@ -862,65 +739,5 @@ export default function InvoicesPageClient() {
         </Card>
       )}
     </main>
-  )
-}
-
-function CustomDateFields({ fromDate, toDate, changeRange }) {
-  const [draft, setDraft] = useState(null)
-  if (draft && (draft.fromDate !== fromDate || draft.toDate !== toDate)) {
-    setDraft(null)
-  }
-  const draftFrom = draft?.from ?? fromDate
-  const draftTo = draft?.to ?? toDate
-  const dateError = !draftFrom || !draftTo
-    ? "Please select both From and To dates."
-    : draftFrom > draftTo ? "From date cannot be after To date." : ""
-
-  const applyDates = useEffectEvent(() => changeRange("custom", draftFrom, draftTo))
-  useEffect(() => {
-    if (dateError || (draftFrom === fromDate && draftTo === toDate)) return
-    const timer = setTimeout(() => applyDates(), 400)
-    return () => clearTimeout(timer)
-  }, [dateError, draftFrom, draftTo, fromDate, toDate])
-
-  return (
-    <div>
-      <div className="flex flex-wrap justify-end gap-2">
-        <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-          From Date
-          <span className="relative">
-            <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
-            <Input
-              type="date"
-              value={draftFrom}
-              max={draftTo || undefined}
-              onChange={(e) => setDraft({ fromDate, toDate, from: e.target.value, to: draftTo })}
-              className="h-9 w-40 pl-8 text-xs md:text-xs"
-              aria-label="From date"
-            />
-          </span>
-        </label>
-
-        <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-          To Date
-          <span className="relative">
-            <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2" />
-            <Input
-              type="date"
-              value={draftTo}
-              min={draftFrom || undefined}
-              onChange={(e) => setDraft({ fromDate, toDate, from: draftFrom, to: e.target.value })}
-              className="h-9 w-40 pl-8 text-xs md:text-xs"
-              aria-label="To date"
-            />
-          </span>
-        </label>
-      </div>
-      {dateError ? (
-        <p role="alert" className="text-xs font-medium text-destructive">
-          {dateError}
-        </p>
-      ) : null}
-    </div>
   )
 }

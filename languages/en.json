@@ -339,7 +339,47 @@
     "noUsersFound": "No Users Found",
     "noUsersHint": "Try another search, role, or status filter."
   },
+  "orderFilters": {
+    "orderStatus": "Order Status",
+    "dateRange": "Date Range",
+    "sortBy": "Sort By",
+    "clearSearch": "Clear search",
+    "from": "From Date",
+    "to": "To Date",
+    "missingDates": "Please select both From and To dates.",
+    "invalidDates": "From date cannot be after To date.",
+    "types": {
+      "all": "All Types",
+      "app": "App",
+      "web": "Web",
+      "others": "Others",
+      "unknown": "Not available"
+    },
+    "statuses": {
+      "all": "All Statuses",
+      "upcoming": "Upcoming",
+      "delivered": "Delivered",
+      "past": "Past",
+      "unknown": "Not available"
+    },
+    "dates": {
+      "all": "All Dates",
+      "7d": "Last 7 Days",
+      "30d": "Last 30 Days",
+      "last-month": "Last Month",
+      "3m": "Last 3 Months",
+      "6m": "Last 6 Months",
+      "custom": "Custom Date Range"
+    },
+    "sorts": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "highest": "Total high to low",
+      "lowest": "Total low to high"
+    }
+  },
   "myOrders": {
+    "searchOrders": "Search orders…",
     "selectOrder": "Select an order to view details.",
     "orderNumber": "Order No: {number}",
     "placedOn": "Placed on {date} at {time}",
@@ -407,7 +447,7 @@
     "deleteOrderGuide": "Delete Order Guide",
     "deleteGroup": "Delete Group",
     "noProductsYet": "No products added yet",
-    "addProducts": "Add Products huu",
+    "addProducts": "Add Products",
     "changeGroup": "Change group",
     "editPar": "Edit PAR",
     "added": "Added",
@@ -423,6 +463,25 @@
     "allGroup": "All",
     "allGroups": "All groups",
     "filterByGroup": "Filter by group",
+    "filterByGuide": "Order Guide",
+    "groupName": "Group Name",
+    "addOrderGuide": "Add Order Guide",
+    "addItems": "Add Items",
+    "customOrder": "Custom order",
+    "sortCodeAsc": "Item code (Low to high)",
+    "sortCodeDesc": "Item code (High to low)",
+    "guideActions": "Order guide actions",
+    "groupActions": "Group actions",
+    "editOrder": "Edit Order Guide",
+    "editGroup": "Edit Group",
+    "renameOrder": "Rename Order Guide",
+    "renameGroup": "Rename Group",
+    "invalidPar": "Enter a PAR value of zero or more.",
+    "applyParHint": "This value applies to every product in “{name}”.",
+    "confirmDeleteGuide": "Delete the order guide “{name}”? This cannot be undone.",
+    "confirmDeleteGroup": "Delete the group “{name}” from “{guide}”? This cannot be undone.",
+    "moveUp": "Move guide up",
+    "moveDown": "Move guide down",
     "ungrouped": "Ungrouped",
     "toast": {
       "userNotFound": "Unable to identify the logged-in user.",
@@ -609,6 +668,7 @@
   "quickOrderGuide": {
     "title": "Quick Order",
     "description": "Items you add from Order Guide appear here.",
+    "viewAll": "View All",
     "openGuidesAria": "View all Quick Order items",
     "all": "All",
     "guideFallback": "Order Guide {id}",

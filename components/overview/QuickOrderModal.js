@@ -34,8 +34,9 @@ export default function QuickOrderModal({ entries, children }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="icon-sm" aria-label={t("openGuidesAria")}>
-          <ChevronRight className="size-4" />
+        <Button variant="outline" size="sm" aria-label={t("openGuidesAria")}>
+          {t("viewAll")}
+          <ChevronRight className="size-4" aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent className="flex h-[85dvh] max-h-[52rem] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">

@@ -12053,7 +12053,7 @@ import { useGuideProducts } from "@/hooks/useGuideProducts";
 import { formatProductPrice } from "@/lib/catalog-products";
 import { useDispatch } from "react-redux";
 import { PutItemSequence, PostCart, DeleteOrderGroupItem, Essentialupdate, Notesupdate, PutQuickOrderItems } from "../../redux/slices/postSlice";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -12061,12 +12061,14 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
+  ArrowDownWideNarrow,
   ArrowUpToLine,
   ArrowDownToLine,
   Copy,
   Folder,
   GripVertical,
-  ChevronLeft,
+  BookOpen,
+  Star,
   ChevronDown,
   LayoutGrid,
   List,
@@ -12084,6 +12086,7 @@ import {
   Loader2,
 } from "lucide-react";
 
+import { useOrderGuideActions } from "./OrderGuideActions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Accordion } from "@/components/ui/accordion";
@@ -12110,7 +12113,7 @@ import { ProductDetailsLink } from "@/components/Catalog/ProductDetailsLink";
 import ItemProductImage from "@/components/product-image";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { can, canAct, getManageableRoles } from "@/lib/permissions"
+import { can } from "@/lib/permissions"
 
 function touchOrder(order) {
   return {
@@ -12308,7 +12311,7 @@ const changeGroupPUT = async ({
 
     try {
       result = responseText ? JSON.parse(responseText) : null;
-    } catch (error) {
+    } catch {
       console.warn("Response is not JSON:", responseText);
     }
 
@@ -12371,7 +12374,7 @@ const moveTotop = async ({
 
     try {
       result = responseText ? JSON.parse(responseText) : null;
-    } catch (error) {
+    } catch {
       console.warn("Response is not JSON:", responseText);
     }
 
@@ -12518,7 +12521,7 @@ const itemsDuplicatePost = async ({
     let result = null;
     try {
       result = responseText ? JSON.parse(responseText) : null;
-    } catch (error) {
+    } catch {
       console.warn("Response is not JSON:", responseText);
     }
 
@@ -12567,7 +12570,7 @@ const updateParPUT = async ({ orderGroupItemID, parValue, modifyBY }) => {
   let result = null;
   try {
     result = responseText ? JSON.parse(responseText) : null;
-  } catch (error) {
+  } catch {
     console.warn("Response is not JSON:", responseText);
   }
 
@@ -12609,9 +12612,9 @@ function ProductImage({ product, listLayout }) {
   );
 }
 
-function EmptyProductsCard({ canAddProducts }) {
+function EmptyProductsCard() {
   return (
-    <div className="flex min-h-[320px] items-center justify-center">
+    <div className="flex min-h-full items-center justify-center">
       <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
         <div className="icon-badge mb-4 size-14">
           <ShoppingBasket className="size-8" />
@@ -12622,15 +12625,6 @@ function EmptyProductsCard({ canAddProducts }) {
         <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
           Add products from the catalog to build this order guide group.
         </p>
-
-        {canAddProducts ? (
-          <Button asChild className="mt-5 h-9">
-            <Link href="/catalog">
-              <Plus className="size-4" />
-              Add Products 
-            </Link>
-          </Button>
-        ) : null}
       </div>
     </div>
   );
@@ -12641,6 +12635,7 @@ function getCartProductId(product) {
 }
 
 function SavedProductCard({
+  role,
   product,
   groupName,
   isUngrouped,
@@ -12756,10 +12751,6 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
     </div>
   ) : null;
 
-   const [role, setRole] = useState(null)
-    useEffect(() => {
-      setRole(localStorage.getItem("roles"))
-    }, [])
 
   const groupBadge = groupName ? (
     <Badge
@@ -12782,11 +12773,12 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "relative min-w-0 overflow-hidden rounded-lg border bg-card text-card-foreground",
+        "relative min-w-0 overflow-hidden",
+        !listLayout && "rounded-lg border bg-card text-card-foreground",
         listLayout && "grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-2 p-2.5 sm:flex sm:gap-3",
         listLayout && canEdit && "sm:pr-11",
         isDragging && "opacity-40",
-        listLayout && selected && "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40",
+        listLayout && selected && "bg-blue-50 dark:bg-blue-950/40",
       )}
     >
       {listLayout && (canEdit || canPlaceOrder) && (
@@ -13112,19 +13104,56 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
   );
 }
 
+function GuideFilter({ label, icon: Icon, options, value, onChange, actions }) {
+  const selected = options.find((option) => option.id === value);
+
+  return (
+    <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-foreground">
+      <span className="flex items-center gap-1.5" aria-hidden="true">
+        <Icon className="hidden size-3.5 shrink-0 text-muted-foreground md:block" />
+        {label}
+      </span>
+      <div className="flex min-w-0 items-center gap-1">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-9 min-w-0 flex-1 justify-between rounded-md px-2 text-xs font-semibold lg:h-10 lg:px-3" title={selected?.name}>
+              <span className="sr-only">{label}: </span>
+              <span className="truncate">{selected?.name}</span>
+              <ChevronDown className="shrink-0 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-64">
+            <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+              {options.map((option) => (
+                <DropdownMenuRadioItem key={option.id} value={option.id} className="py-1.5 pl-2.5 text-[0.9375rem] leading-5">
+                  <span className="truncate">{option.name}</span>
+                  {option.isDefault && <Star className="size-3.5 text-brand" aria-hidden="true" />}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {actions}
+      </div>
+    </div>
+  );
+}
+
 export function OrderGuideProductsList({
   selectedOrder,
   selectedGroup,
   setQuickOrders,
-  userId,                    // add this
+  userId,
   onRefresh,
-  onBack,
+  role,
+  onOrderChange,
+  onGroupChange,
+  onCreate,
+  canDelete,
   canEdit,
   canAddProducts,
   canPlaceOrder,
-
 }) {
-
   const dispatch = useDispatch();
   const t = useTranslations("orderGuide");
   const tCatalog = useTranslations("catalog");
@@ -13141,7 +13170,7 @@ export function OrderGuideProductsList({
   const [selectedDestinations, setSelectedDestinations] = useState([]);
   const allowMultipleDestinations = duplicate && (productToMove?.length ?? 0) > 1;
   const [activeProductId, setActiveProductId] = useState(null);
-  const [isMoving, setIsMoving] = useState(false);   // add this
+  const [isMoving, setIsMoving] = useState(false);
   const [isSavingPar, setIsSavingPar] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -13155,7 +13184,6 @@ export function OrderGuideProductsList({
   const [productToEditPar, setProductToEditPar] = useState(null);
   const [parDraft, setParDraft] = useState("");
   const [productSearch, setProductSearch] = useState("");
-  const [groupFilter, setGroupFilter] = useState({ orderId: null, value: "all" });
   const [sortBy, setSortBy] = useState("custom");
   const isMobile = useIsMobile();
   const [preferredLayout, setLayout] = useState(null);
@@ -13165,35 +13193,20 @@ export function OrderGuideProductsList({
   const isAllView = Boolean(selectedGroup?.isAll);
   const isDefaultView = Boolean(selectedGroup?.isDefault); // local "Default" (ungrouped) group
   const orderGroups = selectedOrder?.groups ?? [];
-  const totalGuideItems = orderGroups.reduce(
-    (total, group) => total + group.products.length,
-    selectedOrder?.ungroupedItems?.length ?? 0,
-  );
   const groupsByProductId = isAllView
     ? new Map(orderGroups.flatMap((group) =>
       group.products.map((product) => [product.id, group]),
     ))
     : null;
-  const fallbackGroupName = isAllView ? "Default" : undefined;
-  const groupOptions = isAllView
-    ? new Map([
-      ["all", t("allGroups")],
-      ...orderGroups.map((group) => [group.id, group.name]),
-      ["ungrouped", fallbackGroupName],
-    ])
-    : null;
-  const activeGroupFilter = groupFilter.orderId === selectedOrder?.id && groupOptions?.has(groupFilter.value)
-    ? groupFilter.value
-    : "all";
-  const isGroupFiltered = activeGroupFilter !== "all";
-  const groupProducts = isGroupFiltered
-    ? allProducts.filter((product) =>
-      (groupsByProductId.get(product.id)?.id ?? "ungrouped") === activeGroupFilter,
-    )
-    : allProducts;
+  const fallbackGroupName = isAllView ? t("default") : undefined;
+  const groupOptions = [
+    { id: "all", name: t("allGroups") },
+    { id: "default", name: t("default") },
+    ...orderGroups,
+  ];
   const normalizedSearch = productSearch.trim().toLowerCase();
   const filteredProducts = normalizedSearch
-    ? groupProducts.filter((product) =>
+    ? allProducts.filter((product) =>
       [product.name, product.sku, product.category, product.subcategory].some(
         (value) =>
           String(value ?? "")
@@ -13201,7 +13214,7 @@ export function OrderGuideProductsList({
             .includes(normalizedSearch),
       ),
     )
-    : groupProducts;
+    : allProducts;
   const [sortField, sortDirection] = sortBy.split("-");
   const products = [...filteredProducts].sort((a, b) => {
     if (sortBy === "custom") return 0;
@@ -13227,10 +13240,16 @@ export function OrderGuideProductsList({
   );
   const allSelected = products.length > 0 && selectedCount === products.length;
 
-  const [role, setRole] = useState(null);
-  useEffect(() => {
-    setRole(localStorage.getItem("roles"));
-  }, []);
+  function changeOrder(id) {
+    setSelection({ group: null, ids: [] });
+    setProductSearch("");
+    onOrderChange(id);
+  }
+
+  function changeGroup(id) {
+    setSelection({ group: null, ids: [] });
+    onGroupChange(id);
+  }
 
   async function addSelectedToQuickOrder() {
     if (isUpdatingQuickOrder || !selectedCount) return;
@@ -13992,6 +14011,7 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
   }
 
   async function persistDragReorder(activeId, overId) {
+    if (isReordering) return;
     if (isAllView) {
       toast.error("Select a specific group to reorder items.");
       return;
@@ -14323,146 +14343,98 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
     }
   }
 
-  if (!selectedOrder || !selectedGroup) {
-    return (
-      <section className="grid h-full min-h-[420px] place-items-center rounded-lg border bg-card">
-        <p className="text-sm text-muted-foreground">
-          Select or create a group to begin.
-        </p>
-      </section>
-    );
-  }
+  const { guideMenu, groupMenu, addButtons, dialogs } = useOrderGuideActions({
+    order: selectedOrder,
+    group: selectedGroup,
+    onOrderChange: changeOrder,
+    onGroupChange: changeGroup,
+    onRefresh,
+    userId,
+    role,
+    canEdit,
+    canDelete,
+    onCreate,
+  });
+
+  const catalogHref = canAddProducts && can(role, "orderGuide.products")
+    ? `/catalog?orderGuideId=${encodeURIComponent(selectedOrder.id)}&groupId=${isAllView || isDefaultView ? "default" : encodeURIComponent(selectedGroup.id)}`
+    : null;
 
   return (
     <>
-      <section className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
-        <div className="flex shrink-0 flex-col gap-2 p-2 sm:flex-row sm:items-start sm:justify-between lg:p-3">
-          <div className="flex min-w-0 gap-2 lg:gap-3">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              className="mt-0.5 shrink-0 lg:hidden"
-              aria-label="Back to order guides"
-              onClick={onBack}
-            >
-              <ChevronLeft />
-            </Button>
+      <section className="flex h-full min-h-0 w-full min-w-0 flex-col gap-2 lg:gap-3">
+        <header className="shrink-0 space-y-2 rounded-lg border bg-card p-2 shadow-sm lg:space-y-3 lg:p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="flex min-w-0 items-center gap-2 text-lg font-bold lg:text-xl">
+              <Star aria-hidden="true" className="size-5 shrink-0 text-brand" />
+              {t("title")}
+            </h1>
 
-            <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-2 text-[0.7rem] font-semibold text-muted-foreground lg:text-xs">
-                <span className="truncate">{selectedOrder.name}</span>
-                <span>/</span>
-                <span className="truncate text-foreground">
-                  {selectedGroup.name}
-                </span>
-              </div>
-
-              <div className="mt-1 flex min-w-0 items-center gap-2">
-                <h2 className="truncate text-lg font-bold lg:text-xl">
-                  {selectedGroup.name}
-                </h2>
-                <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
-                  {normalizedSearch || isGroupFiltered
-                    ? `${products.length} of ${allProducts.length} items`
-                    : selectedGroup.isAll
-                      ? `${totalGuideItems} items · ${allProducts.length} unique`
-                      : `${allProducts.length} items`}
-                </Badge>
-              </div>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {canAddProducts && selectedCount > 0 && (
+                <Button size="sm" className="h-9 grow sm:h-8 sm:grow-0" disabled={isUpdatingQuickOrder} onClick={addSelectedToQuickOrder}>
+                  {isUpdatingQuickOrder ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                  Add to Quick Order
+                </Button>
+              )}
+              {addButtons}
             </div>
           </div>
 
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:self-center">
-            {canAddProducts && selectedCount > 0 && (
-              <Button size="sm" className="h-9 grow sm:h-8 sm:grow-0" disabled={isUpdatingQuickOrder} onClick={addSelectedToQuickOrder}>
-                {isUpdatingQuickOrder ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                Add to Quick Order
-              </Button>
-            )}
-            {canAddProducts && can(role, "orderGuide.products") ? (
-              <Button asChild size="sm" className="h-9 min-w-max grow whitespace-nowrap sm:h-8 sm:grow-0">
-                <Link
-                  href={
-                    selectedGroup.isAll || selectedGroup.isDefault
-                      ? `/catalog?orderGuideId=${encodeURIComponent(selectedOrder.id)}&groupId=default`
-                      : `/catalog?orderGuideId=${encodeURIComponent(selectedOrder.id)}&groupId=${encodeURIComponent(selectedGroup.id)}`
-                  }
-                >
-                  <Plus className="size-4" />
-                  Add Items
-                </Link>
-              </Button>
-            ) : null}
+          <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-3">
+            <div className="col-span-full min-w-0 md:grid md:gap-1.5 lg:col-span-1">
+              <label htmlFor="order-guide-search" className="sr-only text-xs font-semibold text-foreground md:not-sr-only md:flex md:items-center md:gap-1.5">
+                <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+                {tCatalog("searchLabel")}
+              </label>
+              <div className="relative">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:hidden" />
+                <Input
+                  id="order-guide-search"
+                  type="search"
+                  value={productSearch}
+                  onChange={(event) => setProductSearch(event.target.value)}
+                  placeholder={tCatalog("searchProducts")}
+                  className="h-9 rounded-md pl-9 text-sm md:pl-3 lg:h-10"
+                />
+              </div>
+            </div>
 
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-col gap-2 border-b px-2 pb-2 sm:flex-row sm:items-center lg:px-3 lg:pb-3">
-          <div className="relative min-w-0 sm:flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={productSearch}
-              onChange={(event) => setProductSearch(event.target.value)}
-              placeholder="Search products..."
-              aria-label="Search order guide products"
-              className="h-9 pl-9 text-sm"
+            <GuideFilter
+              label={t("filterByGuide")}
+              actions={guideMenu}
+              icon={BookOpen}
+              options={quickOrders.toSorted((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)))}
+              value={selectedOrder.id}
+              onChange={changeOrder}
             />
-          </div>
+            <GuideFilter
+              label={t("groupName")}
+              actions={groupMenu}
+              icon={Folder}
+              options={groupOptions}
+              value={selectedGroup.id}
+              onChange={changeGroup}
+            />
 
-          <div className="flex min-w-0 items-center gap-1.5 sm:shrink-0 sm:gap-2">
-            {groupOptions ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-9 w-36 shrink justify-between max-sm:gap-1 max-sm:px-2 sm:shrink-0">
-                    <span className="sr-only">{t("filterByGroup")}: </span>
-                    <span className="truncate">{groupOptions.get(activeGroupFilter)}</span>
-                    <ChevronDown className="size-3.5 sm:size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-58">
-                  <DropdownMenuRadioGroup
-                    value={activeGroupFilter}
-                    onValueChange={(value) => setGroupFilter({ orderId: selectedOrder.id, value })}
-                  >
-                    {[...groupOptions].map(([value, label]) => (
-                      <DropdownMenuRadioItem key={value} value={value}>
-                        <span className="truncate">{label}</span>
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-9 whitespace-nowrap max-sm:px-2">
-                  Sort by <ChevronDown className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-58">
-                <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
-                  <DropdownMenuRadioItem value="custom">Custom order</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="name-asc">
-                    Item name A-Z
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="name-desc">
-                    Item name Z-A
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="code-asc">
-                    Item code (Low to high)
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="code-desc">
-                    Item code (High to low)
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <GuideFilter
+              label={tCatalog("sortBy")}
+              icon={ArrowDownWideNarrow}
+              value={sortBy}
+              onChange={setSortBy}
+              options={[
+                { id: "custom", name: t("customOrder") },
+                { id: "name-asc", name: tCatalog("sortNameAsc") },
+                { id: "name-desc", name: tCatalog("sortNameDesc") },
+                { id: "code-asc", name: t("sortCodeAsc") },
+                { id: "code-desc", name: t("sortCodeDesc") },
+              ]}
+            />
 
             <div
               role="group"
               aria-label="Product layout"
-              className="ml-auto flex shrink-0 items-center rounded-lg border bg-muted/40 p-1 sm:ml-0"
+              className="flex h-9 items-center justify-self-end rounded-lg border bg-muted/40 p-1 lg:h-10"
             >
               <Button
                 variant={layout === "list" ? "default" : "ghost"}
@@ -14493,18 +14465,18 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
               </Button>
             </div>
           </div>
-        </div>
+        </header>
 
-        {products.length > 0 && (canEdit || canPlaceOrder) && (
-          <div className="mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-blue-50 p-2 lg:mx-3 dark:bg-blue-950/40 mt-2">
+        {(catalogHref || canEdit || canPlaceOrder) && (
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-blue-50 p-2 dark:bg-blue-950/40">
             <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[10px] font-medium sm:text-xs">
-              <input type="checkbox" checked={allSelected}
+              <input type="checkbox" checked={allSelected} disabled={!products.length}
                 ref={(node) => { if (node) node.indeterminate = selectedCount > 0 && !allSelected; }}
                 onChange={() => setSelection({ group: selectionKey, ids: allSelected ? [] : products.map((product) => product.id) })}
                 aria-label="Select all products" className="size-4 accent-blue-600" />
               {selectedCount ? `${selectedCount} selected` : "Select all"}
             </label>
-            <div className="ml-auto flex items-center gap-1.5 lg:flex-wrap lg:gap-2">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 lg:gap-2">
               {canEdit && (
                 <div className="hidden flex-wrap gap-2 lg:flex">
                   {can(role, "orderGuide.groupMove") && (
@@ -14534,6 +14506,13 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
                   <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => openGroupDialog(selectedProducts, true)}><Copy />Duplicate</Button>
                    )}
                 </div>
+              )}
+              {catalogHref && (
+                <Button asChild variant="outline" size="sm" className="h-8 gap-1 px-2 text-[10px] sm:gap-2 sm:px-3 sm:text-xs">
+                  <Link href={catalogHref}>
+                    <Plus />{t("addItems")}
+                  </Link>
+                </Button>
               )}
               {canPlaceOrder && (
                 <Button size="sm"
@@ -14586,12 +14565,12 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
           </div>
         )}
 
-        <div className="min-h-0 flex-1 p-2 lg:p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {allProducts.length === 0 ? (
-            <EmptyProductsCard canAddProducts={canAddProducts} />
+            <EmptyProductsCard />
           ) : products.length === 0 ? (
             <div className="grid min-h-[240px] place-items-center text-sm text-muted-foreground">
-              {isGroupFiltered ? "No products match your filters." : "No products match your search."}
+              No products match your search.
             </div>
           ) : (
             <DndContext
@@ -14621,14 +14600,15 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
                 <div className="no-scrollbar h-full overflow-y-auto">
                   <div
                     className={cn(
-                      "grid gap-2 sm:gap-3",
+                      "grid grid-cols-1",
                       layout === "list"
-                        ? "grid-cols-1"
-                        : "grid-cols-1 min-[460px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
+                        ? "divide-y divide-border"
+                        : "gap-2 min-[460px]:grid-cols-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5",
                     )}
                   >
                     {products.map((product) => (
                       <SavedProductCard
+                        role={role}
                         key={product.id}
                         product={product}
                         groupName={groupsByProductId?.get(product.id)?.name ?? fallbackGroupName}
@@ -14673,6 +14653,7 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
         </div>
       </section>
 
+      {dialogs}
       <Dialog
         open={Boolean(productToMove)}
         onOpenChange={(open) => !open && !isMoving && closeGroupDialog()}

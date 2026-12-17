@@ -49,9 +49,15 @@ export default function InvoiceSkeleton() {
           </Card>
         ))}
       </div>
-      <div className="flex flex-col gap-2 lg:flex-row lg:justify-between">
-        <Skeleton className="h-9 lg:w-64" />
-        <Skeleton className="ml-auto h-9 w-48" />
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-3 @min-[36rem]:grid-cols-4 @min-[55rem]:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+          {Array.from({ length: 5 }, (_, index) => (
+            <div key={index} className="grid gap-1.5 first:col-span-full @min-[55rem]:first:col-span-1">
+              <Skeleton className="h-4 w-20 max-w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          ))}
+        </div>
       </div>
       <Card className="gap-0 py-0">
         <Skeleton className="h-10 w-full rounded-none" />
