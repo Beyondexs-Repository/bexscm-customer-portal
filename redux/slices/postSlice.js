@@ -382,6 +382,76 @@ export const RenameOrderGuide = createAsyncThunk(
   }
 )
 
+const updateDefaultOrderGuide = async ({ orderGuideID, custnmbr, modifyBY }) => {
+  const url = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/default`;
+  const requestBody = { orderGuideID, custnmbr, modifyBY };
+
+  const response = await fetch(url, {
+    method: "PUT",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+    },
+    body: JSON.stringify(requestBody),
+  });
+
+  const responseText = await response.text();
+
+  let result = null;
+  try {
+    result = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    console.warn("Response is not JSON:", responseText);
+  }
+
+  if (!response.ok || result?.success === false) {
+    throw new Error(
+      result?.Msg ||
+      result?.message ||
+      result?.error ||
+      `Unable to update default order guide. HTTP ${response.status}`,
+    );
+  }
+
+  // { orderGuideID, custnmbr, defaultOrderGuide: "Y", clearedOrderGuideIds: [] }
+  return result?.data ?? result;
+};
+
+// ── PUT /orderguides/default  (set default order guide) ──────────────────────
+export const PutDefaultOrderGuide = createAsyncThunk(
+  "orderGuide/PutDefaultOrderGuide",
+  async ({ orderGuideID, custnmbr, modifyBY }, { rejectWithValue }) => {
+    try {
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguides/default`
+      console.log("PutDefaultOrderGuide URL:", URL)
+
+      const response = await axios.put(
+        URL,
+        { orderGuideID, custnmbr, modifyBY },
+        {
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+          },
+        }
+      )
+
+      if (response.data?.success === false) {
+        throw new Error(
+          response.data?.Msg || response.data?.message || "Failed to update default order guide."
+        )
+      }
+
+      // { orderGuideID, custnmbr, defaultOrderGuide, clearedOrderGuideIds }
+      return response.data?.data ?? response.data
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
+
 // ── PUT /Add to Quick orders orderguides/{orderGuideID} ──────────────────────────────────────────
 export const PutOrderGuideQuikorders = createAsyncThunk(
   "orderGuide/Add to Quick orders",
@@ -559,12 +629,12 @@ export const PostOrderGuideGroup = createAsyncThunk(
 )
 
 // ── PUT /orderguidegroups/{orderGuideGroupID} ─────────────────────────────────
-export const PutOrderGuideGroup = createAsyncThunk(
+export const renameOrderGuideGroup = createAsyncThunk(
   "orderGuide/PutOrderGuideGroup",
   async ({ orderGuideGroupID, name, modifyBY }, { rejectWithValue }) => {
     try {
       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/orderguidegroups/${orderGuideGroupID}`
-      console.log("PutOrderGuideGroup URL:", URL)
+      console.log("renameOrderGuideGroup URL:", URL)
 
       const response = await axios.put(
         URL,
