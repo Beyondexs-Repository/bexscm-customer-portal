@@ -65,11 +65,11 @@ const initialState = {
   customerInvoiceserror: null,
 
   // ── Ivoice GET /Customer biinvoices header ────
-  customerbiinvoicesdata: [],
-  customerbiinvoicesloading: false,
-  customerbiinvoicesStatus: "idle",
-  customerbiinvoiceserror: null,
-  customerbiinvoicestruncated: false,
+  // customerbiinvoicesdata: [],
+  // customerbiinvoicesloading: false,
+  // customerbiinvoicesStatus: "idle",
+  // customerbiinvoiceserror: null,
+  // customerbiinvoicestruncated: false,
 
   // Invoice details
   GetInvoicedetailsdata: null,
@@ -84,6 +84,7 @@ const initialState = {
   customerbiinvoicesStatus: "idle",
   customerbiinvoiceserror: null,
   customerbiinvoicestruncated: false,
+  customerbiinvoicesRequestId: null,
 
   // ── Invoice / Getbiinvoicedetails_GET addcase ──────────────────────────────────────────
   Getbiinvoicesdetaildata: [],
@@ -619,37 +620,128 @@ export const GetCustomerInvoiceItems = createAsyncThunk(
   }
 )
 
+// export const GetCustomerbiinvoicesheader = createAsyncThunk(
+//   "Invoice_header/CustomerbiinvoiceItems",
+//   async ({ custnmbr, from, to }, { rejectWithValue, signal }) => {
+//     try {
+//       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${custnmbr}`
+//       const headers = {
+//         Accept: "application/json",
+//         Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+//       }
+//       const startDate = String(to ?? "")
+//       const endDate = String(from ?? "")
+//       const startTime = Date.parse(`${startDate}T00:00:00.000Z`)
+//       const endTime = Date.parse(`${endDate}T00:00:00.000Z`)
+
+//       if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || startTime > endTime) {
+//         throw new Error("Invoice date range is invalid.")
+//       }
+
+//       const fetchRange = async ({ fromDate, toDate }) => {
+//         const response = await axios.get(URL, {
+//           params: { fromDate, toDate },
+//           headers,
+//           signal,
+//         })
+//         const result = response.data
+
+//         if (result?.success === false) {
+//           throw new Error(result?.Msg || result?.message || "Failed to fetch invoices.")
+//         }
+
+//         // The API caps large ranges, so smaller ranges are fetched below when truncated.
+//         const payload = result?.data ?? result
+//         return {
+//           fromDate,
+//           toDate,
+//           invoices: Array.isArray(payload?.invoices) ? payload.invoices : [],
+//           truncated: Boolean(payload?.truncated),
+//         }
+//       }
+
+//       const toISODate = (timestamp) => new Date(timestamp).toISOString().slice(0, 10)
+//       const pendingRanges = [{ fromDate: startDate, toDate: endDate }]
+//       const completedRanges = []
+//       let truncated = false
+
+//       while (pendingRanges.length) {
+//         const batch = pendingRanges.splice(0, 4)
+//         const results = await Promise.all(batch.map(fetchRange))
+
+//         for (const result of results) {
+//           const rangeStart = Date.parse(`${result.fromDate}T00:00:00.000Z`)
+//           const rangeEnd = Date.parse(`${result.toDate}T00:00:00.000Z`)
+//           const dayCount = Math.floor((rangeEnd - rangeStart) / 86_400_000) + 1
+
+//           if (result.truncated && dayCount > 1) {
+//             const leftEnd = rangeStart + (Math.floor(dayCount / 2) - 1) * 86_400_000
+//             const rightStart = leftEnd + 86_400_000
+//             pendingRanges.push(
+//               { fromDate: result.fromDate, toDate: toISODate(leftEnd) },
+//               { fromDate: toISODate(rightStart), toDate: result.toDate },
+//             )
+//           } else {
+//             completedRanges.push(result)
+//             truncated ||= result.truncated
+//           }
+//         }
+//       }
+
+//       // Keep newest invoices first and remove any overlap duplicates from API date boundaries.
+//       const invoicesByNumber = new Map()
+//       completedRanges
+//         .sort((a, b) => b.fromDate.localeCompare(a.fromDate))
+//         .flatMap((range) => range.invoices)
+//         .forEach((invoice, index) => {
+//           const invoiceNumber = String(invoice?.invoiceNo ?? invoice?.details?.InvoiceNo ?? "").trim()
+//           const key = invoiceNumber || `unkeyed-${index}`
+//           if (!invoicesByNumber.has(key)) invoicesByNumber.set(key, invoice)
+//         })
+
+//       return {
+//         invoices: Array.from(invoicesByNumber.values()),
+//         truncated,
+//       }
+//     } catch (error) {
+//       return rejectWithValue(error.response ? error.response.data : error.message)
+//     }
+//   }
+// )
+
+
+const DAY = 86_400_000
+const CHUNK_DAYS = 15        // initial chunk size; tune to your API's cap
+const MAX_PARALLEL = 6
+const CACHE_TTL = 2 * 60 * 1000
+const invoiceCache = new Map() // key -> { at, value }
+
 export const GetCustomerbiinvoicesheader = createAsyncThunk(
   "Invoice_header/CustomerbiinvoiceItems",
-  async ({ custnmbr, from, to }, { rejectWithValue, signal }) => {
+  async ({ custnmbr, fromDate, toDate }, { rejectWithValue, signal }) => {
     try {
+      const cacheKey = `${custnmbr}:${fromDate}:${toDate}`
+      const hit = invoiceCache.get(cacheKey)
+      if (hit && Date.now() - hit.at < CACHE_TTL) return hit.value
+
       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/biinvoices/${custnmbr}`
       const headers = {
         Accept: "application/json",
         Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
       }
-      const startDate = String(to ?? "")
-      const endDate = String(from ?? "")
-      const startTime = Date.parse(`${startDate}T00:00:00.000Z`)
-      const endTime = Date.parse(`${endDate}T00:00:00.000Z`)
-
+      const startTime = Date.parse(`${fromDate}T00:00:00.000Z`)
+      const endTime = Date.parse(`${toDate}T00:00:00.000Z`)
       if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || startTime > endTime) {
         throw new Error("Invoice date range is invalid.")
       }
+      const toISODate = (ts) => new Date(ts).toISOString().slice(0, 10)
 
       const fetchRange = async ({ fromDate, toDate }) => {
-        const response = await axios.get(URL, {
-          params: { fromDate, toDate },
-          headers,
-          signal,
-        })
+        const response = await axios.get(URL, { params: { fromDate, toDate }, headers, signal })
         const result = response.data
-
         if (result?.success === false) {
           throw new Error(result?.Msg || result?.message || "Failed to fetch invoices.")
         }
-
-        // The API caps large ranges, so smaller ranges are fetched below when truncated.
         const payload = result?.data ?? result
         return {
           fromDate,
@@ -659,54 +751,71 @@ export const GetCustomerbiinvoicesheader = createAsyncThunk(
         }
       }
 
-      const toISODate = (timestamp) => new Date(timestamp).toISOString().slice(0, 10)
-      const pendingRanges = [{ fromDate: startDate, toDate: endDate }]
-      const completedRanges = []
+      // Start with fixed chunks instead of one big request that gets truncated
+      const queue = []
+      for (let s = startTime; s <= endTime; s += CHUNK_DAYS * DAY) {
+        queue.push({
+          fromDate: toISODate(s),
+          toDate: toISODate(Math.min(s + (CHUNK_DAYS - 1) * DAY, endTime)),
+        })
+      }
+
+      const completed = []
       let truncated = false
 
-      while (pendingRanges.length) {
-        const batch = pendingRanges.splice(0, 4)
-        const results = await Promise.all(batch.map(fetchRange))
-
-        for (const result of results) {
-          const rangeStart = Date.parse(`${result.fromDate}T00:00:00.000Z`)
-          const rangeEnd = Date.parse(`${result.toDate}T00:00:00.000Z`)
-          const dayCount = Math.floor((rangeEnd - rangeStart) / 86_400_000) + 1
-
-          if (result.truncated && dayCount > 1) {
-            const leftEnd = rangeStart + (Math.floor(dayCount / 2) - 1) * 86_400_000
-            const rightStart = leftEnd + 86_400_000
-            pendingRanges.push(
-              { fromDate: result.fromDate, toDate: toISODate(leftEnd) },
-              { fromDate: toISODate(rightStart), toDate: result.toDate },
-            )
-          } else {
-            completedRanges.push(result)
-            truncated ||= result.truncated
-          }
+      const handle = (result) => {
+        const rs = Date.parse(`${result.fromDate}T00:00:00.000Z`)
+        const re = Date.parse(`${result.toDate}T00:00:00.000Z`)
+        const dayCount = Math.floor((re - rs) / DAY) + 1
+        if (result.truncated && dayCount > 1) {
+          const leftEnd = rs + (Math.floor(dayCount / 2) - 1) * DAY
+          queue.push(
+            { fromDate: result.fromDate, toDate: toISODate(leftEnd) },
+            { fromDate: toISODate(leftEnd + DAY), toDate: result.toDate },
+          )
+        } else {
+          completed.push(result)
+          truncated ||= result.truncated
         }
       }
 
-      // Keep newest invoices first and remove any overlap duplicates from API date boundaries.
+      // Pool: always keep up to MAX_PARALLEL requests running (no batch barrier)
+      await new Promise((resolve, reject) => {
+        let active = 0
+        let failed = false
+        const pump = () => {
+          if (failed) return
+          while (active < MAX_PARALLEL && queue.length) {
+            active++
+            fetchRange(queue.shift()).then(
+              (result) => { active--; handle(result); pump() },
+              (err) => { failed = true; reject(err) },
+            )
+          }
+          if (!active && !queue.length) resolve()
+        }
+        pump()
+      })
+
       const invoicesByNumber = new Map()
-      completedRanges
+      completed
         .sort((a, b) => b.fromDate.localeCompare(a.fromDate))
         .flatMap((range) => range.invoices)
         .forEach((invoice, index) => {
-          const invoiceNumber = String(invoice?.invoiceNo ?? invoice?.details?.InvoiceNo ?? "").trim()
-          const key = invoiceNumber || `unkeyed-${index}`
+          const no = String(invoice?.invoiceNo ?? invoice?.details?.InvoiceNo ?? "").trim()
+          const key = no || `unkeyed-${index}`
           if (!invoicesByNumber.has(key)) invoicesByNumber.set(key, invoice)
         })
 
-      return {
-        invoices: Array.from(invoicesByNumber.values()),
-        truncated,
-      }
+      const value = { invoices: Array.from(invoicesByNumber.values()), truncated }
+      invoiceCache.set(cacheKey, { at: Date.now(), value })
+      return value
     } catch (error) {
       return rejectWithValue(error.response ? error.response.data : error.message)
     }
   }
 )
+
 
 // ── GET /invoices/{invoiceNumber}  (invoice details) ─────────────────────────
 export const GetInvoicedetails = createAsyncThunk(
@@ -1854,25 +1963,50 @@ const getSlice = createSlice({
       })
 
       //-----INVOICE_HEADER_BIIINVOICE
-         .addCase(GetCustomerbiinvoicesheader.pending, (state) => {
-        state.customerbiinvoicesStatus = "loading"
-        state.customerbiinvoicesloading = true
-        state.customerbiinvoiceserror = null
-      })
-      .addCase(GetCustomerbiinvoicesheader.fulfilled, (state, action) => {
-        state.customerbiinvoicesStatus = "succeeded"
-        state.customerbiinvoicesloading = false
-        state.customerbiinvoicesdata = action.payload.invoices
-        state.customerbiinvoicestruncated = action.payload.truncated
-      })
-      .addCase(GetCustomerbiinvoicesheader.rejected, (state, action) => {
-        state.customerbiinvoicesStatus = "failed"
-        state.customerbiinvoicesloading = false
-        state.customerbiinvoiceserror = action.payload || action.error.message
-        state.customerbiinvoicesdata = []
-        state.customerbiinvoicestruncated = false
-      })
+      //    .addCase(GetCustomerbiinvoicesheader.pending, (state) => {
+      //   state.customerbiinvoicesStatus = "loading"
+      //   state.customerbiinvoicesloading = true
+      //   state.customerbiinvoiceserror = null
+      // })
+      // .addCase(GetCustomerbiinvoicesheader.fulfilled, (state, action) => {
+      //   state.customerbiinvoicesStatus = "succeeded"
+      //   state.customerbiinvoicesloading = false
+      //   state.customerbiinvoicesdata = action.payload.invoices
+      //   state.customerbiinvoicestruncated = action.payload.truncated
+      // })
+      // .addCase(GetCustomerbiinvoicesheader.rejected, (state, action) => {
+      //   state.customerbiinvoicesStatus = "failed"
+      //   state.customerbiinvoicesloading = false
+      //   state.customerbiinvoiceserror = action.payload || action.error.message
+      //   state.customerbiinvoicesdata = []
+      //   state.customerbiinvoicestruncated = false
+      // })
 
+      .addCase(GetCustomerbiinvoicesheader.pending, (state, action) => {
+  state.customerbiinvoicesRequestId = action.meta.requestId
+  state.customerbiinvoicesStatus = "loading"
+  state.customerbiinvoicesloading = true
+  state.customerbiinvoiceserror = null
+})
+.addCase(GetCustomerbiinvoicesheader.fulfilled, (state, action) => {
+  if (state.customerbiinvoicesRequestId !== action.meta.requestId) return // stale
+  state.customerbiinvoicesStatus = "succeeded"
+  state.customerbiinvoicesloading = false
+  state.customerbiinvoicesdata = action.payload.invoices
+  state.customerbiinvoicestruncated = action.payload.truncated
+})
+.addCase(GetCustomerbiinvoicesheader.rejected, (state, action) => {
+  if (state.customerbiinvoicesRequestId !== action.meta.requestId) return // stale
+  state.customerbiinvoicesloading = false
+  if (action.meta.aborted) {
+    state.customerbiinvoicesStatus = "idle" // cancelled on purpose, not an error
+    return
+  }
+  state.customerbiinvoicesStatus = "failed"
+  state.customerbiinvoiceserror = action.payload || action.error.message
+  state.customerbiinvoicesdata = []
+  state.customerbiinvoicestruncated = false
+})
 
       // ── Invoice / GetInvoicedetails_GET addcase ──────────────────────────────────────────
       .addCase(GetInvoicedetails.pending, (state) => {

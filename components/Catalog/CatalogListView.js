@@ -137,7 +137,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Check, Loader2, Plus, ShoppingCart } from "lucide-react";
+import { Check, Loader2, Plus, ShoppingCart, Star } from "lucide-react";
+import { isProductInGroup } from "@/lib/order-guide-membership";
 import { ProductImage } from "./CatalogCard";
 import { QuantityInput } from "../Catalog/Quantityinput";
 import { ProductDetailsLink } from "./ProductDetailsLink";
@@ -146,8 +147,12 @@ const buttonClass =
   "inline-flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 
-export function CatalogListView({ products, selectedIds, onSelect, getCartState, onQuantityChange, onQuantitySet, onAddToCart, reorderMode }) {
+// export function CatalogListView({ products, selectedIds, onSelect, getCartState, onQuantityChange, onQuantitySet, onAddToCart, reorderMode }) {
+//   const t = useTranslations("catalog");
+export function CatalogListView({ products, selectedIds, onSelect, getCartState, onQuantityChange,
+  onQuantitySet, onAddToCart, reorderMode, targetGroup, onDirectAdd, isDirectAdding }) {
   const t = useTranslations("catalog");
+  const isTargetMode = Boolean(targetGroup && onDirectAdd);
   return (
     <section aria-label="Catalog list" className="min-w-0">
       <div className="lg:relative lg:isolate lg:min-w-[880px] lg:overflow-clip lg:rounded-lg lg:after:pointer-events-none lg:after:absolute lg:after:inset-0 lg:after:z-[1] lg:after:rounded-lg lg:after:border-x lg:after:border-b lg:after:border-border">
@@ -180,6 +185,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
               const { quantity, isInCart, isAdding, isInReorder } = getCartState(product.id);
               const actionLabel = isInReorder ? "addedShort" : reorderMode ? "addToReorder" : isInCart ? "addedToCart" : "addToCart";
               const ActionIcon = isInReorder ? Check : reorderMode ? Plus : ShoppingCart;
+              const inGuide = isTargetMode && isProductInGroup(targetGroup, product.id);
               return (
                 <tr
                   key={product.id}
@@ -260,6 +266,25 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                           +
                         </button>
                       </div>
+                      {isTargetMode ? (
+  <button
+    type="button"
+    aria-label={inGuide ? `${product.name} is in the order guide` : `Add ${product.name} to order guide`}
+    disabled={isDirectAdding || inGuide}
+    aria-busy={isDirectAdding}
+    className={`${buttonClass} min-w-0 max-lg:gap-1 max-lg:px-1 max-lg:text-[10px] max-lg:leading-tight max-lg:whitespace-normal lg:min-w-28 ${inGuide ? "bg-secondary text-secondary-foreground" : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"}`}
+    onClick={() => onDirectAdd([product])}
+  >
+    {isDirectAdding ? (
+      <Loader2 className="size-3.5 shrink-0 animate-spin" />
+    ) : inGuide ? (
+      <Check className="size-3.5 shrink-0" />
+    ) : (
+      <Star className="size-3.5 shrink-0" />
+    )}
+    <span>{inGuide ? t("addedShort") : t("addToOrderGuide")}</span>
+  </button>
+) : (
                       <button
                         type="button"
                         aria-label={
@@ -275,6 +300,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                         {isAdding ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : <ActionIcon className="size-3.5 shrink-0" />}
                         <span>{t(actionLabel)}</span>
                       </button>
+)}
                     </div>
                   </td>
                 </tr>

@@ -616,6 +616,8 @@ export function useOrderGuideActions({
   order, group, onOrderChange, onGroupChange, onRefresh,
   userId, role, canEdit, canDelete, onCreate,
 }) {
+
+  console.log(order, "-- find orders response in a Orderguide groups");
   const { quickOrders, setQuickOrders } = useQuickOrders();
   const namedGroup = !group.isAll && !group.isDefault;
   const canEditGuide = canEdit && canAct(role, "orderGuide.edit");
@@ -1020,19 +1022,19 @@ export function useOrderGuideActions({
         <DropdownMenuLabel className="truncate">{order.name}</DropdownMenuLabel>
         {canEditGuide && (
           <>
-            <DropdownMenuItem onSelect={() => openOrderDialog("edit-order")}><Settings2 />{t("editOrder")}</DropdownMenuItem>
+            {/* <DropdownMenuItem onSelect={() => openOrderDialog("edit-order")}><Settings2 />{t("editOrder")}</DropdownMenuItem> */}
             <DropdownMenuItem onSelect={() => openOrderDialog("rename-order")}><Pencil />{t("rename")}</DropdownMenuItem>
             {!order.isDefault && (
               <DropdownMenuItem disabled={isSettingDefault} onSelect={() => handleSetDefaultOrder(order)}>
                 <Star />{t("setAsDefault")}
               </DropdownMenuItem>
             )}
-            {position > 0 && (
+            {/* {position > 0 && (
               <DropdownMenuItem onSelect={() => moveGuide(-1)}><ArrowUp />{t("moveUp")}</DropdownMenuItem>
             )}
             {position >= 0 && position < movableOrders.length - 1 && (
               <DropdownMenuItem onSelect={() => moveGuide(1)}><ArrowDown />{t("moveDown")}</DropdownMenuItem>
-            )}
+            )} */}
           </>
         )}
         <DropdownMenuItem disabled={Boolean(downloadingParId)} onSelect={() => handleDownloadParSheet(order)}>
@@ -1058,9 +1060,9 @@ export function useOrderGuideActions({
         <DropdownMenuLabel className="truncate">{group.isAll ? t("allGroups") : group.name}</DropdownMenuLabel>
         {canManageGroups && (
           <>
-            <DropdownMenuItem disabled={!namedGroup} onSelect={() => openGroupDialog("edit-group")}>
+            {/* <DropdownMenuItem disabled={!namedGroup} onSelect={() => openGroupDialog("edit-group")}>
               <Settings2 />{t("editGroup")}
-            </DropdownMenuItem>
+            </DropdownMenuItem> */}
             <DropdownMenuItem disabled={!namedGroup} onSelect={() => openGroupDialog("rename-group")}>
               <Pencil />{t("rename")}
             </DropdownMenuItem>
@@ -1069,15 +1071,28 @@ export function useOrderGuideActions({
             </DropdownMenuItem>
           </>
         )}
-        {canDeleteGroup && (
+        {/* {canDeleteGroup && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" disabled={!namedGroup || order.groups.length <= 1}
+            <DropdownMenuItem variant="destructive"
+             disabled={!namedGroup || order.groups.length <= 1}
+             
               onSelect={() => setDialog({ type: "delete-group", order, group })}>
               <Trash2 />{t("deleteGroup")}
             </DropdownMenuItem>
           </>
-        )}
+        )} */}
+        {canDeleteGroup && namedGroup && (
+  <>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem
+      variant="destructive"
+      onSelect={() => setDialog({ type: "delete-group", order, group })}
+    >
+      <Trash2 />{t("deleteGroup")}
+    </DropdownMenuItem>
+  </>
+)}
       </DropdownMenuContent>
     </DropdownMenu>
   );

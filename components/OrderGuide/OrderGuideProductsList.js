@@ -13116,11 +13116,19 @@ function GuideFilter({ label, icon: Icon, options, value, onChange, actions }) {
       <div className="flex min-w-0 items-center gap-1">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-9 min-w-0 flex-1 justify-between rounded-md px-2 text-xs font-semibold lg:h-10 lg:px-3" title={selected?.name}>
+            {/* <Button variant="outline" className="h-9 min-w-0 flex-1 justify-between rounded-md px-2 text-xs font-semibold lg:h-10 lg:px-3" title={selected?.name}>
               <span className="sr-only">{label}: </span>
               <span className="truncate">{selected?.name}</span>
               <ChevronDown className="shrink-0 text-muted-foreground" />
-            </Button>
+            </Button> */}
+            <Button variant="outline" className="h-9 min-w-0 flex-1 justify-between rounded-md px-2 text-xs font-semibold lg:h-10 lg:px-3" title={selected?.name}>
+  <span className="sr-only">{label}: </span>
+  <span className="flex min-w-0 items-center gap-1.5">
+    <span className="truncate">{selected?.name}</span>
+    {selected?.isDefault && <Star className="size-3.5 shrink-0 text-brand" aria-hidden="true" />}
+  </span>
+  <ChevronDown className="shrink-0 text-muted-foreground" />
+</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-64">
             <DropdownMenuRadioGroup value={value} onValueChange={onChange}>

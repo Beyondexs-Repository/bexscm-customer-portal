@@ -494,7 +494,8 @@ export default function InvoicesPageClient() {
   useEffect(() => {
     if (!custnmbr) return
 
-    const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, from: toDate, to: fromDate }))
+    // const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, from: toDate, to: fromDate }))
+   const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, fromDate, toDate }))
     request.then((action) => {
       if (!action.meta.aborted) setLoadedRange(rangeKey)
     })

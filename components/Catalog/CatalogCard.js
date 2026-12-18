@@ -212,10 +212,11 @@ export function ProductImage({ product, compact = false }) {
   );
 }
 
-// export function CatalogCard({ product, selected, onSelect, quantity, isInCart, isAdding, onQuantityChange, onQuantitySet, onAddToCart }) {
-  export function CatalogCard({ product, selected, onSelect, quantity, isInCart, isAdding,
-  onQuantityChange, onQuantitySet, onAddToCart, targetGroup, onDirectAdd, reorderMode, isInReorder }) {
-const t = useTranslations("catalog");
+export function CatalogCard({ product, selected, onSelect, quantity, isInCart, isAdding,
+  onQuantityChange, onQuantitySet, onAddToCart, targetGroup, onDirectAdd, isDirectAdding,
+  reorderMode, isInReorder }) {
+  const t = useTranslations("catalog");
+  const isTargetMode = Boolean(targetGroup && onDirectAdd);
   const actionLabel = isInReorder ? "addedShort" : reorderMode ? "addToReorder" : isInCart ? "addedToCart" : "addToCart";
   const { quickOrders, addProductToQuickOrder, removeProductFromQuickOrder } = useQuickOrders();
   const [orderGuideOpen, setOrderGuideOpen] = useState(false);
@@ -324,6 +325,25 @@ const t = useTranslations("catalog");
             </Button>
           </div>
 
+{isTargetMode ? (
+  <Button
+    variant={isInOrderGuide ? "secondary" : "default"}
+    disabled={isDirectAdding || isInOrderGuide}
+    aria-label={t("addToOrderGuide")}
+    aria-busy={isDirectAdding}
+    className="h-8 min-w-0 gap-1 rounded-md px-1 text-[0.62rem] font-bold leading-tight lg:px-2 lg:text-xs"
+    onClick={() => onDirectAdd([product])}
+  >
+    {isDirectAdding ? (
+      <Loader2 className="size-3.5 animate-spin" />
+    ) : isInOrderGuide ? (
+      <Check className="size-3.5" />
+    ) : (
+      <Star className="size-3.5" />
+    )}
+    <span className="truncate">{isInOrderGuide ? t("addedShort") : t("addToOrderGuide")}</span>
+  </Button>
+) : (
           <Button
             variant={isInCart || isInReorder ? "secondary" : "default"}
             disabled={isAdding || isInCart || isInReorder}
@@ -344,6 +364,7 @@ const t = useTranslations("catalog");
             <span className="lg:hidden">{t(isInCart || isInReorder ? "addedShort" : "addShort")}</span>
             <span className="hidden lg:inline">{t(actionLabel)}</span>
           </Button>
+          )}
         </div>
       </div>
 

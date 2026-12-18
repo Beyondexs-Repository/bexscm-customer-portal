@@ -2632,6 +2632,9 @@ const rawItems = useMemo(() => {
                 onQuantityChange={handleQuantityChange}
                 onQuantitySet={handleQuantitySet}
                 onAddToCart={handleAddToCart}
+                targetGroup={targetGroup}
+                onDirectAdd={targetGroup ? handleDirectAdd : undefined}
+                isDirectAdding={isDirectAdding}
               />
             ) : (
               <section className="grid min-w-0 auto-rows-min grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6">
