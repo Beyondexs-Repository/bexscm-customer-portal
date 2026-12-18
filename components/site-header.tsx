@@ -953,6 +953,17 @@ const description = headerKey ? tPage(`${headerKey}.description`) : ""
     () => new Date(2026, 5, 1)
   )
 
+  function getStoreNo() {
+  if (typeof window === "undefined") return undefined
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("selectedLocation") || "null")
+    console.log("getStoreNo:", saved?.storeNo);
+    return String(saved?.storeNo ?? "").trim() || undefined
+  } catch {
+    return undefined
+  }
+}
+
 function getCustnmbr() {
   if (typeof window === "undefined") return undefined
   return window.localStorage.getItem("custnmbr") || undefined
@@ -967,18 +978,29 @@ async function handleCheckout() {
     return
   }
 
-  setIsCheckingOut(true)
+  const storeNo = getStoreNo()
+  if (!storeNo) {
+    toast.error("Please select a store location before checking out.")
+    return
+  }
+
+   setIsCheckingOut(true)
   try {
-    const checkout = dispatch(
-      proceedtoCheckoutPOST({
-        custNmbr,
-        deliveryDate: checkoutDeliveryDate,
-        cutOffTime: "14:00:00",
-        notes,
-        discountCode: promoCode,
-        poNumber,
-      })
-    )
+    const checkoutPayload = {
+      custNmbr,
+      storeNo,
+      deliveryDate: checkoutDeliveryDate,
+      cutOffTime: "14:00:00",
+      notes,
+      discountCode: promoCode,
+      poNumber,
+    }
+
+    console.log("Checkout payload (before dispatch):", checkoutPayload)
+    console.log("AddressCode that will be sent:", String(storeNo).trim())
+    return // ← TEMPORARY: stops here so no order is placed. Remove after testing.
+
+    const checkout = dispatch(proceedtoCheckoutPOST(checkoutPayload))
     const res = await checkout.unwrap()
 
     const orderNumber = String(res?.orderNumber ?? res?.OrderNumber ?? "").trim()

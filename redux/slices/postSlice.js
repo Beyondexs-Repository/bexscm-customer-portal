@@ -110,10 +110,10 @@ export const PutCartQuantity = createAsyncThunk(
 export const proceedtoCheckoutPOST = createAsyncThunk(
   "cartsidebar/Post_proceedtocheckout",
   /**
-   * @param {{ custNmbr: string, deliveryDate: string, cutOffTime: string, notes: string, discountCode: string, poNumber: string }} payload
+   * @param {{ custNmbr: string, storeNo: string, deliveryDate: string, cutOffTime: string, notes: string, discountCode: string, poNumber: string }} payload
    */
   async (
-    { custNmbr, deliveryDate, cutOffTime, notes, discountCode, poNumber },
+    { custNmbr, storeNo, deliveryDate, cutOffTime, notes, discountCode, poNumber },
     { rejectWithValue }
   ) => {
     try {
@@ -121,13 +121,14 @@ export const proceedtoCheckoutPOST = createAsyncThunk(
 
       const requestBody = {
         custNmbr,
-        deliveryDate, // "2026-09-21"
+        deliveryDate, // "2026-12-19"
         cutOffTime, // "14:00:00"
         notes,
         discountCode,
         poNumber,
         createType: "Web",
-        contractDate:getPastSunday()
+        contractDate: getPastSunday(),
+        AddressCode: String(storeNo ?? "").trim(), // selected location's store number, e.g. "417"
       }
 
       const response = await axios.post(URL, requestBody, {
@@ -149,7 +150,6 @@ export const proceedtoCheckoutPOST = createAsyncThunk(
     }
   }
 )
-
 // ── POST /orders/reorder/{orderNumber} ───────────────────────────────────────
 export const PostReorder = createAsyncThunk(
   "orders/PostReorder",

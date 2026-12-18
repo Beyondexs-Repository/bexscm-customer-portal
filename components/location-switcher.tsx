@@ -1253,6 +1253,8 @@ export function LocationSwitcher() {
     );
   }, [stores, search]);
 
+  console.log("filteredLocations", filteredLocations);
+  
   function applyLocation() {
     const location = stores.find((s) => s.locationID === draftId);
     if (location) {
