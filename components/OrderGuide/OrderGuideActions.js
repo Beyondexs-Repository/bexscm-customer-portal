@@ -1066,7 +1066,9 @@ export function useOrderGuideActions({
             <DropdownMenuItem disabled={!namedGroup} onSelect={() => openGroupDialog("rename-group")}>
               <Pencil />{t("rename")}
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={!group.products.length} onSelect={() => openGroupDialog("edit-group-par")}>
+            <DropdownMenuItem 
+            disabled={!group.products.length} 
+            onSelect={() => openGroupDialog("edit-group-par")}>
               <Package2 />{t("editPar")}
             </DropdownMenuItem>
           </>

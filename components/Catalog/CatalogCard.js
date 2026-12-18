@@ -293,10 +293,15 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
         <p className="text-sm font-bold lg:text-base">
           {`$${Number(product.price).toFixed(2)} `}
         </p>
-
+{/* 
         <div className="grid gap-1.5 grid-cols-[3.8rem_1fr] lg:grid-cols-[4.25rem_1fr]">
           <div className="grid h-8 grid-cols-3 overflow-hidden rounded-md border bg-background">
-            <Button
+            */}
+            <div className={cn("grid gap-1.5", !isTargetMode && "grid-cols-[3.8rem_1fr] lg:grid-cols-[4.25rem_1fr]")}>
+  {!isTargetMode && (
+    <div className="grid h-8 grid-cols-3 overflow-hidden rounded-md border bg-background">
+
+            <Button 
               variant="ghost"
               size="icon-sm"
               aria-label={`Decrease ${product.name} quantity`}
@@ -324,7 +329,7 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
               <span className="grid size-full place-items-center">+</span>
             </Button>
           </div>
-
+  )}
 {isTargetMode ? (
   <Button
     variant={isInOrderGuide ? "secondary" : "default"}

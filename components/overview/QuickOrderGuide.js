@@ -591,6 +591,466 @@
 
 
 //changed by 08-12-2026
+// "use client"
+
+// import { useEffect, useState } from "react"
+// import Link from "next/link"
+// import { useDispatch } from "react-redux"
+// import { useTranslations } from "next-intl"
+// import {
+//   BookOpen,
+//   Eye,
+//   FolderOpen,
+//   Loader2,
+//   MoreVertical,
+//   ShoppingCart,
+//   X,
+//   Zap,
+// } from "lucide-react"
+// import { toast } from "sonner"
+// import QuickOrderModal from "./QuickOrderModal"
+// import ProductImage from "@/components/product-image"
+// import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+// import { Badge } from "@/components/ui/badge"
+// import { Button } from "@/components/ui/button"
+// import { LoadingState } from "@/components/ui/loading-state"
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuItem,
+//   DropdownMenuTrigger,
+// } from "@/components/ui/dropdown-menu"
+// import { useCart, useQuickOrders } from "@/app/context/app-context"
+// import { useGuideProducts } from "@/hooks/useGuideProducts"
+// import { formatProductPrice } from "@/lib/catalog-products"
+// import { requireCustomerNumber } from "@/lib/customer"
+// import { GetoverviewquickorderGuideList, GetQuickOrderItems } from "../../redux/slices/getSlice"
+// import { PostCart, PutOrderGuideQuikorders, PutQuickOrderItems, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
+
+// const ADDED_KEY = "quickOrder.addedGuideIds"
+
+// function getCartLineId(item) {
+//   return String(item.cartId ?? item.id)
+// }
+
+// function readAddedGuides() {
+//   try {
+//     const saved = JSON.parse(localStorage.getItem(ADDED_KEY))
+//     // Older saved entries contain only guide IDs and cannot be matched to a cart.
+//     if (saved?.byCart && saved.custNmbr === localStorage.getItem("custnmbr") &&
+//       Object.values(saved.byCart).every((entry) => Array.isArray(entry?.guideIds) && Array.isArray(entry.lineIds))) {
+//       return saved
+//     }
+//   } catch {
+//     // Unavailable or invalid storage does not affect adding to the cart.
+//   }
+//   return null
+// }
+
+// export default function QuickOrderGuide() {
+//   const t = useTranslations("quickOrderGuide")
+//   const dispatch = useDispatch()
+
+//   const { fetchCustomerCart, items: cartItems, setCartOpen, selectedCartGroupID, cartGroups } = useCart()
+//   const { setQuickOrders } = useQuickOrders()
+
+//   const [guides, setGuides] = useState([])
+//   const [products, setProducts] = useState([])
+//   const quickProducts = useGuideProducts(products)
+//   const entries = [...quickProducts, ...guides]
+//   const [isLoading, setIsLoading] = useState(true)
+//   const [selectedIds, setSelectedEntryIds] = useState([])
+//   const [addedGuides, setAddedGuides] = useState(null)
+//   const [isAddingToCart, setIsAddingToCart] = useState(false)
+//   const [removingEntryId, setRemovingEntryId] = useState(null)
+
+//   const defaultCartGroupId = (cartGroups.find((group) => group.isDefault) ?? cartGroups[0])?.cartGroupID
+//   const cartGroupId = selectedCartGroupID ?? defaultCartGroupId ?? null
+//   const cartKey = String(cartGroupId)
+//   const cartEntry = addedGuides?.byCart[cartKey]
+//   const cartLineIds = new Set(cartItems.map(getCartLineId))
+//   const addedGuideIds = cartEntry?.lineIds?.length && cartEntry.lineIds.every((id) => cartLineIds.has(id))
+//     ? cartEntry.guideIds
+//     : []
+
+//   useEffect(() => {
+//     let ignore = false
+
+//     async function loadQuickOrders() {
+//       try {
+//         setIsLoading(true)
+//         const [itemsResult, guidesResult] = await Promise.allSettled([
+//           dispatch(GetQuickOrderItems()).unwrap(),
+//           dispatch(GetoverviewquickorderGuideList()).unwrap(),
+//         ])
+//         if (ignore) return
+
+//         setAddedGuides(readAddedGuides())
+//         const items = itemsResult.status === "fulfilled" ? itemsResult.value : []
+//         setProducts(items.map((item) => ({
+//           id: `item:${item.orderGroupItemId}`,
+//           orderGroupItemID: item.orderGroupItemId,
+//           sku: String(item.itemNumber ?? "").trim(),
+//           name: item.itemName,
+//           guideId: String(item.orderGuideId),
+//           guideName: item.orderGuideName,
+//         })))
+
+//         const list = guidesResult.status === "fulfilled" ? guidesResult.value : []
+//         setGuides(list
+//           .filter((guide) => guide.quickOrder === "Y")
+//           .map((guide) => ({
+//             id: String(guide.orderGuideID),
+//             name: guide.name,
+//             groupCount: Number(guide.groupCount ?? 0),
+//             itemsCount: Number(guide.itemsCount ?? 0),
+//           })))
+
+//         const failure = [itemsResult, guidesResult].find((result) => result.status === "rejected")
+//         if (failure) throw failure.reason
+//       } catch (error) {
+//         if (ignore) return
+//         console.error("Failed to load Quick Order:", error)
+//         toast.error(
+//           typeof error === "string"
+//             ? error
+//             : error?.Msg || error?.message || t("toast.loadFailed"),
+//         )
+//       } finally {
+//         if (!ignore) setIsLoading(false)
+//       }
+//     }
+
+//     loadQuickOrders()
+//     return () => {
+//       ignore = true
+//     }
+//   }, [dispatch, t])
+
+//   function saveAddedGuides(next) {
+//     setAddedGuides(next)
+//     try {
+//       localStorage.setItem(ADDED_KEY, JSON.stringify(next))
+//     } catch {
+//       // The cart update succeeded even if browser storage is unavailable.
+//     }
+//   }
+
+//   const cartSkus = new Set(cartItems.map((item) => String(item.itemNumber || item.sku || item.id).trim()))
+//   const pendingProducts = products.filter((item) => selectedIds.includes(item.id) && !cartSkus.has(item.sku))
+//   const pendingIds = guides.filter((guide) => selectedIds.includes(guide.id) && !addedGuideIds.includes(guide.id)).map((guide) => guide.id)
+//   const pendingCount = pendingProducts.length + pendingIds.length
+//   const selectedAllAdded = selectedIds.length > 0 && pendingCount === 0
+
+//   function toggleEntry(guideId) {
+//     setSelectedEntryIds((current) =>
+//       current.includes(guideId)
+//         ? current.filter((id) => id !== guideId)
+//         : [...current, guideId],
+//     )
+//   }
+
+//   async function handleRemoveEntry(entry) {
+//     const entryId = entry.id
+//     if (removingEntryId || isAddingToCart) return
+
+//     const userId = localStorage.getItem("loggedInUser")?.trim()
+//     if (!userId) {
+//       toast.error(t("toast.userNotFound"))
+//       return
+//     }
+
+//     const modifyBY = Number.isNaN(Number(userId)) ? userId : Number(userId)
+//     try {
+//       setRemovingEntryId(entryId)
+//       if (entry.orderGroupItemID) {
+//         await dispatch(PutQuickOrderItems({
+//           custnmbr: requireCustomerNumber(),
+//           orderGroupItemIds: [entry.orderGroupItemID],
+//           quickOrder: "N",
+//           modifyBY,
+//         })).unwrap()
+
+//         setProducts((current) => current.filter((item) => item.id !== entryId))
+//         setSelectedEntryIds((current) => current.filter((id) => id !== entryId))
+//         toast.success(t("toast.removed"))
+//         return
+//       }
+
+//       await dispatch(PutOrderGuideQuikorders({
+//         orderGuideID: Number(entryId),
+//         quickOrder: "N",
+//         modifyBY,
+//       })).unwrap()
+
+//       setGuides((current) => current.filter((guide) => guide.id !== entryId))
+//       setSelectedEntryIds((current) => current.filter((id) => id !== entryId))
+//       if (addedGuides) {
+//         const byCart = Object.fromEntries(Object.entries(addedGuides.byCart).map(([key, entry]) => [
+//           key,
+//           { ...entry, guideIds: entry.guideIds.filter((id) => id !== entryId) },
+//         ]))
+//         saveAddedGuides({ ...addedGuides, byCart })
+//       }
+//       setQuickOrders((current) => current.map((guide) =>
+//         String(guide.id) === entryId ? { ...guide, quickOrder: "N" } : guide,
+//       ))
+//       toast.success(t("toast.removed"))
+//     } catch (error) {
+//       toast.error(typeof error === "string" ? error : error?.Msg || error?.message || t("toast.removeFailed"))
+//     } finally {
+//       setRemovingEntryId(null)
+//     }
+//   }
+
+//   async function handleAddToCart() {
+//     if ((!pendingIds.length && !pendingProducts.length) || isAddingToCart || removingEntryId) return
+
+//     const custNmbr = localStorage.getItem("custnmbr")
+//     if (!custNmbr) {
+//       toast.error(t("toast.customerNotFound"))
+//       return
+//     }
+
+//     try {
+//       setIsAddingToCart(true)
+
+//       const requests = []
+//       if (pendingProducts.length) {
+//         const orderGroupItemIds = pendingProducts.map((item) => item.orderGroupItemID)
+//         requests.push(dispatch(PostCart({ data: { custNmbr, orderGroupItemIds, cartGroupId } })).unwrap())
+//       }
+//       if (pendingIds.length) {
+//         const orderGuideIDs = pendingIds.map(Number)
+//         requests.push(dispatch(QuickOrdeguidetocartPOST({ data: { custNmbr, orderGuideIDs, cartGroupId } })).unwrap())
+//       }
+
+//       const results = await Promise.allSettled(requests)
+//       const updatedCart = await fetchCustomerCart(custNmbr)
+//       const failure = results.find((result) => result.status === "rejected")
+//       if (failure) throw failure.reason
+
+//       const added = results.reduce((sum, { value }) => sum + Number(value.totalAdded ?? value.added?.length ?? 0), 0)
+//       const skipped = results.reduce((sum, { value }) => sum + (value.skipped?.length ?? 0), 0)
+//       if (Number(added) === 0) {
+//         if (skipped > 0) toast.warning(t("toast.addedSkipped", { added, skipped }))
+//         else toast.error(t("toast.addFailed"))
+//         return
+//       }
+
+//       // Keep the Added marker only while these cart lines still exist.
+//       const lineIds = updatedCart?.filter((item) =>
+//         cartGroupId === null || String(item.cartGroupID ?? defaultCartGroupId) === cartKey,
+//       ).map(getCartLineId)
+//       if (pendingIds.length && lineIds?.length) {
+//         const byCart = addedGuides?.custNmbr === custNmbr ? addedGuides.byCart : {}
+//         const guideIds = Array.from(new Set([...addedGuideIds, ...pendingIds]))
+//         saveAddedGuides({ custNmbr, byCart: { ...byCart, [cartKey]: { guideIds, lineIds } } })
+//       }
+
+//       if (skipped > 0) toast.warning(t("toast.addedSkipped", { added: added ?? 0, skipped }))
+//       else
+//         toast.success(
+//           added > 0 ? t("toast.itemsAdded", { count: added }) : t("toast.addedToCart"),
+//         )
+
+//       setSelectedEntryIds([])
+//       setCartOpen?.(true) // open the cart sidebar (no-op if not wired up in app-context)
+//     } catch (error) {
+//       console.error("Quick order add to cart failed:", error)
+//       toast.error(
+//         typeof error === "string"
+//           ? error
+//           : error?.Msg || error?.message || t("toast.addFailed"),
+//       )
+//     } finally {
+//       setIsAddingToCart(false)
+//     }
+//   }
+
+//   function renderList(visibleEntries, expanded = false) {
+//     const visibleIds = visibleEntries.map((entry) => entry.id)
+//     const hasEntries = visibleIds.length > 0
+//     const showActions = !isLoading && hasEntries
+//     const allSelected = hasEntries && visibleIds.every((id) => selectedIds.includes(id))
+
+//     return (
+//       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 p-2.5">
+//         <div className={`flex flex-col ${expanded ? "min-h-0 flex-1" : showActions ? "h-[13.5rem] shrink-0" : "min-h-[12.75rem] flex-1"}`}>
+//           {isLoading ? (
+//             <LoadingState className="min-h-0 flex-1">{t("loading")}</LoadingState>
+//           ) : hasEntries ? (
+//             <div className="-mr-[5px] min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-[5px]">
+//               <div className={expanded ? "grid grid-cols-1 auto-rows-[5rem] gap-2" : "grid grid-cols-1 auto-rows-[4.25rem] gap-1.5"}>
+//                 {visibleEntries.map((entry) => {
+//                   const isProduct = Boolean(entry.orderGroupItemID)
+//                   const isSelected = selectedIds.includes(entry.id)
+//                   const isAdded = isProduct ? cartSkus.has(entry.sku) : addedGuideIds.includes(entry.id)
+
+//                   return (
+//                     <article
+//                       key={entry.id}
+//                       className="flex min-w-0 items-center rounded-lg border bg-background pr-1.5 transition-colors hover:border-primary/30 hover:bg-muted/40"
+//                     >
+//                       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-1">
+//                         <span className={expanded ? "relative size-16 shrink-0" : "relative size-13 shrink-0"}>
+//                           {isProduct ? (
+//                             <ProductImage item={entry} loading="lazy" className="size-full rounded-md bg-muted object-contain" />
+//                           ) : (
+//                             <span className="icon-badge size-full rounded-md"><FolderOpen className="size-4" /></span>
+//                           )}
+//                           <input
+//                             type="checkbox"
+//                             checked={isSelected}
+//                             disabled={isAddingToCart}
+//                             onChange={() => toggleEntry(entry.id)}
+//                             className="absolute top-1 left-1 size-3.5 cursor-pointer rounded-sm bg-white accent-primary ring-1 ring-white"
+//                             aria-label={t("selectGuideAria", { name: entry.name })}
+//                           />
+//                         </span>
+
+//                         <span className="min-w-0 flex-1">
+//                           <Tooltip>
+//                             <TooltipTrigger asChild onPointerMove={(event) => {
+//                               const { scrollWidth, clientWidth } = event.currentTarget
+//                               if (scrollWidth <= clientWidth) event.preventDefault()
+//                             }}>
+//                               <span className="block truncate text-[13px] leading-5 font-semibold hover:text-primary">
+//                                 {entry.name}
+//                               </span>
+//                             </TooltipTrigger>
+//                             <TooltipContent sideOffset={4} className="max-w-[min(20rem,90vw)] wrap-anywhere">
+//                               {entry.name}
+//                             </TooltipContent>
+//                           </Tooltip>
+//                           {isProduct ? (
+//                             <>
+//                               <span className="block truncate text-[11px] leading-4 text-muted-foreground" title={entry.sku + " | Pack Size: " + (entry.packSize || "—")}>
+//                                 {entry.sku} · Pack Size: {entry.packSize || "—"}
+//                               </span>
+//                               <span className="mt-1.5 block truncate text-xs font-semibold">
+//                                 {formatProductPrice(entry.price, entry.unit)}
+//                               </span>
+//                             </>
+//                           ) : (
+//                             <span className="block truncate text-[11px] text-muted-foreground">
+//                               {t("groups", { count: entry.groupCount })} · {t("products", { count: entry.itemsCount })}
+//                             </span>
+//                           )}
+//                         </span>
+//                       </label>
+
+//                       <div className="flex h-full shrink-0 flex-col items-end justify-between py-1">
+//                         <DropdownMenu>
+//                           <DropdownMenuTrigger asChild>
+//                             <Button type="button" variant="ghost" size="icon-sm" aria-label={t("guideActionsAria", { name: entry.name })}>
+//                               {removingEntryId === entry.id ? <Loader2 className="animate-spin" /> : <MoreVertical />}
+//                             </Button>
+//                           </DropdownMenuTrigger>
+//                           <DropdownMenuContent align="end">
+//                             <DropdownMenuItem asChild>
+//                               <Link href={{ pathname: "/order-guide", query: { orderGuideId: entry.guideId ?? entry.id } }}>
+//                                 <Eye />
+//                                 {t("view")}
+//                               </Link>
+//                             </DropdownMenuItem>
+//                             <DropdownMenuItem
+//                               disabled={Boolean(removingEntryId) || isAddingToCart}
+//                               onSelect={() => handleRemoveEntry(entry)}
+//                             >
+//                               <X />
+//                               {t("remove")}
+//                             </DropdownMenuItem>
+//                           </DropdownMenuContent>
+//                         </DropdownMenu>
+//                         {isAdded && <Badge className="mb-1 py-0 text-center text-[11px] leading-none">{t("added")}</Badge>}
+//                       </div>
+//                     </article>
+//                   )
+//                 })}
+//               </div>
+//             </div>
+//           ) : (
+//             <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto rounded-lg border border-dashed p-2 text-center">
+//               <div className="icon-badge size-11">
+//                 <BookOpen className="size-5" />
+//               </div>
+//               <p className="mt-3 text-sm font-semibold">{t("emptyTitle")}</p>
+//               <p className="mt-1 max-w-48 text-xs leading-relaxed text-muted-foreground">
+//                 {t("emptyDescription")}
+//               </p>
+//               <Button asChild size="sm" className="mt-3">
+//                 <Link href="/order-guide">{t("openOrderGuide")}</Link>
+//               </Button>
+//             </div>
+//           )}
+//         </div>
+
+//         {showActions && (
+//           <div className="mt-auto grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-2 border-t pt-3">
+//             <Button
+//               type="button"
+//               variant="outline"
+//               size="sm"
+//               className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
+//               disabled={isAddingToCart}
+//               onClick={() => setSelectedEntryIds((current) => allSelected
+//                 ? current.filter((id) => !visibleIds.includes(id))
+//                 : [...new Set([...current, ...visibleIds])]
+//               )}
+//             >
+//               {allSelected ? t("clearAll") : t("selectAll")}
+//             </Button>
+
+//             <Button
+//               type="button"
+//               className="h-9 w-full min-w-0 gap-1 px-1 text-xs"
+//               size="sm"
+//               disabled={selectedIds.length === 0 || selectedAllAdded || isAddingToCart || Boolean(removingEntryId)}
+//               onClick={handleAddToCart}
+//             >
+//               {isAddingToCart ? (
+//                 <Loader2 className="size-4 animate-spin" />
+//               ) : (
+//                 <ShoppingCart className="size-4" />
+//               )}
+//               {isAddingToCart
+//                 ? t("adding")
+//                 : selectedAllAdded
+//                   ? t("added")
+//                   : pendingCount ? t("addCountToCart", { count: pendingCount }) : t("addToCart")}
+//             </Button>
+//           </div>
+//         )}
+//       </div>
+//     )
+//   }
+
+//   return (
+//     <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
+//       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-4">
+//         <div className="flex min-w-0 items-center gap-3">
+//           <div className="icon-badge size-10">
+//             <Zap aria-hidden="true" className="size-5" />
+//           </div>
+
+//           <div className="min-w-0">
+//             <h2 className="text-base font-bold sm:text-lg">{t("title")} {!isLoading && <span className="text-sm font-medium text-muted-foreground">({entries.length})</span>}</h2>
+//             <p className="text-xs text-muted-foreground">
+//               {t("description")}
+//             </p>
+//           </div>
+//         </div>
+
+//         <QuickOrderModal entries={entries}>
+//           {(filtered) => renderList(filtered, true)}
+//         </QuickOrderModal>
+//       </div>
+//       {renderList(entries)}
+//     </section>
+//   )
+// }
+//Changed By 18-12-2026
 "use client"
 
 import { useEffect, useState } from "react"
@@ -687,14 +1147,22 @@ export default function QuickOrderGuide() {
 
         setAddedGuides(readAddedGuides())
         const items = itemsResult.status === "fulfilled" ? itemsResult.value : []
-        setProducts(items.map((item) => ({
-          id: `item:${item.orderGroupItemId}`,
-          orderGroupItemID: item.orderGroupItemId,
-          sku: String(item.itemNumber ?? "").trim(),
-          name: item.itemName,
-          guideId: String(item.orderGuideId),
-          guideName: item.orderGuideName,
-        })))
+        setProducts(items.map((item) => {
+          // Items added straight from the catalog come back with orderGroupItemId 0 / source "Direct"
+          const isDirect = item.source === "Direct" || !item.orderGroupItemId
+          return {
+            id: isDirect
+              ? `direct:${item.quickOrderItemId ?? item.itemNumber}`
+              : `item:${item.orderGroupItemId}`,
+            orderGroupItemID: item.orderGroupItemId,
+            quickOrderItemId: item.quickOrderItemId,
+            isDirect,
+            sku: String(item.itemNumber ?? "").trim(),
+            name: item.itemName,
+            guideId: item.orderGuideId == null ? null : String(item.orderGuideId),
+            guideName: item.orderGuideName,
+          }
+        }))
 
         const list = guidesResult.status === "fulfilled" ? guidesResult.value : []
         setGuides(list
@@ -761,9 +1229,16 @@ export default function QuickOrderGuide() {
     }
 
     const modifyBY = Number.isNaN(Number(userId)) ? userId : Number(userId)
+
+    if (entry.isDirect) {
+      // TODO: call the "remove direct quick order item" API with entry.quickOrderItemId
+      toast.error("Removing items added from the catalog isn't available yet.")
+      return
+    }
+
     try {
       setRemovingEntryId(entryId)
-      if (entry.orderGroupItemID) {
+      if (entry.sku) {
         await dispatch(PutQuickOrderItems({
           custnmbr: requireCustomerNumber(),
           orderGroupItemIds: [entry.orderGroupItemID],
@@ -806,6 +1281,14 @@ export default function QuickOrderGuide() {
   async function handleAddToCart() {
     if ((!pendingIds.length && !pendingProducts.length) || isAddingToCart || removingEntryId) return
 
+    // Direct (catalog) items have orderGroupItemId 0, so the cart API can't take them yet
+    const cartableProducts = pendingProducts.filter((item) => !item.isDirect)
+    const directCount = pendingProducts.length - cartableProducts.length
+    if (directCount > 0) {
+      toast.warning(`${directCount} item(s) added from the catalog can't be added to the cart from here yet.`)
+    }
+    if (!cartableProducts.length && !pendingIds.length) return
+
     const custNmbr = localStorage.getItem("custnmbr")
     if (!custNmbr) {
       toast.error(t("toast.customerNotFound"))
@@ -816,8 +1299,8 @@ export default function QuickOrderGuide() {
       setIsAddingToCart(true)
 
       const requests = []
-      if (pendingProducts.length) {
-        const orderGroupItemIds = pendingProducts.map((item) => item.orderGroupItemID)
+      if (cartableProducts.length) {
+        const orderGroupItemIds = cartableProducts.map((item) => item.orderGroupItemID)
         requests.push(dispatch(PostCart({ data: { custNmbr, orderGroupItemIds, cartGroupId } })).unwrap())
       }
       if (pendingIds.length) {
@@ -883,7 +1366,7 @@ export default function QuickOrderGuide() {
             <div className="-mr-[5px] min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-[5px]">
               <div className={expanded ? "grid grid-cols-1 auto-rows-[5rem] gap-2" : "grid grid-cols-1 auto-rows-[4.25rem] gap-1.5"}>
                 {visibleEntries.map((entry) => {
-                  const isProduct = Boolean(entry.orderGroupItemID)
+                  const isProduct = Boolean(entry.sku)
                   const isSelected = selectedIds.includes(entry.id)
                   const isAdded = isProduct ? cartSkus.has(entry.sku) : addedGuideIds.includes(entry.id)
 
@@ -948,12 +1431,14 @@ export default function QuickOrderGuide() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem asChild>
-                              <Link href={{ pathname: "/order-guide", query: { orderGuideId: entry.guideId ?? entry.id } }}>
-                                <Eye />
-                                {t("view")}
-                              </Link>
-                            </DropdownMenuItem>
+                            {!entry.isDirect && (
+                              <DropdownMenuItem asChild>
+                                <Link href={{ pathname: "/order-guide", query: { orderGuideId: entry.guideId ?? entry.id } }}>
+                                  <Eye />
+                                  {t("view")}
+                                </Link>
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem
                               disabled={Boolean(removingEntryId) || isAddingToCart}
                               onSelect={() => handleRemoveEntry(entry)}

@@ -1324,7 +1324,8 @@ import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images";
 import { readReorderDraft, reorderReturnPath, saveReorderDraft, useReorderDraft } from "@/lib/reorder-draft";
 import VoiceSearch from "@/components/ai/VoiceSearch";
 import { askVoiceAi } from "@/components/ai/voiceOpenAiClient";
-
+import { PutcataloQuickorder } from "../../redux/slices/postSlice";
+import { requireCustomerNumber } from "@/lib/customer";
 
 
 const pageSizeOptions = [10, 20, 40, 60];
@@ -1817,6 +1818,8 @@ function CatalogContent({ reorderDraftId }) {
   const { quickOrders, addProductToQuickOrder, removeProductFromQuickOrder } = useQuickOrders();
   const [target, setTarget] = useState(null); // { orderId, groupId }
 const [isDirectAdding, setIsDirectAdding] = useState(false);
+
+const [isAddingQuickOrder, setIsAddingQuickOrder] = useState(false);
   const [layout, setLayout] = useState("card");
   const dispatch = useDispatch();
   const t = useTranslations("catalog");
@@ -1858,6 +1861,51 @@ async function handleDirectAdd(productsToAdd) {
     toast.error(err?.message || "Unable to add products. Please try again.");
   } finally {
     setIsDirectAdding(false);
+  }
+}
+
+
+async function handleAddToQuickOrder(productsToAdd) {
+  if (!productsToAdd.length || isAddingQuickOrder) return;
+
+  const loggedInUser = localStorage.getItem("loggedInUser")?.trim();
+  if (!loggedInUser) {
+    toast.error("Unable to identify the logged-in user.");
+    return;
+  }
+
+  try {
+    const custnmbr = requireCustomerNumber();
+    setIsAddingQuickOrder(true);
+
+    const result = await dispatch(
+      PutcataloQuickorder({
+        custnmbr,
+        itemNumbers: productsToAdd.map((product) => String(product.id).trim()),
+        quantity: 1,
+        createdBY: Number.isNaN(Number(loggedInUser)) ? loggedInUser : Number(loggedInUser),
+      }),
+    ).unwrap();
+
+    const added = result?.addedCount ?? 0;
+    const updated = result?.updatedCount ?? 0;
+    const missing = new Set((result?.notFound ?? []).map(String));
+
+    if (added > 0) {
+      toast.success(`Added ${added} ${added === 1 ? "item" : "items"} to Quick Order.`);
+    } else if (updated > 0) {
+      toast.info("Selected items are already in Quick Order.");
+    }
+    if (missing.size) toast.warning(`${missing.size} item(s) could not be found.`);
+
+    // Clear the checkboxes for items that were saved
+    clearProductSelection(productsToAdd.filter((p) => !missing.has(String(p.id).trim())));
+  } catch (error) {
+    toast.error(
+      typeof error === "string" ? error : error?.Msg || error?.message || "Unable to add items to Quick Order.",
+    );
+  } finally {
+    setIsAddingQuickOrder(false);
   }
 }
 
@@ -2394,11 +2442,30 @@ const rawItems = useMemo(() => {
       <p aria-live="polite" className="hidden md:block">
         {resultsRange}
       </p>
-      {selectedProducts.length > 0 && (
+      {/* {selectedProducts.length > 0 && (
         <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 md:ml-auto md:w-auto md:justify-end">
           <span role="status" className="whitespace-nowrap font-medium text-foreground">
             {t("selectedCount", { count: selectedProducts.length })}
-          </span>
+          </span> */}
+          {selectedProducts.length > 0 && (
+  <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 md:ml-auto md:w-auto md:justify-end">
+    <span role="status" className="whitespace-nowrap font-medium text-foreground">
+      {t("selectedCount", { count: selectedProducts.length })}
+    </span>
+
+    {!reorderMode && !targetGroup && (
+    <Button
+  type="button"
+  size="sm"
+  disabled={isAddingQuickOrder}
+  aria-busy={isAddingQuickOrder}
+  className="ml-auto h-9 shrink-0 gap-1.5 whitespace-nowrap rounded-md border-primary px-2.5 text-xs font-semibold hover:bg-primary/90 md:ml-0 md:h-8 md:px-3"
+  onClick={() => handleAddToQuickOrder(selectedProducts)}
+>
+  {isAddingQuickOrder ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
+  Add to Quick Order
+</Button>
+    )}
           <Button
             type="button"
             size="sm"

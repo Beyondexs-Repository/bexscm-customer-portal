@@ -12612,7 +12612,7 @@ function ProductImage({ product, listLayout }) {
   );
 }
 
-function EmptyProductsCard() {
+function EmptyProductsCard({ catalogHref, addLabel = "Add Items" }) {
   return (
     <div className="flex min-h-full items-center justify-center">
       <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
@@ -12620,11 +12620,20 @@ function EmptyProductsCard() {
           <ShoppingBasket className="size-8" />
         </div>
 
-        <h3 className="text-lg font-semibold">No products yet</h3>
+        <h3 className="text-lg font-semibold">No items yet</h3>
 
         <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Add products from the catalog to build this order guide group.
+          Add items from the catalog to build this order guide group.
         </p>
+
+        {catalogHref && (
+          <Button asChild className="mt-6 h-11 gap-2 px-8 text-sm font-semibold">
+            <Link href={catalogHref}>
+              <Plus className="size-4" />
+              {addLabel}
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -13125,7 +13134,8 @@ function GuideFilter({ label, icon: Icon, options, value, onChange, actions }) {
   <span className="sr-only">{label}: </span>
   <span className="flex min-w-0 items-center gap-1.5">
     <span className="truncate">{selected?.name}</span>
-    {selected?.isDefault && <Star className="size-3.5 shrink-0 text-brand" aria-hidden="true" />}
+    {/* {selected?.isDefault && <Star className="size-3.5 shrink-0 text-brand" aria-hidden="true" />} */}
+  {selected?.isDefault && <Star className="size-3.5 shrink-0 fill-current text-brand" aria-hidden="true" />}
   </span>
   <ChevronDown className="shrink-0 text-muted-foreground" />
 </Button>
@@ -14509,7 +14519,7 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
                 )}
                   {/* <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => reorderProducts("top")}><ArrowUpToLine />Move to Top</Button>
                 <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => reorderProducts("bottom")}><ArrowDownToLine />Move to Bottom</Button> */}
-                  <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => openGroupDialog(selectedProducts, false)}><Folder />Change Group</Button>
+                  <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => openGroupDialog(selectedProducts, false)}><Folder />Move To</Button>
                    {can(role, "orderGuide.groupMove") && (
                   <Button variant="outline" size="sm" disabled={!selectedCount} onClick={() => openGroupDialog(selectedProducts, true)}><Copy />Duplicate</Button>
                    )}
@@ -14561,7 +14571,7 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
                     <ArrowDownToLine />Move to Bottom
                   </DropdownMenuItem> */}
                     <DropdownMenuItem onSelect={() => openGroupDialog(selectedProducts, false)}>
-                      <Folder />Change Group
+                      <Folder />Change Group 
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => openGroupDialog(selectedProducts, true)}>
                       <Copy />Duplicate
@@ -14575,7 +14585,8 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {allProducts.length === 0 ? (
-            <EmptyProductsCard />
+            // <EmptyProductsCard />
+             <EmptyProductsCard catalogHref={catalogHref} addLabel={t("addItems")} />
           ) : products.length === 0 ? (
             <div className="grid min-h-[240px] place-items-center text-sm text-muted-foreground">
               No products match your search.

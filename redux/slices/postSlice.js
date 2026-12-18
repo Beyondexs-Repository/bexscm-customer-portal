@@ -452,6 +452,43 @@ export const PutDefaultOrderGuide = createAsyncThunk(
   }
 )
 
+// ── PUT CATALOG / Add to quick order ──────────────────────
+export const PutcataloQuickorder = createAsyncThunk(
+  "catalog/PutcataloQuickorder",
+  async (
+    { custnmbr, itemNumbers, quantity = 1, createdBY, quickOrder = "Y" },
+    { rejectWithValue },
+  ) => {
+    try {
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/ordergroupitems/quickorder/direct`
+
+      const response = await axios.put(
+        URL,
+        { custnmbr, itemNumbers, quickOrder, quantity, createdBY }, // body
+        {
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+          },
+        },
+      )
+
+      if (response.data?.success === false) {
+        throw new Error(
+          response.data?.Msg || response.data?.message || "Failed to add items to Quick Order.",
+        )
+      }
+
+      // { quickOrder, addedCount, updatedCount, removedCount, notFound, items }
+      return response.data?.data ?? response.data
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  },
+)
+
+
 // ── PUT /Add to Quick orders orderguides/{orderGuideID} ──────────────────────────────────────────
 export const PutOrderGuideQuikorders = createAsyncThunk(
   "orderGuide/Add to Quick orders",
