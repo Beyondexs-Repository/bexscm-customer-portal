@@ -1909,9 +1909,25 @@ async function handleAddToQuickOrder(productsToAdd) {
   }
 }
 
+// function exitTargetMode() {
+//   setTarget(null);
+//   // window.history.replaceState(null, "", "/catalog");
+//   router.push("/order-guide");
+// }
+
 function exitTargetMode() {
+  const orderId = target?.orderId;
+  const groupId = target?.groupId;
+
   setTarget(null);
-  window.history.replaceState(null, "", "/catalog");
+
+  const query = orderId
+    ? `?orderGuideId=${encodeURIComponent(orderId)}${
+        groupId ? `&groupId=${encodeURIComponent(groupId)}` : ""
+      }`
+    : "";
+
+  router.push(`/order-guide/${query}`);
 }
 
 const rawItems = useMemo(() => {
@@ -2638,7 +2654,18 @@ const rawItems = useMemo(() => {
             {targetGroup && (
               <div className="mb-3 flex items-center justify-between gap-2 rounded-md border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs sm:text-sm">
                 <span>Adding items to <b>{targetOrder.name}{!isDefaultTarget && ` / ${targetGroup.name}`}</b>. Click the ★ on a product to add it.</span>
-                <Button type="button" variant="ghost" size="sm" onClick={exitTargetMode}>Done</Button>
+                {/* <Button type="button" variant="ghost" size="sm" onClick={exitTargetMode}>Done</Button> */}
+             <Button
+  type="button"
+  size="sm"
+  // className="h-8 shrink-0 rounded-full px-5 font-bold"
+  //  className="h-8 shrink-0 rounded-md px-5 text-xs font-bold"
+    // className="h-8 shrink-0 rounded-md bg-green-700 px-5 text-xs font-bold text-white hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-700"
+className="h-8 shrink-0 rounded-md bg-[#7DD3A8] px-5 text-xs font-bold text-slate-900 hover:bg-[#65C493] dark:bg-[#7DD3A8] dark:text-slate-900 dark:hover:bg-[#65C493]"  onClick={exitTargetMode}
+>
+  Done
+</Button>
+
               </div>
             )}
             {products.length === 0 ? (

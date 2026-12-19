@@ -905,13 +905,27 @@ function toOrderGuide(guide) {
   };
 }
 
-export function OrderGuide() {
-  const orderGuideId = useSearchParams().get("orderGuideId");
+// export function OrderGuide() {
+//   const orderGuideId = useSearchParams().get("orderGuideId");
 
-  return <OrderGuideContent key={orderGuideId} initialOrderGuideId={orderGuideId} />;
+//   return <OrderGuideContent key={orderGuideId} initialOrderGuideId={orderGuideId} />;
+// }
+export function OrderGuide() {
+  const searchParams = useSearchParams();
+  const orderGuideId = searchParams.get("orderGuideId");
+  const groupId = searchParams.get("groupId");
+
+  return (
+    <OrderGuideContent
+      key={`${orderGuideId}-${groupId}`}
+      initialOrderGuideId={orderGuideId}
+      initialGroupId={groupId}
+    />
+  );
 }
 
-function OrderGuideContent({ initialOrderGuideId }) {
+// function OrderGuideContent({ initialOrderGuideId }) {
+function OrderGuideContent({ initialOrderGuideId, initialGroupId }) {
   const t = useTranslations("orderGuide");
   const dispatch = useDispatch();
   const { quickOrders, setQuickOrders } = useQuickOrders();
@@ -919,8 +933,10 @@ function OrderGuideContent({ initialOrderGuideId }) {
   const canCreate = can(role, "orderGuide.groups");
   const [open, setOpen] = useState(false);
   const [quickOrderName, setQuickOrderName] = useState("");
-  const [selectedOrderId, setSelectedOrderId] = useState(initialOrderGuideId);
-  const [selectedGroupId, setSelectedGroupId] = useState("all");
+  // const [selectedOrderId, setSelectedOrderId] = useState(initialOrderGuideId);
+  // const [selectedGroupId, setSelectedGroupId] = useState("all");
+   const [selectedOrderId, setSelectedOrderId] = useState(initialOrderGuideId);
+  const [selectedGroupId, setSelectedGroupId] = useState(initialGroupId ?? "all");
   const [userId, setUserId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
