@@ -998,7 +998,7 @@ async function handleCheckout() {
 
     console.log("Checkout payload (before dispatch):", checkoutPayload)
     console.log("AddressCode that will be sent:", String(storeNo).trim())
-    return // ← TEMPORARY: stops here so no order is placed. Remove after testing.
+    // return // ← TEMPORARY: stops here so no order is placed. Remove after testing.
 
     const checkout = dispatch(proceedtoCheckoutPOST(checkoutPayload))
     const res = await checkout.unwrap()
