@@ -483,26 +483,44 @@ export default function InvoicesPageClient() {
   const { orders, isLoading: loadingOrders } = useCustomerOrders(
     showList && canAct(role, "order.history") ? custnmbr : null,
   )
+
+  // StoreNo of the store chosen in the location switcher
+// function getSelectedStoreNo() {
+//   if (typeof window === "undefined") return ""
+//   return localStorage.getItem("storeNo") ?? ""   // <-- point this at where your switcher saves it
+// }
+  function getSelectedStoreNo() {
+  if (typeof window === "undefined") return undefined
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("selectedLocation") || "null")
+    console.log("getStoreNo:", saved?.storeNo);
+    return String(saved?.storeNo ?? "").trim() || undefined
+  } catch {
+    return undefined
+  }
+}
+
   const linkedOrders = useMemo(() => ordersByInvoice(orders), [orders])
   const needsOrderData = filters.type !== "all" || filters.status !== "all"
 
-  const [loadedRange, setLoadedRange] = useState(null)
-  const rangeKey = `${custnmbr}:${fromDate}:${toDate}`
+const addressCode = getSelectedStoreNo()
+const [loadedRange, setLoadedRange] = useState(null)
+const rangeKey = `${custnmbr}:${addressCode}:${fromDate}:${toDate}`
   const loading = useSelector((state) => state.getSlice.customerbiinvoicesloading)
   const invoicesReady = !custnmbr || (!loading && loadedRange === rangeKey && !(needsOrderData && loadingOrders))
 
-  useEffect(() => {
-    if (!custnmbr) return
+useEffect(() => {
+  if (!custnmbr) return
 
-    // const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, from: toDate, to: fromDate }))
-   const request = dispatch(GetCustomerbiinvoicesheader({ custnmbr, fromDate, toDate }))
-    request.then((action) => {
-      if (!action.meta.aborted) setLoadedRange(rangeKey)
-    })
+  const request = dispatch(
+    GetCustomerbiinvoicesheader({ custnmbr, fromDate, toDate, addressCode }),
+  )
+  request.then((action) => {
+    if (!action.meta.aborted) setLoadedRange(rangeKey)
+  })
 
-    // A second edit can arrive before the first request finishes.
-    return () => request.abort()
-  }, [custnmbr, fromDate, toDate, dispatch, rangeKey])
+  return () => request.abort()
+}, [custnmbr, fromDate, toDate, addressCode, dispatch, rangeKey])
 
   // Map the biinvoices response -> table rows
   const allInvoices = useMemo(
