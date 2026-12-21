@@ -172,6 +172,11 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
               <th scope="col" className="px-3 py-3 font-medium">
                 Products
               </th>
+              {!reorderMode && (
+                <th scope="col" className="w-36 px-3 py-3 text-center font-medium">
+                  Actions
+                </th>
+              )}
               <th scope="col" className="px-3 py-3 font-medium">
                 Category
               </th>
@@ -199,9 +204,9 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
               return (
                 <tr
                   key={product.id}
-                  className={`relative grid min-w-0 grid-cols-1 rounded-lg border p-2.5 lg:table-row lg:rounded-none lg:border-0 lg:p-0 ${selected ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-muted/30"}`}
+                  className={`relative grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] gap-x-3 rounded-lg border p-2.5 lg:table-row lg:rounded-none lg:border-0 lg:p-0 ${selected ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-muted/30"}`}
                 >
-                  <td className="min-w-0 lg:px-3 lg:py-3">
+                  <td className="col-span-full min-w-0 lg:px-3 lg:py-3">
                     <div className="flex items-start gap-3 lg:items-center">
                       <div className="relative shrink-0">
                         <ProductImage product={product} compact />
@@ -217,51 +222,53 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-start justify-between gap-2">
                           <div className="flex min-w-0 flex-1 items-center gap-2">
-                            <ProductDetailsLink productId={reorderMode ? null : product.id} className="min-w-0 break-words text-xs font-semibold hover:text-primary lg:truncate lg:text-sm">
+                            <ProductDetailsLink productId={reorderMode ? null : product.id} className="min-w-0 break-words text-[13px] leading-4 font-semibold hover:text-primary lg:truncate lg:text-sm lg:leading-5">
                               {product.name}
                             </ProductDetailsLink>
-                            {!reorderMode && (
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon-sm"
-                                        aria-label={`Order Guide ${product.name}`}
-                                        className={cn(
-                                          "rounded-full border bg-card text-muted-foreground shadow-md hover:text-primary dark:border-border dark:bg-card hover:dark:bg-card/60",
-                                          isStarred && "border-sky-500 bg-sky-500 text-white hover:bg-sky-500 hover:text-white dark:border-sky-400 dark:bg-sky-500 dark:text-white dark:hover:bg-sky-500 dark:hover:text-white",
-                                        )}
-                                        onClick={() => (onDirectAdd ? onDirectAdd([product]) : setGuideProduct(product))}
-                                      >
-                                        <Star className={cn("h-4 w-4", isStarred && "fill-current")} />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      <p>{t("addToOrderGuide")}</p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                                <QuickOrderButton
-                                  productName={product.name}
-                                  active={isInQuickOrder(product)}
-                                  onClick={() => onQuickOrder(product)}
-                                />
-                              </div>
-                            )}
                           </div>
                           <p className="shrink-0 whitespace-nowrap text-sm font-bold lg:hidden">${product.price.toFixed(2)}</p>
                         </div>
                         <span className="mt-1 inline-block rounded bg-secondary px-1.5 text-[10px] text-secondary-foreground lg:hidden">{product.category}</span>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="mt-1 text-[11px] text-muted-foreground lg:text-xs">
                           Item code: {product.id}
                         </p>
-                        <p className="mt-1 text-xs text-muted-foreground lg:hidden">{t("packSize", { unit: product.unit })}</p>
+                        <p className="mt-1 text-[11px] text-muted-foreground lg:hidden">{t("packSize", { unit: product.unit })}</p>
                       </div>
                     </div>
                   </td>
+                  {!reorderMode && (
+                    <td className="self-center pt-2 align-middle lg:w-36 lg:px-3 lg:py-3">
+                      <div className="flex items-center justify-center gap-4 lg:gap-3">
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                aria-label={`Order Guide ${product.name}`}
+                                className={cn(
+                                  "rounded-full border bg-card text-muted-foreground shadow-md hover:text-primary dark:border-border dark:bg-card hover:dark:bg-card/60",
+                                  isStarred && "border-sky-500 bg-sky-500 text-white hover:bg-sky-500 hover:text-white dark:border-sky-400 dark:bg-sky-500 dark:text-white dark:hover:bg-sky-500 dark:hover:text-white",
+                                )}
+                                onClick={() => (onDirectAdd ? onDirectAdd([product]) : setGuideProduct(product))}
+                              >
+                                <Star className={cn("h-4 w-4", isStarred && "fill-current")} />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{t("addToOrderGuide")}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <QuickOrderButton
+                          productName={product.name}
+                          active={isInQuickOrder(product)}
+                          onClick={() => onQuickOrder(product)}
+                        />
+                      </div>
+                    </td>
+                  )}
                   <td className="hidden px-3 py-3 text-muted-foreground lg:table-cell">
                     {product.category}
                   </td>
@@ -271,7 +278,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                   <td className="hidden px-3 py-3 font-semibold lg:table-cell">
                     ${product.price.toFixed(2)}
                   </td>
-                  <td className="min-w-0 pt-2 pl-[5.75rem] lg:px-3 lg:py-3">
+                  <td className="col-start-2 min-w-0 pt-2 lg:px-3 lg:py-3">
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-2 lg:flex">
                       <div className="grid h-8 min-w-0 grid-cols-3 overflow-hidden rounded-md border bg-background text-foreground lg:w-20 lg:shrink-0">
                         <button
