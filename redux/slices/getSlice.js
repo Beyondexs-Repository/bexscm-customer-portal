@@ -185,6 +185,14 @@ paymentsStatus: "idle",
 paymentsError: null,
 
 
+  // BI orders
+  biOrdersData: [],
+  biOrdersStatus: "idle",
+  biOrdersError: null,
+  biOrderLines: [],
+  biOrderLinesStatus: "idle",
+  biOrderLinesError: null,
+
   error: null,
 }
 
@@ -1607,6 +1615,66 @@ export const GetPaymentslist = createAsyncThunk(
 )
 
 
+// GET /biorders/{custnmbr}?fromDate&toDate&addressCode  (order headers)
+export const GetBiOrdersHeader = createAsyncThunk(
+  "orders/GetBiOrdersHeader",
+  async ({ custnmbr, fromDate, toDate, addressCode }, { rejectWithValue, signal }) => {
+    try {
+      const params = { fromDate, toDate }
+      const store = String(addressCode ?? "").trim()
+      if (store) params.addressCode = store
+
+      const response = await axios.get(
+        `${process.env.NEXT_PUBLIC_NRL_API_URL}/biorders/${encodeURIComponent(custnmbr)}`,
+        {
+          params,
+          signal,
+          headers: {
+            Accept: "application/json",
+            Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+          },
+        }
+      )
+
+      const result = response.data
+      if (result?.success === false) {
+        throw new Error(result?.Msg || result?.message || "Failed to fetch orders.")
+      }
+      return result?.data?.orders ?? []
+    } catch (error) {
+      const d = error.response?.data
+      return rejectWithValue(d?.Msg || d?.message || d?.title || error.message || "Failed to fetch orders.")
+    }
+  }
+)
+
+// GET /biorders/{custnmbr}/{orderNo}  (order lines)
+export const GetBiOrderDetails = createAsyncThunk(
+  "orders/GetBiOrderDetails",
+  async ({ custnmbr, orderNo }, { rejectWithValue, signal }) => {
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_PUBLIC_NRL_API_URL}/biorders/${encodeURIComponent(custnmbr)}/${encodeURIComponent(orderNo)}`,
+        {
+          signal,
+          headers: {
+            Accept: "application/json",
+            Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+          },
+        }
+      )
+
+      const result = response.data
+      if (result?.success === false) {
+        throw new Error(result?.Msg || result?.message || "Failed to fetch order details.")
+      }
+      return result?.data?.lines ?? []
+    } catch (error) {
+      const d = error.response?.data
+      return rejectWithValue(d?.Msg || d?.message || d?.title || error.message || "Failed to fetch order details.")
+    }
+  }
+)
 
 
 
@@ -2178,6 +2246,37 @@ const getSlice = createSlice({
   state.paymentsError = action.payload || action.error.message
   state.paymentsData = null
 })
+
+      // BI orders header
+      .addCase(GetBiOrdersHeader.pending, (state) => {
+        state.biOrdersStatus = "loading"
+        state.biOrdersError = null
+      })
+      .addCase(GetBiOrdersHeader.fulfilled, (state, action) => {
+        state.biOrdersStatus = "succeeded"
+        state.biOrdersData = action.payload
+      })
+      .addCase(GetBiOrdersHeader.rejected, (state, action) => {
+        if (action.meta.aborted) return
+        state.biOrdersStatus = "failed"
+        state.biOrdersError = action.payload || action.error.message
+        state.biOrdersData = []
+      })
+      // BI order details
+      .addCase(GetBiOrderDetails.pending, (state) => {
+        state.biOrderLinesStatus = "loading"
+        state.biOrderLinesError = null
+        state.biOrderLines = []
+      })
+      .addCase(GetBiOrderDetails.fulfilled, (state, action) => {
+        state.biOrderLinesStatus = "succeeded"
+        state.biOrderLines = action.payload
+      })
+      .addCase(GetBiOrderDetails.rejected, (state, action) => {
+        if (action.meta.aborted) return
+        state.biOrderLinesStatus = "failed"
+        state.biOrderLinesError = action.payload || action.error.message
+      })
 
   },
 })

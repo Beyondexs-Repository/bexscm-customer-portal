@@ -738,6 +738,349 @@
 //     </div>
 //   )
 // }
+
+// old design before 21-12-2026
+// "use client"
+
+// import { useMemo, useState } from "react"
+// import { useTranslations } from "next-intl"
+// import {
+//   CalendarClock,
+//   ChevronRight,
+//   CircleDollarSign,
+//   PackageCheck,
+//   RefreshCw,
+//   Truck,
+// } from "lucide-react"
+// import { LuNotepadText } from "react-icons/lu"
+
+// import { Badge } from "@/components/ui/badge"
+// import { Button } from "@/components/ui/button"
+// import OrderHistoryFilters from "@/components/OrderHistoryFilters"
+// import { LoadingState } from "@/components/ui/loading-state"
+// import PaginationCustom from "@/components/ui/pagination-custom"
+// import { cn, formatDeliveryDate } from "@/lib/utils"
+
+// import { formatCurrency, statusStyles } from "./MyOrders"
+// import { isDeliveredOrder, isUpcomingOrder, orderType } from "@/lib/order-history-filters"
+// import { normalizeOrderNumber } from "@/lib/reorder-draft"
+
+// // function StatCard({ icon: Icon, value, label, tone }) {
+// //   return (
+// //     <div className="min-w-0 rounded-lg border bg-card p-2.5 shadow-sm sm:p-3">
+// //       <div className="flex min-w-0 items-center gap-2">
+// //         <div className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", tone)}>
+// //           <Icon className="size-4" />
+// //         </div>
+
+// //         <div className="min-w-0">
+// //           <p className="break-words text-base font-bold leading-none tracking-normal sm:text-lg">
+// //             {value}
+// //           </p>
+// //           <p className="mt-1 text-[10px] font-semibold leading-tight text-muted-foreground sm:text-[11px]">
+// //             {label}
+// //           </p>
+// //         </div>
+// //       </div>
+// //     </div>
+// //   )
+// // }
+// function StatCard({ icon: Icon, value, label, active, onClick }) {
+//   const Wrapper = onClick ? "button" : "div"
+//   return (
+//     <Wrapper
+//       type={onClick ? "button" : undefined}
+//       onClick={onClick}
+//       aria-pressed={onClick ? !!active : undefined}
+//       className={cn(
+//         "min-w-0 rounded-lg border bg-card p-2.5 text-left shadow-sm sm:p-3",
+//         onClick && "cursor-pointer transition hover:border-primary/60 hover:shadow-md",
+//         active && "border-primary ring-2 ring-primary/30",
+//       )}
+//     >
+//       <div className="flex min-w-0 items-center gap-2">
+//         <div className="icon-badge size-8">
+//           <Icon aria-hidden="true" className="size-4" />
+//         </div>
+//         <div className="min-w-0">
+//           <p className="break-words text-base font-bold leading-none tracking-normal sm:text-lg">
+//             {value}
+//           </p>
+//           <p className="mt-1 text-[10px] font-semibold leading-tight text-muted-foreground sm:text-[11px]">
+//             {label}
+//           </p>
+//         </div>
+//       </div>
+//     </Wrapper>
+//   )
+// }
+
+// export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showChevron = true }) {
+//   const t = useTranslations("myOrders")
+//   const deliveryDate = typeof order.deliveryDate === "string"
+//     ? order.deliveryDate.replace(/(\d{1,2}:\d{2}):\d{2}(?:\.\d+)?/, "$1")
+//     : order.deliveryDate
+
+//   return (
+//     <button
+//       type="button"
+//       disabled={!canViewOrderDetails}
+//       onClick={() => onSelect(order.id)}
+//       className={cn(
+//         "grid w-full grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border bg-card p-3 text-left shadow-sm transition-colors enabled:hover:bg-muted/50 disabled:cursor-default sm:p-4 md:grid-cols-[minmax(0,2fr)_minmax(7rem,1.2fr)_minmax(4rem,0.8fr)_minmax(6rem,1fr)_minmax(5rem,0.8fr)_auto] md:items-center md:gap-4 lg:gap-6",
+//         selected && "border-primary",
+//       )}
+//     >
+//       <div className="min-w-0">
+//         <div className="flex min-w-0 items-center gap-2">
+//           <p className="min-w-0 truncate text-xs font-bold">
+//             {t("orderNumber", { number: normalizeOrderNumber(order.orderNumber || order.gpOrderNumber) })}
+//           </p>
+
+//           <Badge className={cn("h-auto shrink-0 px-2 py-0.5 text-[10px] leading-none ring-1", statusStyles[String(order.status).trim().toLowerCase() === "open" ? "green" : order.statusTone || "blue"])}>
+//             {order.status}
+//           </Badge>
+//         </div>
+
+//         <p className="mt-1 line-clamp-2 text-[11px] leading-snug">
+//           <span className="text-muted-foreground">{t("placedOnLabel")} </span>
+//           <span className="font-semibold text-foreground">{order.placedOn}</span>
+//           {order.placedAt && (
+//             <span className="text-muted-foreground"> {t("at")} {order.placedAt}</span>
+//           )}
+//         </p>
+
+//         <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2 md:hidden">
+//           <div>
+//             <p className="text-[11px] text-muted-foreground">{t("delivery")}</p>
+//             <p className="text-xs font-bold leading-snug">{deliveryDate}</p>
+//           </div>
+
+//           <div>
+//             <p className="text-[11px] text-muted-foreground">{t("total")}</p>
+//             <p className="text-xs font-bold leading-snug">{formatCurrency(order.total)}</p>
+//           </div>
+//         </div>
+//       </div>
+
+//       <div className="hidden min-w-0 md:block">
+//         <p className="text-[11px] text-muted-foreground">{t("deliveryDate")}</p>
+//         <p className="text-xs font-bold leading-snug">{formatDeliveryDate(order.deliveryDate)}</p>
+//       </div>
+
+//       <div className="hidden min-w-0 md:block">
+//         <p className="text-[11px] text-muted-foreground">{t("type")}</p>
+//         <p className="break-words text-xs font-bold leading-snug">{orderType(order)}</p>
+//       </div>
+// {/* NEW: GP Order Number */}
+// <div className="hidden min-w-0 md:block">
+//   <p className="text-[11px] text-muted-foreground">GP Order No.</p>
+//   <p className="break-words text-xs font-bold leading-snug">
+//     {order.gpOrderNumber?.trim() || "—"}
+//   </p>
+// </div>
+//       <div className="hidden pr-2 text-right md:block">
+//         <p className="text-[11px] text-muted-foreground">{t("total")}</p>
+//         <p className="whitespace-nowrap text-xs font-bold">{formatCurrency(order.total)}</p>
+//       </div>
+// {showChevron && (
+//       <ChevronRight className="mt-1 size-4 text-muted-foreground md:mt-0" />
+//       )}
+//     </button>
+//   )
+// }
+// export default function OrderList({
+//   orders = [],
+//   filteredOrders = [],
+//   selectedOrder,
+//   filters,
+//   onFiltersChange,
+//   isLoading = false,
+//   error = null,
+//   onRefresh,
+//   onSelectOrder,
+//   canViewOrderDetails,
+//   initialSearch = "",
+// }) {
+//   const t = useTranslations("myOrders")
+//   const [searchText, setSearchText] = useState(initialSearch)
+//   const [previousSearch, setPreviousSearch] = useState(initialSearch)
+//   const [currentPage, setCurrentPage] = useState(1)
+//   const [pageSize, setPageSize] = useState(5)
+//   const statusFilter = filters.status
+
+//   if (previousSearch !== initialSearch) {
+//     setPreviousSearch(initialSearch)
+//     setSearchText(initialSearch)
+//     setCurrentPage(1)
+//   }
+
+//   function updateFilters(next) {
+//     setCurrentPage(1)
+//     onFiltersChange(next)
+//   }
+
+//   function onStatusFilterChange(status) {
+//     updateFilters({ ...filters, status })
+//   }
+
+//   // Instant client-side search across order number, status, and type.
+//   const searchedOrders = useMemo(() => {
+//     const query = searchText.trim().toLowerCase()
+//     if (!query) return filteredOrders
+
+//     return filteredOrders.filter((order) => {
+//       const orderNumber = String(order.orderNumber ?? "").toLowerCase()
+//       const orderId = String(order.id ?? "").toLowerCase()
+//       const apiOrderId = String(order.orderId ?? "").toLowerCase()
+//       const gpOrderNumber = String(order.gpOrderNumber ?? "").toLowerCase()
+//       const status = String(order.status ?? "").toLowerCase()
+//       const type = orderType(order).toLowerCase()
+//       const deliveryDate = String(order.deliveryDate ?? "").toLowerCase()
+//       const placedOn = String(order.placedOn ?? "").toLowerCase()
+//       const placedAt = String(order.placedAt ?? "").toLowerCase()
+
+//       return (
+//         orderNumber.includes(query) ||
+//         orderId.includes(query) ||
+//         apiOrderId.includes(query) ||
+//         gpOrderNumber.includes(query) ||
+//         status.includes(query) ||
+//         type.includes(query) ||
+//         deliveryDate.includes(query) ||
+//         placedOn.includes(query) ||
+//         placedAt.includes(query)
+//       )
+//     })
+//   }, [filteredOrders, searchText])
+
+//   const totalItems = searchedOrders.length
+//   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
+//   const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages)
+
+//   const paginatedOrders = useMemo(() => {
+//     const start = (validCurrentPage - 1) * pageSize
+//     return searchedOrders.slice(start, start + pageSize)
+//   }, [searchedOrders, validCurrentPage, pageSize])
+
+//   const deliveredCount = orders.filter(isDeliveredOrder).length
+//   const upcomingCount = orders.filter(isUpcomingOrder).length
+//   const totalThisMonth = orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0)
+
+//   return (
+//     <div className={cn("flex flex-col gap-4 pb-2 xl:pb-0", isLoading && "flex-1")}>
+//       {/* Dashboard Count Stat Cards - Based on order list */}
+//       <section className="grid shrink-0 grid-cols-2 gap-3 min-[1420px]:grid-cols-4">
+//         <StatCard
+//           icon={Truck}
+//           value={orders.length}
+//           label={t("totalOrders")}
+//           active={statusFilter === "all"}
+//           onClick={() => onStatusFilterChange("all")}
+//         />
+//         <StatCard
+//           icon={PackageCheck}
+//           value={deliveredCount}
+//           label={t("ordersDelivered")}
+//           active={statusFilter === "delivered"}
+//           onClick={() => onStatusFilterChange("delivered")}
+//         />
+//         <StatCard
+//           icon={CalendarClock}
+//           value={upcomingCount}
+//           label={t("upcomingOrders")}
+//           active={statusFilter === "upcoming"}
+//           onClick={() => onStatusFilterChange("upcoming")}
+//         />
+//         <StatCard
+//           icon={CircleDollarSign}
+//           value={formatCurrency(totalThisMonth)}
+//           label={t("totalSpend")}
+//         />
+//       </section>
+
+//       {/* Main Order List Section */}
+//       <section className={cn("flex flex-col rounded-lg border bg-background p-3 shadow-sm sm:p-4", isLoading && "flex-1")}>
+//         <div className="space-y-3 border-b pb-4">
+//           <h2 className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl">
+//             <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-brand" />
+//             {t("recentOrders")}
+//           </h2>
+//           <OrderHistoryFilters
+//             filters={filters}
+//             records={orders}
+//             onChange={updateFilters}
+//             search={searchText}
+//             onSearch={(value) => { setSearchText(value); setCurrentPage(1) }}
+//             placeholder={t("searchOrders")}
+//             allowAllDates
+//           />
+//         </div>
+
+//         {/* Results Count / Range Info - Placed above orders list */}
+//         {!isLoading && !error && searchedOrders.length > 0 && (
+//           <div className="pt-3 pb-1 text-xs text-muted-foreground font-medium">
+//             {t("showing", {
+//               start: (validCurrentPage - 1) * pageSize + 1,
+//               end: Math.min(validCurrentPage * pageSize, totalItems),
+//               total: totalItems,
+//             })}
+//           </div>
+//         )}
+
+//         {/* Orders List View / Loading / Error State */}
+//         <div className={cn("space-y-3 pt-2", isLoading && "flex flex-1 flex-col")}>
+//           {isLoading ? (
+//             <LoadingState className="min-h-40 flex-1">Loading orders...</LoadingState>
+//           ) : error ? (
+//             <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center text-destructive">
+//               <p className="text-xs font-semibold">{error}</p>
+//               <Button variant="outline" size="sm" onClick={onRefresh} className="h-8 text-xs">
+//                 <RefreshCw className="mr-1.5 size-3" /> Retry
+//               </Button>
+//             </div>
+//           ) : paginatedOrders.length > 0 ? (
+//             paginatedOrders.map((order) => (
+//               <OrderRow
+//                 key={order.id}
+//                 order={order}
+//                 selected={selectedOrder?.id === order.id}
+//                 onSelect={onSelectOrder}
+//                 canViewOrderDetails={canViewOrderDetails}
+//               />
+//             ))
+//           ) : (
+//             <div className="grid min-h-40 place-items-center rounded-lg border bg-card p-6 text-center">
+//               <p className="text-sm text-muted-foreground">{t("noOrdersFound")}</p>
+//             </div>
+//           )}
+//         </div>
+
+//         {/* Pagination Footer */}
+//         {!isLoading && !error && searchedOrders.length > 0 && (
+//           <PaginationCustom
+//             className="mt-3"
+//             currentPage={validCurrentPage}
+//             totalPages={totalPages}
+//             pageSize={pageSize}
+//             totalItems={totalItems}
+//             onPageChange={(page) => setCurrentPage(page)}
+//             onPageSizeChange={(size) => {
+//               setPageSize(size)
+//               setCurrentPage(1)
+//             }}
+//             pageSizeOptions={[5, 10, 20, 50, 100]}
+//             labels={{
+//               show: t("show") || "Show",
+//               perPage: t("perPage") || "per page",
+//             }}
+//           />
+//         )}
+//       </section>
+//     </div>
+//   )
+
+// Cjanged by Radhika at 21-12-2026 --4 o clk
 "use client"
 
 import { useMemo, useState } from "react"
@@ -815,10 +1158,6 @@ function StatCard({ icon: Icon, value, label, active, onClick }) {
 
 export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showChevron = true }) {
   const t = useTranslations("myOrders")
-  const deliveryDate = typeof order.deliveryDate === "string"
-    ? order.deliveryDate.replace(/(\d{1,2}:\d{2}):\d{2}(?:\.\d+)?/, "$1")
-    : order.deliveryDate
-
   return (
     <button
       type="button"
@@ -835,14 +1174,14 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
             {t("orderNumber", { number: normalizeOrderNumber(order.orderNumber || order.gpOrderNumber) })}
           </p>
 
-          <Badge className={cn("h-auto shrink-0 px-2 py-0.5 text-[10px] leading-none ring-1", statusStyles[String(order.status).trim().toLowerCase() === "open" ? "green" : order.statusTone || "blue"])}>
+          {order.status && (<Badge className={cn("h-auto shrink-0 px-2 py-0.5 text-[10px] leading-none ring-1", statusStyles[String(order.status).trim().toLowerCase() === "open" ? "green" : order.statusTone || "blue"])}>
             {order.status}
-          </Badge>
+          </Badge>)}
         </div>
 
         <p className="mt-1 line-clamp-2 text-[11px] leading-snug">
-          <span className="text-muted-foreground">{t("placedOnLabel")} </span>
-          <span className="font-semibold text-foreground">{order.placedOn}</span>
+          <span className="text-muted-foreground">Invoice date </span>
+          <span className="font-semibold text-foreground">{order.placedOn || "—"}</span>
           {order.placedAt && (
             <span className="text-muted-foreground"> {t("at")} {order.placedAt}</span>
           )}
@@ -850,8 +1189,8 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
 
         <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2 md:hidden">
           <div>
-            <p className="text-[11px] text-muted-foreground">{t("delivery")}</p>
-            <p className="text-xs font-bold leading-snug">{deliveryDate}</p>
+            <p className="text-[11px] text-muted-foreground">Cases</p>
+            <p className="text-xs font-bold leading-snug">{order.totalCases}</p>
           </div>
 
           <div>
@@ -862,21 +1201,17 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
       </div>
 
       <div className="hidden min-w-0 md:block">
-        <p className="text-[11px] text-muted-foreground">{t("deliveryDate")}</p>
-        <p className="text-xs font-bold leading-snug">{formatDeliveryDate(order.deliveryDate)}</p>
+        <p className="text-[11px] text-muted-foreground">Sales Rep</p>
+        <p className="break-words text-xs font-bold leading-snug">{order.salesPerson || "—"}</p>
       </div>
-
       <div className="hidden min-w-0 md:block">
-        <p className="text-[11px] text-muted-foreground">{t("type")}</p>
-        <p className="break-words text-xs font-bold leading-snug">{orderType(order)}</p>
+        <p className="text-[11px] text-muted-foreground">Route</p>
+        <p className="break-words text-xs font-bold leading-snug">{order.route || "—"}</p>
       </div>
-{/* NEW: GP Order Number */}
-<div className="hidden min-w-0 md:block">
-  <p className="text-[11px] text-muted-foreground">GP Order No.</p>
-  <p className="break-words text-xs font-bold leading-snug">
-    {order.gpOrderNumber?.trim() || "—"}
-  </p>
-</div>
+      <div className="hidden min-w-0 md:block">
+        <p className="text-[11px] text-muted-foreground">Cases</p>
+        <p className="break-words text-xs font-bold leading-snug">{order.totalCases}</p>
+      </div>
       <div className="hidden pr-2 text-right md:block">
         <p className="text-[11px] text-muted-foreground">{t("total")}</p>
         <p className="whitespace-nowrap text-xs font-bold">{formatCurrency(order.total)}</p>
@@ -977,18 +1312,14 @@ export default function OrderList({
           onClick={() => onStatusFilterChange("all")}
         />
         <StatCard
-          icon={PackageCheck}
-          value={deliveredCount}
-          label={t("ordersDelivered")}
-          active={statusFilter === "delivered"}
-          onClick={() => onStatusFilterChange("delivered")}
+          icon={Truck}
+          value={orders.reduce((sum, order) => sum + (order.totalCases || 0), 0)}
+          label="Total Cases"
         />
         <StatCard
-          icon={CalendarClock}
-          value={upcomingCount}
-          label={t("upcomingOrders")}
-          active={statusFilter === "upcoming"}
-          onClick={() => onStatusFilterChange("upcoming")}
+          icon={Truck}
+          value={orders.reduce((sum, order) => sum + (order.weight || 0), 0)}
+          label="Total Weight"
         />
         <StatCard
           icon={CircleDollarSign}
@@ -1011,7 +1342,6 @@ export default function OrderList({
             search={searchText}
             onSearch={(value) => { setSearchText(value); setCurrentPage(1) }}
             placeholder={t("searchOrders")}
-            allowAllDates
           />
         </div>
 
