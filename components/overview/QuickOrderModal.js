@@ -1,6 +1,6 @@
 "use client"
 
-// import { useState } from "react"
+import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,7 @@ import {
 
 export default function QuickOrderModal({ entries, children }) {
   const t = useTranslations("quickOrderGuide")
+  const [open, setOpen] = useState(false)
   /* Order guide filters
   const [filter, setFilter] = useState("all")
   const groups = new Map()
@@ -32,7 +33,7 @@ export default function QuickOrderModal({ entries, children }) {
   */
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" aria-label={t("openGuidesAria")}>
           {t("viewAll")}
@@ -64,7 +65,7 @@ export default function QuickOrderModal({ entries, children }) {
           {children(active.items)}
         </div> */}
         <div className="flex min-h-0 flex-1 flex-col border-t">
-          {children(entries)}
+          {children(entries, () => setOpen(false))}
         </div>
       </DialogContent>
     </Dialog>
