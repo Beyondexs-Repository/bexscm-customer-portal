@@ -12820,8 +12820,8 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
       {inQuickOrder && !listLayout ? (
         <span
           role="img"
-          aria-label="Added Quick Order"
-          title="Added Quick Order"
+          aria-label="Added to Quick Order"
+          title="Added to Quick Order"
           className={cn(
             "absolute top-2 z-10 grid size-8 place-items-center rounded-full bg-sky-500 text-white shadow-sm",
             canEdit ? "right-11" : "right-2",
@@ -12930,7 +12930,7 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
                 className="shrink-0 bg-sky-100 text-[0.65rem] font-semibold text-sky-900 dark:bg-sky-950 dark:text-sky-100"
               >
                 <Zap className="shrink-0 fill-current" data-icon="inline-start" aria-hidden="true" />
-                Added Quick Order
+                Added to Quick Order
               </Badge>
             ) : null}
             {listLayout && categoryLabel ? (
