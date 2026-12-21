@@ -241,7 +241,7 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
         />
         <ProductImage product={product} />
 
-        {!reorderMode && <div className="absolute right-1.5 top-1.5 flex items-center gap-1.5 sm:right-2 sm:top-2">
+        {!reorderMode && <div className="absolute right-1.5 top-1.5 flex items-center gap-4 sm:right-2 sm:top-2">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
