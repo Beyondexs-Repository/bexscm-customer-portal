@@ -1062,13 +1062,16 @@ import {
   Eye,
   FolderOpen,
   Loader2,
+  Minus,
   MoreVertical,
+  Plus,
   ShoppingCart,
   X,
   Zap,
 } from "lucide-react"
 import { toast } from "sonner"
 import QuickOrderModal from "./QuickOrderModal"
+import { MAX_QUANTITY } from "@/components/Catalog/Quantityinput"
 import ProductImage from "@/components/product-image"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Badge } from "@/components/ui/badge"
@@ -1085,7 +1088,7 @@ import { useGuideProducts } from "@/hooks/useGuideProducts"
 import { formatProductPrice } from "@/lib/catalog-products"
 import { requireCustomerNumber } from "@/lib/customer"
 import { GetoverviewquickorderGuideList, GetQuickOrderItems } from "../../redux/slices/getSlice"
-import { PostCart, PutOrderGuideQuikorders, PutQuickOrderItems, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
+import { PostCart, PostCartcatelog, PutOrderGuideQuikorders, PutQuickOrderItems, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
 
 const ADDED_KEY = "quickOrder.addedGuideIds"
 
@@ -1109,9 +1112,10 @@ function readAddedGuides() {
 
 export default function QuickOrderGuide() {
   const t = useTranslations("quickOrderGuide")
+  const cartText = useTranslations("cart")
   const dispatch = useDispatch()
 
-  const { fetchCustomerCart, items: cartItems, setCartOpen, selectedCartGroupID, cartGroups } = useCart()
+  const { fetchCustomerCart, items: cartItems, incrementItem, decrementItem, setCartOpen, selectedCartGroupID, cartGroups } = useCart()
   const { setQuickOrders } = useQuickOrders()
 
   const [guides, setGuides] = useState([])
@@ -1120,6 +1124,7 @@ export default function QuickOrderGuide() {
   const entries = [...quickProducts, ...guides]
   const [isLoading, setIsLoading] = useState(true)
   const [selectedIds, setSelectedEntryIds] = useState([])
+  const [draftQuantities, setDraftQuantities] = useState({})
   const [addedGuides, setAddedGuides] = useState(null)
   const [isAddingToCart, setIsAddingToCart] = useState(false)
   const [removingEntryId, setRemovingEntryId] = useState(null)
@@ -1204,11 +1209,26 @@ export default function QuickOrderGuide() {
     }
   }
 
-  const cartSkus = new Set(cartItems.map((item) => String(item.itemNumber || item.sku || item.id).trim()))
-  const pendingProducts = products.filter((item) => selectedIds.includes(item.id) && !cartSkus.has(item.sku))
+  const cartBySku = new Map(cartItems.map((item) => [String(item.itemNumber || item.sku || item.id).trim(), item]))
+  const selectedProducts = products.filter((item) => selectedIds.includes(item.id) && !cartBySku.has(item.sku))
+  const pendingProducts = [...new Map(selectedProducts.map((item) => [item.sku, item])).values()]
   const pendingIds = guides.filter((guide) => selectedIds.includes(guide.id) && !addedGuideIds.includes(guide.id)).map((guide) => guide.id)
   const pendingCount = pendingProducts.length + pendingIds.length
   const selectedAllAdded = selectedIds.length > 0 && pendingCount === 0
+
+  function changeQuantity(entry, cartItem, delta) {
+    if (cartItem) {
+      if (delta > 0) incrementItem(cartItem.id)
+      else if (cartItem.quantity > 1) decrementItem(cartItem.id)
+      return
+    }
+
+    const key = `${cartKey}:${entry.sku}`
+    setDraftQuantities((current) => ({
+      ...current,
+      [key]: Math.max(1, Math.min(MAX_QUANTITY, (current[key] ?? 1) + delta)),
+    }))
+  }
 
   function toggleEntry(guideId) {
     setSelectedEntryIds((current) =>
@@ -1281,14 +1301,6 @@ export default function QuickOrderGuide() {
   async function handleAddToCart() {
     if ((!pendingIds.length && !pendingProducts.length) || isAddingToCart || removingEntryId) return
 
-    // Direct (catalog) items have orderGroupItemId 0, so the cart API can't take them yet
-    const cartableProducts = pendingProducts.filter((item) => !item.isDirect)
-    const directCount = pendingProducts.length - cartableProducts.length
-    if (directCount > 0) {
-      toast.warning(`${directCount} item(s) added from the catalog can't be added to the cart from here yet.`)
-    }
-    if (!cartableProducts.length && !pendingIds.length) return
-
     const custNmbr = localStorage.getItem("custnmbr")
     if (!custNmbr) {
       toast.error(t("toast.customerNotFound"))
@@ -1299,8 +1311,23 @@ export default function QuickOrderGuide() {
       setIsAddingToCart(true)
 
       const requests = []
-      if (cartableProducts.length) {
-        const orderGroupItemIds = cartableProducts.map((item) => item.orderGroupItemID)
+      const orderGroupItemIds = []
+      for (const item of pendingProducts) {
+        const quantity = draftQuantities[`${cartKey}:${item.sku}`] ?? 1
+        // The bulk guide endpoint only accepts IDs. Use the cart endpoint for explicit quantities.
+        if (!item.isDirect && quantity === 1) {
+          orderGroupItemIds.push(item.orderGroupItemID)
+          continue
+        }
+        requests.push(dispatch(PostCartcatelog({
+          custnmbr: custNmbr,
+          itemNumber: item.sku,
+          itemName: item.name,
+          quantity,
+          cartGroupID: cartGroupId,
+        })).unwrap().then(() => ({ totalAdded: 1 })))
+      }
+      if (orderGroupItemIds.length) {
         requests.push(dispatch(PostCart({ data: { custNmbr, orderGroupItemIds, cartGroupId } })).unwrap())
       }
       if (pendingIds.length) {
@@ -1337,6 +1364,11 @@ export default function QuickOrderGuide() {
           added > 0 ? t("toast.itemsAdded", { count: added }) : t("toast.addedToCart"),
         )
 
+      setDraftQuantities((current) => {
+        const next = { ...current }
+        for (const item of pendingProducts) delete next[`${cartKey}:${item.sku}`]
+        return next
+      })
       setSelectedEntryIds([])
       setCartOpen?.(true) // open the cart sidebar (no-op if not wired up in app-context)
     } catch (error) {
@@ -1351,7 +1383,8 @@ export default function QuickOrderGuide() {
     }
   }
 
-  function renderList(visibleEntries, expanded = false) {
+  function renderList(visibleEntries, closeModal) {
+    const expanded = Boolean(closeModal)
     const visibleIds = visibleEntries.map((entry) => entry.id)
     const hasEntries = visibleIds.length > 0
     const showActions = !isLoading && hasEntries
@@ -1359,16 +1392,18 @@ export default function QuickOrderGuide() {
 
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 p-2.5">
-        <div className={`flex flex-col ${expanded ? "min-h-0 flex-1" : showActions ? "h-[13.5rem] shrink-0" : "min-h-[12.75rem] flex-1"}`}>
+        <div className={`flex flex-col ${expanded ? "min-h-0 flex-1" : showActions ? "h-[15rem] shrink-0" : "min-h-[12.75rem] flex-1"}`}>
           {isLoading ? (
             <LoadingState className="min-h-0 flex-1">{t("loading")}</LoadingState>
           ) : hasEntries ? (
             <div className="-mr-[5px] min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-[5px]">
-              <div className={expanded ? "grid grid-cols-1 auto-rows-[5rem] gap-2" : "grid grid-cols-1 auto-rows-[4.25rem] gap-1.5"}>
+              <div className={expanded ? "grid grid-cols-1 auto-rows-[5.5rem] gap-2" : "grid grid-cols-1 auto-rows-[4.75rem] gap-1.5"}>
                 {visibleEntries.map((entry) => {
                   const isProduct = Boolean(entry.sku)
                   const isSelected = selectedIds.includes(entry.id)
-                  const isAdded = isProduct ? cartSkus.has(entry.sku) : addedGuideIds.includes(entry.id)
+                  const cartItem = isProduct ? cartBySku.get(entry.sku) : null
+                  const quantity = cartItem?.quantity ?? draftQuantities[`${cartKey}:${entry.sku}`] ?? 1
+                  const isAdded = isProduct ? Boolean(cartItem) : addedGuideIds.includes(entry.id)
 
                   return (
                     <article
@@ -1423,17 +1458,21 @@ export default function QuickOrderGuide() {
                         </span>
                       </label>
 
-                      <div className="flex h-full shrink-0 flex-col items-end justify-between py-1">
-                        <DropdownMenu>
+                      <div className="grid h-full shrink-0 grid-cols-[auto_auto] content-between items-center justify-items-end gap-x-1 py-1">
+                        {isAdded && <Badge className="py-0 text-[11px] leading-none">{t("added")}</Badge>}
+                        <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("guideActionsAria", { name: entry.name })}>
+                            <Button type="button" variant="ghost" size="icon-sm" className="col-start-2" aria-label={t("guideActionsAria", { name: entry.name })}>
                               {removingEntryId === entry.id ? <Loader2 className="animate-spin" /> : <MoreVertical />}
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             {!entry.isDirect && (
                               <DropdownMenuItem asChild>
-                                <Link href={{ pathname: "/order-guide", query: { orderGuideId: entry.guideId ?? entry.id } }}>
+                                <Link
+                                  href={{ pathname: "/order-guide", query: { orderGuideId: entry.guideId ?? entry.id } }}
+                                  onNavigate={closeModal}
+                                >
                                   <Eye />
                                   {t("view")}
                                 </Link>
@@ -1448,7 +1487,29 @@ export default function QuickOrderGuide() {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                        {isAdded && <Badge className="mb-1 py-0 text-center text-[11px] leading-none">{t("added")}</Badge>}
+                        {isProduct && (
+                          <div className="col-span-2 mb-1 flex items-center rounded-lg border">
+                            <Button
+                              type="button" variant="ghost" size="icon-xs"
+                              aria-label={cartText("decrease", { name: entry.name })}
+                              disabled={isAddingToCart || quantity <= 1}
+                              onClick={() => changeQuantity(entry, cartItem, -1)}
+                            >
+                              <Minus />
+                            </Button>
+                            <span className="min-w-7 text-center text-xs font-medium tabular-nums" aria-live="polite">
+                              {quantity}
+                            </span>
+                            <Button
+                              type="button" variant="ghost" size="icon-xs"
+                              aria-label={cartText("increase", { name: entry.name })}
+                              disabled={isAddingToCart || quantity >= MAX_QUANTITY}
+                              onClick={() => changeQuantity(entry, cartItem, 1)}
+                            >
+                              <Plus />
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </article>
                   )
@@ -1527,9 +1588,7 @@ export default function QuickOrderGuide() {
           </div>
         </div>
 
-        <QuickOrderModal entries={entries}>
-          {(filtered) => renderList(filtered, true)}
-        </QuickOrderModal>
+        <QuickOrderModal entries={entries}>{renderList}</QuickOrderModal>
       </div>
       {renderList(entries)}
     </section>
