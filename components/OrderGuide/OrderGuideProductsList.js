@@ -12074,6 +12074,7 @@ import {
   List,
   MoveRight,
   MoreVertical,
+  Zap,
   Package2,
   Plus,
   Search,
@@ -12761,6 +12762,8 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
   ) : null;
 
 
+  const inQuickOrder = product.quickOrder === "Y";
+
   const groupBadge = groupName ? (
     <Badge
       variant="secondary"
@@ -12814,6 +12817,19 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
           )}
         </div>
       )}
+      {inQuickOrder && !listLayout ? (
+        <span
+          role="img"
+          aria-label="Added Quick Order"
+          title="Added Quick Order"
+          className={cn(
+            "absolute top-2 z-10 grid size-8 place-items-center rounded-full bg-sky-500 text-white shadow-sm",
+            canEdit ? "right-11" : "right-2",
+          )}
+        >
+          <Zap className="size-4 fill-current" aria-hidden="true" />
+        </span>
+      ) : null}
       {canEdit ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -12908,6 +12924,15 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
               {product.name}
             </ProductDetailsLink>
             {listLayout ? groupBadge : null}
+            {listLayout && inQuickOrder ? (
+              <Badge
+                variant="secondary"
+                className="shrink-0 bg-sky-100 text-[0.65rem] font-semibold text-sky-900 dark:bg-sky-950 dark:text-sky-100"
+              >
+                <Zap className="shrink-0 fill-current" data-icon="inline-start" aria-hidden="true" />
+                Added Quick Order
+              </Badge>
+            ) : null}
             {listLayout && categoryLabel ? (
               <Badge
                 variant="secondary"

@@ -324,7 +324,8 @@ export default function Login() {
       }
 
       localStorage.setItem("custnmbr", customerNumber);
-      // territoryIds, areaIds, locationIds, departmentIds this user may access
+if (user.tenantId) localStorage.setItem("tenantId", user.tenantId);
+else localStorage.removeItem("tenantId");      // territoryIds, areaIds, locationIds, departmentIds this user may access
       localStorage.setItem(
         "assignments",
         JSON.stringify(result?.assignments ?? {}),

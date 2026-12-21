@@ -313,7 +313,8 @@ export const GetItems = createAsyncThunk(
       // { item: {...}, inOrderGuide } → { ...item, inOrderGuide }
       return list.map((entry) => ({
         ...(entry.item ?? entry),
-        inOrderGuide: entry.inOrderGuide ?? false,
+         inOrderGuide: entry.inOrderGuide ?? false,
+  inQuickOrder: entry.inQuickOrder ?? false, // add this line
       }))
     } catch (error) {
       return rejectWithValue(error.response ? error.response.data : error.message)

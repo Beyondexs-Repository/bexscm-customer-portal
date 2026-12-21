@@ -6437,6 +6437,7 @@ console.log("reportsToData", reportsToData);
       roles: roleCode,
       isVerified: true,
       isActive: state.status !== "Inactive",
+TenantId: localStorage.getItem("tenantId") ?? "",
     };
 
     for (const key of payloadKeysByRole[roleCode] ?? []) {

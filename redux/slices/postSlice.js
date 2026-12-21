@@ -321,6 +321,33 @@ export const PostCartGroup = createAsyncThunk(
   }
 );
 
+// ── DELETE /cartgroups ─────────────────────────────────────
+
+export const DeletecartGroup = createAsyncThunk(
+  "cartGroup/DeleteCartGroup",
+  async (cartGroupID, { rejectWithValue }) => {
+    try {
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/cartgroups/${cartGroupID}`
+      console.log("DeleteCartGroup URL:", URL)
+
+      const response = await axios.delete(URL, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
+
+      if (response.data?.success === false) {
+        throw new Error(response.data?.Msg || response.data?.message || "Failed to delete cart group.")
+      }
+
+      return { cartGroupID, ...response.data }
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
+
 
 // ── POST /orderguides ─────────────────────────────────────────────────────────
 export const PostOrderGuide = createAsyncThunk(

@@ -877,6 +877,7 @@ function toProduct(item) {
     par: par == null ? null : String(par),
     notes: item.notes ?? "",
     essentialItems: Boolean(item.essentialItems),
+    quickOrder: item.quickOrder === "Y" ? "Y" : "N",
   };
 }
 
