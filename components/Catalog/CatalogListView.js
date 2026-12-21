@@ -136,12 +136,19 @@
 //old by 08-12-2026
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Loader2, Plus, ShoppingCart, Star } from "lucide-react";
-import { isProductInGroup } from "@/lib/order-guide-membership";
+import { useQuickOrders } from "@/app/context/app-context";
+import { isProductInGroup, isProductInOrderGuide } from "@/lib/order-guide-membership";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import { OrderGuidePickerDialog } from "./OrderGuidePickerDialog";
 import { ProductImage } from "./CatalogCard";
 import { QuantityInput } from "../Catalog/Quantityinput";
 import { ProductDetailsLink } from "./ProductDetailsLink";
+import { QuickOrderButton } from "./QuickOrderButton";
 
 const buttonClass =
   "inline-flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -150,18 +157,18 @@ const buttonClass =
 // export function CatalogListView({ products, selectedIds, onSelect, getCartState, onQuantityChange, onQuantitySet, onAddToCart, reorderMode }) {
 //   const t = useTranslations("catalog");
 export function CatalogListView({ products, selectedIds, onSelect, getCartState, onQuantityChange,
-  onQuantitySet, onAddToCart, reorderMode, targetGroup, onDirectAdd, isDirectAdding }) {
+  onQuantitySet, onAddToCart, reorderMode, targetGroup, onDirectAdd, isDirectAdding,
+  isInQuickOrder, onQuickOrder }) {
   const t = useTranslations("catalog");
   const isTargetMode = Boolean(targetGroup && onDirectAdd);
+  const { quickOrders, addProductToQuickOrder, removeProductFromQuickOrder } = useQuickOrders();
+  const [guideProduct, setGuideProduct] = useState(null); // product shown in the order guide dialog
   return (
     <section aria-label="Catalog list" className="min-w-0">
       <div className="lg:relative lg:isolate lg:min-w-[880px] lg:overflow-clip lg:rounded-lg lg:after:pointer-events-none lg:after:absolute lg:after:inset-0 lg:after:z-[1] lg:after:rounded-lg lg:after:border-x lg:after:border-b lg:after:border-border">
         <table className="block w-full text-left text-sm lg:table">
           <thead className="hidden bg-background text-xs text-muted-foreground after:pointer-events-none after:absolute after:inset-0 after:rounded-t-lg after:border after:border-border lg:sticky lg:top-0 lg:z-10 lg:table-header-group lg:shadow-[0_-2px_0_var(--background)]">
             <tr className="bg-muted/50 lg:[clip-path:inset(0_round_var(--radius)_var(--radius)_0_0)]">
-              <th scope="col" className="w-10 px-3 py-3">
-                <span className="sr-only">Select product</span>
-              </th>
               <th scope="col" className="px-3 py-3 font-medium">
                 Products
               </th>
@@ -186,21 +193,14 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
               const actionLabel = isInReorder ? "addedShort" : reorderMode ? "addToReorder" : isInCart ? "addedToCart" : "addToCart";
               const ActionIcon = isInReorder ? Check : reorderMode ? Plus : ShoppingCart;
               const inGuide = isTargetMode && isProductInGroup(targetGroup, product.id);
+              const isStarred = targetGroup
+                ? inGuide
+                : quickOrders.some((order) => isProductInOrderGuide(order, product.id));
               return (
                 <tr
                   key={product.id}
                   className={`relative grid min-w-0 grid-cols-1 rounded-lg border p-2.5 lg:table-row lg:rounded-none lg:border-0 lg:p-0 ${selected ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-muted/30"}`}
                 >
-                  <td className="hidden px-3 py-3 lg:table-cell">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${product.name}`}
-                      checked={selected}
-                      disabled={isInReorder}
-                      className="size-4 cursor-pointer accent-primary"
-                      onChange={() => onSelect(product.id)}
-                    />
-                  </td>
                   <td className="min-w-0 lg:px-3 lg:py-3">
                     <div className="flex items-start gap-3 lg:items-center">
                       <div className="relative shrink-0">
@@ -210,15 +210,48 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                           aria-label={`Select ${product.name}`}
                           checked={selected}
                           disabled={isInReorder}
-                          className="absolute left-1.5 top-1.5 z-10 size-4 cursor-pointer accent-primary lg:hidden"
+                          className="absolute left-1.5 top-1.5 z-10 size-4 cursor-pointer accent-primary"
                           onChange={() => onSelect(product.id)}
                         />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-start justify-between gap-2">
-                          <ProductDetailsLink productId={reorderMode ? null : product.id} className="min-w-0 flex-1 break-words text-xs font-semibold hover:text-primary lg:truncate lg:text-sm">
-                            {product.name}
-                          </ProductDetailsLink>
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <ProductDetailsLink productId={reorderMode ? null : product.id} className="min-w-0 break-words text-xs font-semibold hover:text-primary lg:truncate lg:text-sm">
+                              {product.name}
+                            </ProductDetailsLink>
+                            {!reorderMode && (
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon-sm"
+                                        aria-label={`Order Guide ${product.name}`}
+                                        className={cn(
+                                          "rounded-full border bg-card text-muted-foreground shadow-md hover:text-primary dark:border-border dark:bg-card hover:dark:bg-card/60",
+                                          isStarred && "border-sky-500 bg-sky-500 text-white hover:bg-sky-500 hover:text-white dark:border-sky-400 dark:bg-sky-500 dark:text-white dark:hover:bg-sky-500 dark:hover:text-white",
+                                        )}
+                                        onClick={() => (onDirectAdd ? onDirectAdd([product]) : setGuideProduct(product))}
+                                      >
+                                        <Star className={cn("h-4 w-4", isStarred && "fill-current")} />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>{t("addToOrderGuide")}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                                <QuickOrderButton
+                                  productName={product.name}
+                                  active={isInQuickOrder(product)}
+                                  onClick={() => onQuickOrder(product)}
+                                />
+                              </div>
+                            )}
+                          </div>
                           <p className="shrink-0 whitespace-nowrap text-sm font-bold lg:hidden">${product.price.toFixed(2)}</p>
                         </div>
                         <span className="mt-1 inline-block rounded bg-secondary px-1.5 text-[10px] text-secondary-foreground lg:hidden">{product.category}</span>
@@ -309,6 +342,19 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
           </tbody>
         </table>
       </div>
+
+      {guideProduct && (
+        <OrderGuidePickerDialog
+          product={guideProduct}
+          quickOrders={quickOrders}
+          open
+          onOpenChange={(open) => {
+            if (!open) setGuideProduct(null);
+          }}
+          onAdd={addProductToQuickOrder}
+          onRemove={removeProductFromQuickOrder}
+        />
+      )}
     </section>
   );
 }

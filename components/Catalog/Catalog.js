@@ -1820,6 +1820,8 @@ function CatalogContent({ reorderDraftId }) {
 const [isDirectAdding, setIsDirectAdding] = useState(false);
 
 const [isAddingQuickOrder, setIsAddingQuickOrder] = useState(false);
+const [addedQuickOrderIds, setAddedQuickOrderIds] = useState([]);
+const isInQuickOrder = (product) => Boolean(product.inQuickOrder) || addedQuickOrderIds.includes(product.id);
   const [layout, setLayout] = useState("card");
   const dispatch = useDispatch();
   const t = useTranslations("catalog");
@@ -1897,6 +1899,11 @@ async function handleAddToQuickOrder(productsToAdd) {
       toast.info("Selected items are already in Quick Order.");
     }
     if (missing.size) toast.warning(`${missing.size} item(s) could not be found.`);
+
+    setAddedQuickOrderIds((current) => [
+      ...current,
+      ...productsToAdd.filter((p) => !missing.has(String(p.id).trim())).map((p) => p.id),
+    ]);
 
     // Clear the checkboxes for items that were saved
     clearProductSelection(productsToAdd.filter((p) => !missing.has(String(p.id).trim())));
@@ -2124,6 +2131,7 @@ const rawItems = useMemo(() => {
   subcategory: subcategoryName,
   image,
   inOrderGuide: Boolean(item.inOrderGuide),
+  inQuickOrder: Boolean(item.inQuickOrder),
       });
       
       category.subcategories.set(subcategoryName, products);
@@ -2725,6 +2733,8 @@ const rawItems = useMemo(() => {
                 targetGroup={targetGroup}
                 onDirectAdd={targetGroup ? handleDirectAdd : undefined}
                 isDirectAdding={isDirectAdding}
+                isInQuickOrder={isInQuickOrder}
+                onQuickOrder={(product) => handleAddToQuickOrder([product])}
               />
             ) : (
               <section className="grid min-w-0 auto-rows-min grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6">
@@ -2741,6 +2751,8 @@ const rawItems = useMemo(() => {
                     onAddToCart={handleAddToCart}
                     targetGroup={targetGroup}
   onDirectAdd={targetGroup ? handleDirectAdd : undefined}
+                    isInQuickOrder={isInQuickOrder(product)}
+                    onQuickOrder={(item) => handleAddToQuickOrder([item])}
                   />
                 ))}
               </section>

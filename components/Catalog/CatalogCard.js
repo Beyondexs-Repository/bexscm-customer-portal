@@ -190,6 +190,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { OrderGuidePickerDialog } from "./OrderGuidePickerDialog";
 import { isProductInGroup, isProductInOrderGuide } from "@/lib/order-guide-membership";
 import { ProductDetailsLink } from "./ProductDetailsLink";
+import { QuickOrderButton } from "./QuickOrderButton";
 
 function preventTooltipForVisibleName(event) {
   const { clientWidth, scrollWidth } = event.currentTarget;
@@ -214,7 +215,7 @@ export function ProductImage({ product, compact = false }) {
 
 export function CatalogCard({ product, selected, onSelect, quantity, isInCart, isAdding,
   onQuantityChange, onQuantitySet, onAddToCart, targetGroup, onDirectAdd, isDirectAdding,
-  reorderMode, isInReorder }) {
+  reorderMode, isInReorder, isInQuickOrder, onQuickOrder }) {
   const t = useTranslations("catalog");
   const isTargetMode = Boolean(targetGroup && onDirectAdd);
   const actionLabel = isInReorder ? "addedShort" : reorderMode ? "addToReorder" : isInCart ? "addedToCart" : "addToCart";
@@ -240,7 +241,8 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
         />
         <ProductImage product={product} />
 
-        {!reorderMode && <TooltipProvider>
+        {!reorderMode && <div className="absolute right-1.5 top-1.5 flex items-center gap-1.5 sm:right-2 sm:top-2">
+        <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -248,7 +250,7 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
                 size="icon-sm"
                 aria-label={`Order Guide ${product.name}`}
                 className={cn(
-                  "absolute right-1.5 top-1.5 rounded-full border bg-card text-muted-foreground shadow-md hover:text-primary dark:border-border dark:bg-card hover:dark:bg-card/60 sm:right-2 sm:top-2",
+                  "rounded-full border bg-card text-muted-foreground shadow-md hover:text-primary dark:border-border dark:bg-card hover:dark:bg-card/60",
                   isInOrderGuide && "border-sky-500 bg-sky-500 text-white hover:bg-sky-500 hover:text-white dark:border-sky-400 dark:bg-sky-500 dark:text-white dark:hover:bg-sky-500 dark:hover:text-white",
                 )}
                 // onClick={() => setOrderGuideOpen(true)}
@@ -262,7 +264,13 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
               <p>{t("addToOrderGuide")}</p>
             </TooltipContent>
           </Tooltip>
-        </TooltipProvider>}
+        </TooltipProvider>
+        <QuickOrderButton
+          productName={product.name}
+          active={isInQuickOrder}
+          onClick={() => onQuickOrder(product)}
+        />
+        </div>}
       </div>
 
       <div className="space-y-2 p-2 lg:space-y-3 lg:p-3">
