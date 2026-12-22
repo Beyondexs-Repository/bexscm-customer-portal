@@ -983,7 +983,7 @@ export function CartSidebar({
                 <DialogTitle>Delete cart</DialogTitle>
               <DialogDescription>
   {/* Are you sure you want to delete the cart */}
-  &quot;{cartToDelete?.name}&quot;? All items in this cart will also be removed.
+  &quot;{cartToDelete?.name}&quot;? All items ...
 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
