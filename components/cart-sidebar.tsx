@@ -894,20 +894,27 @@ export function CartSidebar({
         <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-10 min-w-0 flex-1 justify-start gap-2 px-3 py-1" disabled={cartGroupsLoading}>
-                {cartGroupsLoading ? <Loader2 className="size-5 animate-spin" /> : <ShoppingCartIcon className="size-5 text-primary" />}
-                <span className="min-w-0 flex-1 truncate text-left text-xs">
-                  <span className="font-normal text-muted-foreground">{t("selectedCart")}{" "}</span>
+              <Button variant="outline" className="h-10 min-w-0 flex-1 justify-start gap-2 bg-background px-3 data-[state=open]:border-primary/50" disabled={cartGroupsLoading}>
+                {cartGroupsLoading ? <Loader2 className="size-4 animate-spin" /> : <ShoppingCartIcon className="size-4 text-primary" />}
+                <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium" title={selectedCart?.name}>
+                  <span className="sr-only">{t("selectedCart")}{" "}</span>
                   {selectedCart?.name ?? t("selectCart")}
                 </span>
                 {selectedCart && showCartAmounts && (
-                  <Badge variant="secondary" aria-label={t("itemsLabel", { count: itemCount })}>{itemCount}</Badge>
+                  <Badge variant="secondary" className="min-w-6 bg-primary/10 px-1.5 text-[11px] tabular-nums text-primary" aria-label={t("itemsLabel", { count: itemCount })}>{itemCount}</Badge>
                 )}
-                <ChevronDownIcon className="size-4 text-muted-foreground" />
+                <ChevronDownIcon className="size-4 text-muted-foreground transition-transform [[data-state=open]>&]:rotate-180" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" collisionPadding={16} className="w-64 max-h-[320px] p-2">
+            <DropdownMenuContent
+              align="start"
+              sideOffset={6}
+              collisionPadding={16}
+              className="max-h-[min(20rem,var(--radix-dropdown-menu-content-available-height))] min-w-[min(15rem,calc(100vw-2rem))] p-1.5"
+            >
               <DropdownMenuRadioGroup
+                aria-label={t("selectCart")}
+                className="space-y-1"
                 value={selectedCartGroupID == null ? "" : String(selectedCartGroupID)}
                 onValueChange={(value) => {
                   const group = cartGroups.find((group) => String(group.cartGroupID) === value)
@@ -918,15 +925,22 @@ export function CartSidebar({
                   const active = String(group.cartGroupID) === String(selectedCartGroupID)
                   const count = active && showCartAmounts ? itemCount : group.itemCount ?? 0
                   return (
-                    <div key={group.cartGroupID} className="flex items-center gap-1">
+                    <div
+                      key={group.cartGroupID}
+                      className={`flex items-center rounded-md pr-1 ${active ? "bg-primary/10 text-primary" : "focus-within:bg-muted hover:bg-muted"}`}
+                    >
                       <DropdownMenuRadioItem
                         value={String(group.cartGroupID)}
                         disabled={!onSelectCartGroup || isCheckingOut}
-                        className={`min-w-0 flex-1 gap-2 py-3 pl-2 pr-8 ${active ? "bg-primary/10 text-primary" : ""}`}
+                        className="min-h-10 min-w-0 flex-1 cursor-pointer gap-2 py-2 pr-2 pl-9 text-[13px] focus:bg-transparent focus:text-inherit focus-visible:ring-2 focus-visible:ring-ring data-checked:font-medium [&>[data-slot=dropdown-menu-radio-item-indicator]]:right-auto [&>[data-slot=dropdown-menu-radio-item-indicator]]:left-2.5"
                       >
-                        <ShoppingCartIcon className="size-4 text-blue-500" />
-                        <span className="truncate">{group.name}</span>
-                        <Badge variant="secondary" aria-label={t("itemsLabel", { count })}>
+                        {!active && <ShoppingCartIcon className="absolute left-2.5 size-4 text-muted-foreground" />}
+                        <span className="min-w-0 flex-1 truncate" title={group.name}>{group.name}</span>
+                        <Badge
+                          variant="secondary"
+                          className={`min-w-6 px-1.5 text-[11px] tabular-nums ${active ? "bg-primary/10 text-primary" : "bg-background ring-1 ring-border"}`}
+                          aria-label={t("itemsLabel", { count })}
+                        >
                           {count}
                         </Badge>
                       </DropdownMenuRadioItem>
@@ -934,13 +948,12 @@ export function CartSidebar({
                         <span className="size-8 shrink-0" />
                       ) : (
                         <DropdownMenuItem
-                          variant="destructive"
                           aria-label={`Delete ${group.name}`}
                           disabled={isCheckingOut}
-                          className="size-8 shrink-0 justify-center p-0"
+                          className="size-8 shrink-0 cursor-pointer justify-center p-0 text-muted-foreground focus:bg-destructive/10 focus:text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onSelect={() => setCartToDelete({ id: group.cartGroupID, name: group.name })}
                         >
-                          <Trash2Icon className="size-4 text-destructive" />
+                          <Trash2Icon className="size-3.5" />
                         </DropdownMenuItem>
                       )}
                     </div>
