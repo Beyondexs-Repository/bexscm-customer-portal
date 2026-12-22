@@ -29,7 +29,7 @@ function FilterMenu({ label, icon: Icon, options, value, onChange }) {
         <DropdownMenuContent align="start" className="min-w-48">
           <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
             {options.map(([id, name]) => (
-              <DropdownMenuRadioItem key={id} value={id} className="cursor-pointer py-1.5 pl-2.5 text-[0.9375rem] leading-5">
+              <DropdownMenuRadioItem key={id} value={id} className="cursor-pointer py-1.5 pl-2.5 leading-5">
                 {name}
               </DropdownMenuRadioItem>
             ))}

@@ -187,6 +187,8 @@ paymentsError: null,
 
   // BI orders
   biOrdersData: [],
+  biOrdersStore: null,
+  biOrdersRequestId: null,
   biOrdersStatus: "idle",
   biOrdersError: null,
   biOrderLines: [],
@@ -2249,16 +2251,24 @@ const getSlice = createSlice({
 })
 
       // BI orders header
-      .addCase(GetBiOrdersHeader.pending, (state) => {
+      .addCase(GetBiOrdersHeader.pending, (state, action) => {
+        state.biOrdersRequestId = action.meta.requestId
+        state.biOrdersStore = action.meta.arg.addressCode
+        state.biOrdersData = []
         state.biOrdersStatus = "loading"
         state.biOrdersError = null
       })
       .addCase(GetBiOrdersHeader.fulfilled, (state, action) => {
+        if (state.biOrdersRequestId !== action.meta.requestId) return
         state.biOrdersStatus = "succeeded"
         state.biOrdersData = action.payload
       })
       .addCase(GetBiOrdersHeader.rejected, (state, action) => {
-        if (action.meta.aborted) return
+        if (state.biOrdersRequestId !== action.meta.requestId) return
+        if (action.meta.aborted) {
+          state.biOrdersStatus = "idle"
+          return
+        }
         state.biOrdersStatus = "failed"
         state.biOrdersError = action.payload || action.error.message
         state.biOrdersData = []

@@ -487,6 +487,7 @@ import { normalizeOrderNumber } from "@/lib/reorder-draft"
 import { cn } from "@/lib/utils"
 import { getCustomerNumber } from "@/lib/customer"
 import { GetBiOrderDetails, GetBiOrdersHeader, GetItems } from "../../redux/slices/getSlice"
+import { useSelectedStoreNo } from "@/hooks/useSelectedStoreNo"
 import { invoiceFilters, matchesOrderFilters, sortHistory } from "@/lib/order-history-filters"
 
 import OrderList from "./OrderList"
@@ -574,17 +575,6 @@ export function formatCurrency(value) {
   }).format(value)
 }
 
-// Store selected in the header (read the same way as on the Invoices page)
-function getSelectedStoreNo() {
-  if (typeof window === "undefined") return undefined
-  try {
-    const saved = JSON.parse(window.localStorage.getItem("selectedLocation") || "null")
-    return String(saved?.storeNo ?? "").trim() || undefined
-  } catch {
-    return undefined
-  }
-}
-
 const matchKey = (value) => String(value ?? "").trim().toUpperCase()
 
 // Adds brand, pack size, name and image details from the catalog items
@@ -624,21 +614,27 @@ export default function MyOrders() {
   const [refreshKey, setRefreshKey] = useState(0)
   const custnmbr = getCustomerNumber()
   const dispatch = useDispatch()
-  const { biOrdersData, biOrdersStatus, biOrdersError, itemsData, itemsStatus } =
+  const { biOrdersData, biOrdersStore, biOrdersStatus, biOrdersError, itemsData, itemsStatus } =
     useSelector((state) => state.getSlice)
 
   const { from: fromDate, to: toDate } = filters
-  const addressCode = getSelectedStoreNo()
+  const addressCode = useSelectedStoreNo()
 
   useEffect(() => {
-    if (!custnmbr) return
+    if (!custnmbr || addressCode === null) return
     const request = dispatch(GetBiOrdersHeader({ custnmbr, fromDate, toDate, addressCode }))
     return () => request.abort()
   }, [dispatch, custnmbr, fromDate, toDate, addressCode, refreshKey])
 
-  const orderList = useMemo(() => (biOrdersData ?? []).map(toOrder), [biOrdersData])
-  const isLoading = Boolean(custnmbr) && (biOrdersStatus === "idle" || biOrdersStatus === "loading")
-  const error = biOrdersError ? String(biOrdersError?.message ?? biOrdersError) : null
+  const currentStore = biOrdersStore === addressCode
+  const orderList = useMemo(() => currentStore ? (biOrdersData ?? []).map(toOrder) : [], [biOrdersData, currentStore])
+  const isLoading = Boolean(custnmbr) && (!currentStore || biOrdersStatus === "idle" || biOrdersStatus === "loading")
+  const error = currentStore && biOrdersError ? String(biOrdersError?.message ?? biOrdersError) : null
+  const [previousStore, setPreviousStore] = useState(addressCode)
+  if (previousStore !== addressCode) {
+    setPreviousStore(addressCode)
+    if (previousStore !== null) setSelectedOrderId(null)
+  }
   const [previousId, setPreviousId] = useState(initialOrderId)
   if (previousId !== initialOrderId) {
     setPreviousId(initialOrderId)
@@ -685,10 +681,10 @@ export default function MyOrders() {
  
 
   const filteredOrders = useMemo(() => sortHistory(
-    // orders whose details are null have no date, so keep them in the list
-    orderList.filter((order) => !order.orderDate || matchesOrderFilters(order, filters)),
-    filters,
-    (order) => order.orderDate || order.placedOn || order.createdDTS,
+    orderList.filter((order) => matchesOrderFilters(order, filters)),
+    // The API already applies the date range. Headers without details have no invoice date.
+    { sort: filters.sort },
+    (order) => order.orderDate,
   ), [orderList, filters])
 
   const selectedReference = String(selectedOrderId ?? "").trim().toLowerCase()
@@ -706,7 +702,7 @@ export default function MyOrders() {
 
   const selectedOrderNo = selectedOrder?.biOrderNo
 
-  const linesKey = selectedOrderNo ? `${custnmbr}|${selectedOrderNo}|${refreshKey}` : ""
+  const linesKey = selectedOrderNo ? `${custnmbr}|${addressCode}|${selectedOrderNo}|${refreshKey}` : ""
   const [lineResult, setLineResult] = useState({ key: "", lines: [], error: null })
 
   useEffect(() => {
@@ -758,6 +754,7 @@ export default function MyOrders() {
       )}
     >
       <OrderList
+        key={addressCode}
         orders={orderList}
         filteredOrders={filteredOrders}
         selectedOrder={selectedOrder}
