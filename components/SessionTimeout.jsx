@@ -40,7 +40,7 @@ export default function SessionTimeout() {
       localStorage.removeItem("token");
 
       sessionStorage.setItem(EXPIRED_KEY, "1");
-      window.location.replace("/login"); // full reload also resets Redux
+      window.location.replace("/login/"); // full reload also resets Redux
       return true;
     };
 

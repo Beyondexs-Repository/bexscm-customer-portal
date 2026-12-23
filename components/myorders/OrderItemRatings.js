@@ -224,6 +224,7 @@ function isChanged(fb, prev) {
 // }
 
 export function buildRatingsFormData(items, drafts, savedRatings = {}) {
+  console.log(items, "--find ites in inside buildRatingsFormData")
   const formData = new FormData()
   let index = 0
 
