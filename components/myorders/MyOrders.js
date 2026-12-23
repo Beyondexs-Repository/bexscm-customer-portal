@@ -574,6 +574,10 @@ function toItem(line) {
     orderedShipped: line.ordShipd,
     quantity: Number(String(line.ordShipd ?? "").match(/\/\s*([\d.]+)/)?.[1]) || 0,
     price: Number(line.extension) || 0,
+    isRated: line.isRated,
+    isPositive: line.isPositive,
+    review: line.review,
+    reviewImageUrl: line.reviewImageUrl,
   }
 }
 

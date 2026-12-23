@@ -948,6 +948,8 @@ import {
   RotateCcw,
   Store,
   Loader2,
+  ThumbsDown,
+  ThumbsUp,
   User,
   X,
 } from "lucide-react"
@@ -988,6 +990,7 @@ function formatDisplayDate(value) {
   return `${datePart} at ${timePart}`
 }
   const [ratingsByOrder, setRatingsByOrder] = useState({})
+  const [expandedFeedback, setExpandedFeedback] = useState({})
   const [isOpeningInvoice, setIsOpeningInvoice] = useState(false)
   const [reorderOrder, setReorderOrder] = useState(null)
   // Reorder and Rate items are only for orders placed through SCM
@@ -1081,10 +1084,14 @@ function formatDisplayDate(value) {
           (i) => String(i.orderDetailID ?? i.id).replace(/^item-/, "") === String(s.orderDetailID)
         )
         if (!item) return
+        const draft = drafts[item.id]
+        const isPositive = s.isPositive ?? (draft?.rating === "up")
+        const negativeDraft = isPositive ? undefined : draft
         lockedMap[item.id] = {
-          rating: s.isPositive ? "up" : "down",
-          review: s.review || "",
-          image: s.reviewImageUrl || "",
+          rating: isPositive ? "up" : "down",
+          review: s.review ?? negativeDraft?.review?.trim() ?? "",
+          image: s.reviewImageUrl ?? negativeDraft?.image ?? "",
+          date: negativeDraft?.date,
           locked: true,
         }
       })
@@ -1300,34 +1307,102 @@ function formatDisplayDate(value) {
           })} */}
           {order.isLoadingItems && <p className="p-3 text-xs text-muted-foreground" role="status">Loading items…</p>}
           {order.itemsError && <p className="p-3 text-xs text-destructive" role="alert">{order.itemsError}</p>}
-            {order.items.map((item) => {
+          {order.items.map((item) => {
+            const feedback = ratings[item.id]
+            const feedbackId = `feedback-${encodeURIComponent(`${order.id}-${item.id}`)}`
+            const toggleId = `${feedbackId}-toggle`
+            const isExpanded = Boolean(expandedFeedback[feedbackId])
+            const hasFeedback = Boolean(feedback?.rating === "down" && (feedback.review?.trim() || feedback.image))
+            const isLiked = feedback?.rating === "up"
+            const Thumb = isLiked ? ThumbsUp : ThumbsDown
+            const ratingLabel = `${isLiked ? "Liked" : "Disliked"} ${item.name}`
+
             return (
-              <div key={item.id} className="flex gap-3 p-3">
-                <div className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-muted">
-                  <ProductImage
-                    item={item}
-                    className="size-full object-cover"
-                  />
-                </div>
+              <div key={item.id} className="p-3">
+                <div className="flex gap-3">
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-muted">
+                    <ProductImage item={item} className="size-full object-cover" />
+                  </div>
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">{item.name}</p>
-                  {item.brand && (
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold">{item.name}</p>
+                    {item.brand && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {t("brand")} {item.brand}
+                      </p>
+                    )}
                     <p className="truncate text-xs text-muted-foreground">
-                    {t("brand")} {item.brand}
-                  </p>)}
-                  <p className="truncate text-xs text-muted-foreground">
-                    {item.packSize ? `${t("packSize")} ${item.packSize}` : item.storageType}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {t("itemNumber")} {item.itemNumber}
-                  </p>
+                      {item.packSize ? `${t("packSize")} ${item.packSize}` : item.storageType}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {t("itemNumber")} {item.itemNumber}
+                    </p>
+                  </div>
+
+                  <div className="flex max-w-20 shrink-0 flex-col items-end text-right sm:max-w-none">
+                    <p className="text-xs font-bold leading-snug">{t("units", { count: item.quantity })}</p>
+                    <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>
+                    {feedback?.rating && (
+                      <Button
+                        id={toggleId}
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className={cn(
+                          "mt-2 disabled:opacity-100",
+                          isLiked
+                            ? "bg-green-500/10 text-green-600 hover:bg-green-500/20 hover:text-green-600"
+                            : "bg-red-500/10 text-red-500 hover:bg-red-500/20 hover:text-red-500 aria-expanded:bg-red-500/10 aria-expanded:text-red-500",
+                        )}
+                        aria-label={hasFeedback ? `${ratingLabel}. ${isExpanded ? "Hide" : "Show"} feedback` : ratingLabel}
+                        aria-expanded={hasFeedback ? isExpanded : undefined}
+                        aria-controls={hasFeedback ? feedbackId : undefined}
+                        disabled={!hasFeedback}
+                        onClick={() => setExpandedFeedback((current) => ({ ...current, [feedbackId]: !current[feedbackId] }))}
+                      >
+                        <Thumb aria-hidden="true" className="size-4" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
-                <div className="max-w-20 shrink-0 text-right sm:max-w-none">
-                  <p className="text-xs font-bold leading-snug">{t("units", { count: item.quantity })}</p>
-                  <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>
-                </div>
+                {hasFeedback && isExpanded && (
+                  <div id={feedbackId} className="mt-3 space-y-2 rounded-md border bg-muted/30 p-3">
+                    <div className="flex items-start justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">Your feedback</span>
+                        {feedback.date && (
+                          <time dateTime={feedback.date} className="text-muted-foreground">
+                            {new Date(feedback.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          </time>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="shrink-0 text-blue-500 hover:text-blue-400 hover:underline"
+                        onClick={() => {
+                          setExpandedFeedback((current) => ({ ...current, [feedbackId]: false }))
+                          document.getElementById(toggleId)?.focus()
+                        }}
+                      >
+                        Hide
+                      </button>
+                    </div>
+                    {feedback.review?.trim() && <p className="whitespace-pre-wrap break-words text-xs">{feedback.review}</p>}
+                    {feedback.image && (
+                      <a
+                        href={feedback.image}
+                        download={`feedback-${item.sku || item.id}`}
+                        aria-label={`Download feedback image for ${item.name}`}
+                        title="Download image"
+                        className="block w-fit rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- Feedback images can be remote URLs or local previews. */}
+                        <img src={feedback.image} alt={`Feedback for ${item.name}`} className="h-20 w-28 rounded-md object-cover" />
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
             )
           })}
@@ -1376,6 +1451,34 @@ function formatDisplayDate(value) {
             <span className="font-semibold">{t("orderTotal")}</span>
             <span className="font-bold">{formatCurrency(order.total)}</span>
           </div>
+        </div>
+      </div>
+
+      <div className="z-10 shrink-0 border-t bg-card p-3 sm:p-4">
+        <div className="grid grid-cols-1 gap-3">
+          {isScmOrder && (
+            <Button
+              variant="default"
+              className="h-11 w-full"
+              // disabled={order.isLoadingItems || !order.items.length}
+              disabled={order.isLoadingItems || !order.items.length}
+              // fromCatalog adds each line straight to the cart, so no portal order number is needed
+              onClick={() => setReorderOrder({ ...order, items: order.items.map((item) => ({ ...item, fromCatalog: true })) })}
+            >
+              <RotateCcw aria-hidden="true" className="size-4" />
+              Reorder
+            </Button>
+          )}
+
+          {/* <Button
+            variant="default"
+            className="h-11 w-full"
+            disabled={!invoiceNumber || isOpeningInvoice}
+            onClick={handleOpenInvoice}
+          >
+            {isOpeningInvoice ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+            {isOpeningInvoice ? tInvoice("openingPdf") : t("invoicePdf")}
+          </Button> */}
         </div>
       </div>
 
