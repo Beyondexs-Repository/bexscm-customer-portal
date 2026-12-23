@@ -980,10 +980,10 @@ export function CartSidebar({
           <Dialog open={!!cartToDelete} onOpenChange={(value) => !value && !deleting && setCartToDelete(null)}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Delete cart</DialogTitle>
+                <DialogTitle>Delete &quot;{cartToDelete?.name}&quot;?</DialogTitle>
               <DialogDescription>
   {/* Are you sure you want to delete the cart */}
-  &quot;{cartToDelete?.name}&quot;? All items ...
+   All items in this cart will also be removed.
 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
