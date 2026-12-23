@@ -1180,7 +1180,7 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
         </div>
 
         <p className="mt-1 line-clamp-2 text-[11px] leading-snug">
-          <span className="text-muted-foreground">Invoice date </span>
+          <span className="text-muted-foreground">Order date: </span>
           <span className="font-semibold text-foreground">{order.placedOn || "—"}</span>
           {order.placedAt && (
             <span className="text-muted-foreground"> {t("at")} {order.placedAt}</span>

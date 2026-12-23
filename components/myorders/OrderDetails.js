@@ -1379,7 +1379,7 @@ function formatDisplayDate(value) {
         </div>
       </div>
 
-      <div className="z-10 shrink-0 border-t bg-card p-3 sm:p-4">
+      {/* <div className="z-10 shrink-0 border-t bg-card p-3 sm:p-4">
         <div className={`grid gap-3 ${isScmOrder ? "grid-cols-2" : "grid-cols-1"}`}>
           {isScmOrder && (
             <Button
@@ -1405,7 +1405,7 @@ function formatDisplayDate(value) {
             {isOpeningInvoice ? tInvoice("openingPdf") : t("invoicePdf")}
           </Button>
         </div>
-      </div>
+      </div> */}
 
       {reorderOrder?.orderNumber === order.orderNumber && reorderOrder && (
         <ReorderDialog
