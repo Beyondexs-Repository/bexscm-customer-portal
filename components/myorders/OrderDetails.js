@@ -1174,7 +1174,7 @@ function formatDisplayDate(value) {
               <PackageCheck className="size-4" />
             </span>
             <p className="text-[10px] text-muted-foreground dark:text-emerald-100/70 sm:text-[11px]">
-              Terms hii
+              Terms
             </p>
             <p className="break-words text-[11px] font-bold leading-snug sm:text-xs">
               {order.terms || "—"}
