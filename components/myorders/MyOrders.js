@@ -526,7 +526,7 @@ export const orderStatusOptions = [["all", "All Statuses"], ...Object.entries(SO
 
 function toOrder({ orderNo, details: rawDetails }) {
   const details = rawDetails ?? {} // the API sends null for some orders
-  const date = details.InvoiceDate ? new Date(details.InvoiceDate) : null
+  const date = details.OrderDate ? new Date(details.OrderDate) : null
   const valid = date && !Number.isNaN(date.getTime())
 
   return {
