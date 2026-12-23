@@ -7,6 +7,7 @@ import { AppProvider } from "@/app/context/app-context"
 import { StaticIntlProvider } from "@/components/static-intl-provider"
 import { StoreProvider } from "@/redux/StoreProvider"
 import { PortalLayout } from "@/components/portal-layout"
+// import SessionTimeout from "@/components/SessionTimeout";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -33,6 +34,7 @@ export default function RootLayout({children}) {
       className={`${poppins.variable} ${notoSansTamil.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
+         {/* <SessionTimeout /> */}
         <StoreProvider>
           <StaticIntlProvider>
             <AppProvider>

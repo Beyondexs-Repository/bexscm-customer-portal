@@ -50,6 +50,41 @@ export const PostLogin = createAsyncThunk(
   }
 );
 
+
+export const ChatFileUpload = createAsyncThunk(
+  "post/ChatFileUpload",
+  async ({ custnmbr, userId, file, messageText = "" }, { rejectWithValue }) => {
+    try {
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customerchat/attachment`
+
+      const formData = new FormData()
+      formData.append("CUSTNMBR", custnmbr)
+      formData.append("UserId", String(userId))
+      formData.append("File", file, file.name)
+      formData.append("MessageText", messageText) // empty-ahvum pogalam
+      formData.append("AddToCart", "true") // always true
+
+      const response = await axios.post(URL, formData, {
+        headers: {
+          Accept: "application/json",
+          // No Content-Type: axios sets multipart/form-data with the boundary
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
+
+     const result = response.data
+if (result?.success !== true) {
+  return rejectWithValue(result?.Msg || result?.message || "Failed to upload file.")
+}
+
+return result?.data
+    } catch (error) {
+      const body = error.response?.data
+      return rejectWithValue(body?.Msg || body?.message || body?.title || error.message)
+    }
+  }
+)
+
 // ── POST /ordergroupitems/add-to-cart ─────────────────────────────────────────
 export const PostCart = createAsyncThunk(
   "cart/PostCart",

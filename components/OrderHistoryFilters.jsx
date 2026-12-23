@@ -26,7 +26,7 @@ function FilterMenu({ label, icon: Icon, options, value, onChange }) {
             <ChevronDown className="size-4 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-48">
+        <DropdownMenuContent align="start" className="max-h-80 min-w-56 overflow-y-auto">
           <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
             {options.map(([id, name]) => (
               <DropdownMenuRadioItem key={id} value={id} className="cursor-pointer py-1.5 pl-2.5 leading-5">
@@ -71,6 +71,7 @@ function CustomDates({ from, to, onChange }) {
 
 export default function OrderHistoryFilters({
   filters, onChange, records, search, onSearch, placeholder, allowAllDates = false,
+  typeOptions, statusChoices, // optional [value, label] lists; other pages keep the defaults
 }) {
   const t = useTranslations("orderFilters")
   const orders = useTranslations("myOrders")
@@ -104,9 +105,9 @@ export default function OrderHistoryFilters({
           </div>
         </div>
         <FilterMenu label={orders("orderType")} icon={Package} value={filters.type}
-          options={options(types, "types")} onChange={(type) => update({ type })} />
+          options={typeOptions ?? options(types, "types")} onChange={(type) => update({ type })} />
         <FilterMenu label={t("orderStatus")} icon={ListFilter} value={filters.status}
-          options={[...options(statuses, "statuses"), ...statusOptions(records, filters.status)]}
+          options={statusChoices ?? [...options(statuses, "statuses"), ...statusOptions(records, filters.status)]}
           onChange={(status) => update({ status })} />
         <FilterMenu label={t("dateRange")} icon={CalendarDays} value={filters.range}
           options={options(allowAllDates ? ["all", ...ranges] : ranges, "dates")} onChange={changeRange} />

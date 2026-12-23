@@ -1102,7 +1102,7 @@ import { LoadingState } from "@/components/ui/loading-state"
 import PaginationCustom from "@/components/ui/pagination-custom"
 import { cn, formatDeliveryDate } from "@/lib/utils"
 
-import { formatCurrency, statusStyles } from "./MyOrders"
+import { formatCurrency, statusStyles, orderTypeOptions, orderStatusOptions } from "./MyOrders"
 import { isDeliveredOrder, isUpcomingOrder, orderType } from "@/lib/order-history-filters"
 import { normalizeOrderNumber } from "@/lib/reorder-draft"
 
@@ -1338,6 +1338,8 @@ export default function OrderList({
           <OrderHistoryFilters
             filters={filters}
             records={orders}
+            typeOptions={orderTypeOptions}
+            statusChoices={orderStatusOptions}
             onChange={updateFilters}
             search={searchText}
             onSearch={(value) => { setSearchText(value); setCurrentPage(1) }}

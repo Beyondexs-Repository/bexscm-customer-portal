@@ -1774,7 +1774,8 @@ async function handleCheckout() {
     const checkout = dispatch(proceedtoCheckoutPOST(checkoutPayload))
     const res = await checkout.unwrap()
 
-    const orderNumber = String(res?.orderNumber ?? res?.OrderNumber ?? "").trim()
+    // const orderNumber = String(res?.orderNumber ?? res?.OrderNumber ?? "").trim()
+    const orderNumber = String(res?.gpOrderNumber ?? res?.gpOrderNumber ?? "").trim()
     const orderNum = orderNumber || "CREATED"
     const amount = Number(res?.orderAmount ?? res?.OrderAmount ?? res?.total) || 0
 

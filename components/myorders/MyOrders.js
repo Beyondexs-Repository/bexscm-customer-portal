@@ -506,6 +506,24 @@ function toApiDate(value) {
 const joinAddress = (...parts) =>
   parts.map((part) => String(part ?? "").replace(/[\s,]+$/, "")).filter(Boolean).join(", ")
 
+// SOPSTATUS values from the order header table
+const SOP_STATUS = {
+  0: "Not a fulfillment order",
+  1: "New Order",
+  2: "Ready to Print Pick Ticket",
+  3: "Unconfirmed Pick",
+  4: "Ready to Print Pack Slip",
+  5: "Unconfirmed Pack",
+  6: "Shipped",
+  7: "Ready to Post Invoice",
+  8: "In Process",
+  9: "Complete",
+}
+
+// [value, label] pairs for the two dropdowns
+export const orderTypeOptions = [["all", "All Types"], ["app", "App"], ["others", "Others"]]
+export const orderStatusOptions = [["all", "All Statuses"], ...Object.entries(SOP_STATUS)]
+
 function toOrder({ orderNo, details: rawDetails }) {
   const details = rawDetails ?? {} // the API sends null for some orders
   const date = details.InvoiceDate ? new Date(details.InvoiceDate) : null
@@ -521,8 +539,10 @@ function toOrder({ orderNo, details: rawDetails }) {
     // Not returned by /biorders
     placedAt: "",
     deliveryDate: "",
-    status: "",
-    type: "",
+    status: SOP_STATUS[details.SOPSTATUS] ?? "",
+    statusCode: String(details.SOPSTATUS ?? ""),
+    statusTone: "blue",
+    type: String(details.BACHNUMB ?? "").trim().toUpperCase() === "SCMORDERS" ? "App" : "Others",
     invoiceNumber: "",
     total: Number(details.InvTotal) || 0,
     totalCases: Number(details.TotCases) || 0,
@@ -536,6 +556,7 @@ function toOrder({ orderNo, details: rawDetails }) {
     route: details.Route,
     weight: Number(details.TotWeight) || 0,
     biOrderNo: orderNo,
+    batchNumber: details.BACHNUMB,
     items: [],
   }
 }
@@ -543,6 +564,7 @@ function toOrder({ orderNo, details: rawDetails }) {
 function toItem(line) {
   return {
     id: `${line.lineSeq}-${line.itemNo}`,
+    orderDetailID: line.orderDetailId,
     itemNumber: line.itemNo,
     sku: line.itemNo,
     name: line.itemDesc,
@@ -681,7 +703,12 @@ export default function MyOrders() {
  
 
   const filteredOrders = useMemo(() => sortHistory(
-    orderList.filter((order) => matchesOrderFilters(order, filters)),
+    orderList.filter((order) =>
+      // Type and status are checked here; the shared helper handles the rest
+      matchesOrderFilters(order, { ...filters, type: "all", status: "all" }) &&
+      (filters.type === "all" || order.type.toLowerCase() === filters.type) &&
+      (filters.status === "all" || order.statusCode === filters.status),
+    ),
     // The API already applies the date range. Headers without details have no invoice date.
     { sort: filters.sort },
     (order) => order.orderDate,
