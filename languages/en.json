@@ -13,7 +13,7 @@
   "nav": {
     "main": "Main",
     "customer": "Customer",
-    "overview": "Overview",
+    "overview": "Home",
     "orderGuide": "Order Guide",
     "catalog": "Catalog",
     "myOrders": "Orders",
@@ -25,7 +25,7 @@
   },
   "footerNav": {
     "ariaLabel": "Mobile primary navigation",
-    "overview": "Overview",
+    "overview": "Home",
     "orderGuide": "Order Guide",
     "catalog": "Catalog",
     "myOrders": "My Orders",
@@ -35,7 +35,7 @@
   },
   "pageHeader": {
     "overview": {
-      "title": "Overview",
+      "title": "Home",
       "description": "View account activity, recent orders, and shortcuts"
     },
     "productDetails": {
@@ -169,7 +169,7 @@
   },
   "dashboard": {
     "overview": {
-      "title": "Overview",
+      "title": "Home",
       "description": "Track orders and business operations"
     },
     "orderGuide": {

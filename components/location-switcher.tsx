@@ -1354,9 +1354,9 @@ export function LocationSwitcher() {
 
       <DialogContent className="gap-4 sm:max-w-md">
         <DialogHeader className="flex-row items-center gap-3 pr-6">
-          <span aria-hidden="true" className="icon-badge size-12">
+          {/* <span aria-hidden="true" className="icon-badge size-12">
             <StoreIcon className="size-6" />
-          </span>
+          </span> */}
           <div className="flex min-w-0 flex-col gap-1">
             <DialogTitle className="text-lg font-semibold">Switch location</DialogTitle>
             <DialogDescription className="text-[0.8125rem]">

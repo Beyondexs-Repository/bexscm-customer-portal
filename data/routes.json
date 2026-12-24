@@ -3,7 +3,7 @@
     "label": "Customer",
     "basePath": "/",
     "routes": [
-      { "id": "overview", "title": "Overview", "path": "/", "footer": true },
+      { "id": "overview", "title": "Home", "path": "/", "footer": true },
       { "id": "order-guide", "title": "Order Guide", "path": "/order-guide", "footer": true },
       { "id": "catalog", "title": "Catalog", "path": "/catalog", "footer": true },
       { "id": "my-orders", "title": "Orders", "path": "/my-orders", "footer": true },

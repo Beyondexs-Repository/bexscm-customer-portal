@@ -13,7 +13,7 @@
   "nav": {
     "main": "Principal",
     "customer": "Cliente",
-    "overview": "Resumen",
+    "overview": "Inicio",
     "orderGuide": "Guía de pedidos",
     "catalog": "Catálogo",
     "myOrders": "Pedidos",
@@ -25,7 +25,7 @@
   },
   "footerNav": {
     "ariaLabel": "Navegación principal móvil",
-    "overview": "Resumen",
+    "overview": "Inicio",
     "orderGuide": "Guía",
     "catalog": "Catálogo",
     "myOrders": "Pedidos",
@@ -34,7 +34,7 @@
     "users": "Usuarios"
   },
   "pageHeader": {
-  "overview": { "title": "Resumen", "description": "Consulta la actividad de la cuenta, los pedidos recientes y los accesos directos" },
+  "overview": { "title": "Inicio", "description": "Consulta la actividad de la cuenta, los pedidos recientes y los accesos directos" },
   "productDetails": { "title": "Detalles del producto", "description": "Revisa la información, el precio y la disponibilidad del producto" },
   "catalog": { "title": "Catálogo", "description": "Explora productos, precios y disponibilidad" },
   "orderGuide": { "title": "Guía de pedidos", "description": "Crea y administra listas de productos pedidos con frecuencia" },
@@ -135,7 +135,7 @@
   },
   "dashboard": {
     "overview": {
-      "title": "Resumen",
+      "title": "Inicio",
       "description": "Sigue los pedidos y las operaciones del negocio"
     },
     "orderGuide": {

@@ -160,8 +160,8 @@ function OrderGuideSkeleton() {
 // skeleton doesn't show a panel that will disappear.
 export default function OverviewSkeleton({ showInvoices = true, quickActionCount }) {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading overview" className="grid gap-3 sm:gap-4">
-      <span className="sr-only">Loading overview...</span>
+    <div role="status" aria-busy="true" aria-label="Loading home" className="grid gap-3 sm:gap-4">
+      <span className="sr-only">Loading home...</span>
 
       <BannerSkeleton />
       <QuickActionsSkeleton count={quickActionCount} />

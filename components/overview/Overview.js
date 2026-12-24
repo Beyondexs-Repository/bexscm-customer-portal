@@ -354,7 +354,7 @@ export default function Overview() {
 
   return (
     <>
-      {!overviewReady && <LoadingState className="flex-1">Loading overview...</LoadingState>}
+      {!overviewReady && <LoadingState className="flex-1">Loading home...</LoadingState>}
 
       {/* Always mounted (but hidden while loading) so the invoices and order guide
           start their own API calls right away instead of waiting for the overview call */}
