@@ -1298,9 +1298,9 @@ export function LocationSwitcher() {
   const TriggerIcon = isLoadingStores ? Loader2 : loadFailed ? RefreshCw : StoreIcon;
   const triggerContent = (
     <>
-      <span aria-hidden="true" className="icon-badge size-7 md:size-9">
+      {/* <span aria-hidden="true" className="icon-badge size-7 md:size-9">
         <TriggerIcon className={cn("size-4 md:size-5", isLoadingStores && "animate-spin")} />
-      </span>
+      </span> */}
       <span className="grid min-w-0 flex-1 gap-0.5 md:wrap-anywhere">
         <span className="text-[13px] leading-4 font-semibold text-foreground transition-colors group-hover:text-brand max-md:truncate md:text-[14px]">
           {triggerName}

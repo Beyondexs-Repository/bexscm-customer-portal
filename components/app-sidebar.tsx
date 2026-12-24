@@ -11,6 +11,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import {
+  Home,
   CircleIcon,
   Star,
   MessageCircle,
@@ -57,7 +58,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   }, []);
 
   const pageIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-    overview: RxDashboard,
+    overview: Home,
     "order-guide": Star,
     catalog: BookOpenIcon,
     "my-orders": LuNotepadText,
