@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
-import { BadgeCheck, Bell, Camera, ChevronDown, Languages, Mail, MessageCircle, Monitor, Moon, Pencil, Phone, Save, Settings, Sun, Truck, UserRound, X } from 'lucide-react'
+import { BadgeCheck, Bell, Camera, ChevronDown, Languages, Mail, MessageCircle, Monitor, Moon, Pencil, Phone, Save, Settings, Sun, Truck, UserRound, X, Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import {
@@ -199,6 +199,14 @@ export default function ProfilePage() {
     reader.readAsDataURL(file)
   }
 
+
+  const handleAvatarRemove = () => {
+  avatarReader.current?.abort()
+  avatarReader.current = null
+  localStorage.removeItem('avatar')
+  setAvatar('')
+  setAvatarError('')
+}
   const initials =
     name
       .trim()
@@ -257,6 +265,19 @@ export default function ProfilePage() {
               <span className="text-sm font-semibold text-brand group-hover:underline dark:text-blue-400">{t('uploadImage')}</span>
             </button>
             <p id="profile-avatar-hint" className="text-xs text-muted-foreground">{t('imageHint')}</p>
+  {avatar && (
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    className="h-7 gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+    onClick={handleAvatarRemove}
+  >
+    <Trash2 aria-hidden="true" className="size-3.5" />
+    Remove
+    {/* {t('removeImage')} */}
+  </Button>
+)}
             {avatarError && <p role="alert" className="text-xs text-destructive">{t(avatarError)}</p>}
             {(displayRole || isActive !== null) && (
               <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-muted-foreground">

@@ -1102,7 +1102,7 @@ import { LoadingState } from "@/components/ui/loading-state"
 import PaginationCustom from "@/components/ui/pagination-custom"
 import { cn, formatDeliveryDate } from "@/lib/utils"
 
-import { formatCurrency, statusStyles, orderTypeOptions, orderStatusOptions } from "./MyOrders"
+import { formatCurrency, statusStyles, orderTypeOptions, orderStatusOptions, useSessionState } from "./MyOrders"
 import { isDeliveredOrder, isUpcomingOrder, orderType } from "@/lib/order-history-filters"
 import { normalizeOrderNumber } from "@/lib/reorder-draft"
 
@@ -1234,12 +1234,15 @@ export default function OrderList({
   onSelectOrder,
   canViewOrderDetails,
   initialSearch = "",
+  storageKey,
 }) {
   const t = useTranslations("myOrders")
-  const [searchText, setSearchText] = useState(initialSearch)
+  // A ?id= link takes priority over the saved search and page
+  const saveKey = initialSearch ? null : storageKey
+  const [searchText, setSearchText] = useSessionState(saveKey && `${saveKey}.search`, initialSearch)
   const [previousSearch, setPreviousSearch] = useState(initialSearch)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [pageSize, setPageSize] = useState(5)
+  const [currentPage, setCurrentPage] = useSessionState(saveKey && `${saveKey}.page`, 1)
+  const [pageSize, setPageSize] = useSessionState(saveKey && `${saveKey}.pageSize`, 5)
   const statusFilter = filters.status
 
   if (previousSearch !== initialSearch) {

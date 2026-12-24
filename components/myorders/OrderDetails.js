@@ -1917,6 +1917,21 @@ function formatDisplayDate(value) {
           </Button>
         </div>
       </div> */}
+      {isScmOrder && (
+  <div className="z-10 flex shrink-0 justify-center border-t bg-card p-3 sm:p-4">
+    <Button
+      type="button"
+      className="h-11 w-1/2 min-w-40"
+      disabled={order.isLoadingItems || !order.items.length}
+      // fromCatalog adds each line straight to the cart, so no portal order number is needed
+      onClick={() => setReorderOrder({ ...order, items: order.items.map((item) => ({ ...item, fromCatalog: true })) })}
+    >
+      <RotateCcw aria-hidden="true" className="size-4" />
+      Reorder
+    </Button>
+  </div>
+)}
+
 
       {reorderOrder?.orderNumber === order.orderNumber && reorderOrder && (
         <ReorderDialog

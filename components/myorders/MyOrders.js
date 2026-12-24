@@ -1062,13 +1062,41 @@ function addCatalogDetails(items, catalogItems = []) {
   })
 }
 
+// useState that survives a page refresh (per browser tab). Pass key = null to skip saving.
+export function useSessionState(key, initialValue) {
+  const [value, setValue] = useState(initialValue)
+  const [loadedKey, setLoadedKey] = useState(null)
+
+  useEffect(() => {
+    if (!key) return
+    try {
+      const saved = window.sessionStorage.getItem(key)
+      if (saved !== null) setValue(JSON.parse(saved))
+    } catch {}
+    setLoadedKey(key)
+  }, [key])
+
+  useEffect(() => {
+    if (!key || loadedKey !== key) return
+    try {
+      window.sessionStorage.setItem(key, JSON.stringify(value))
+    } catch {}
+  }, [key, loadedKey, value])
+
+  return [value, setValue, !key || loadedKey === key]
+}
+
 export default function MyOrders() {
   const searchParams = useSearchParams()
   const initialOrderId = searchParams.get("id") ?? ""
   const t = useTranslations("myOrders")
   const canViewOrderDetails = true
-  const [selectedOrderId, setSelectedOrderId] = useState(initialOrderId || null)
-  const [filters, setFilters] = useState(() => ({
+  // keeps the open order after a refresh; a ?id= link takes priority
+  const [selectedOrderId, setSelectedOrderId] = useSessionState(
+    initialOrderId ? null : "myOrders.selectedOrder",
+    initialOrderId || null,
+  )
+  const [filters, setFilters, filtersReady] = useSessionState("myOrders.filters", () => ({
     // Same default Date Range as the Invoices page (Last 7 Days)
     ...invoiceFilters(new URLSearchParams()),
     status: "all",
@@ -1085,10 +1113,10 @@ export default function MyOrders() {
   const addressCode = useSelectedStoreNo()
 
   useEffect(() => {
-    if (!custnmbr || addressCode === null) return
+    if (!filtersReady || !custnmbr || addressCode === null) return
     const request = dispatch(GetBiOrdersHeader({ custnmbr, fromDate, toDate, addressCode }))
     return () => request.abort()
-  }, [dispatch, custnmbr, fromDate, toDate, addressCode, refreshKey])
+  }, [dispatch, filtersReady, custnmbr, fromDate, toDate, addressCode, refreshKey])
 
   const currentStore = biOrdersStore === addressCode
   const orderList = useMemo(() => currentStore ? (biOrdersData ?? []).map(toOrder) : [], [biOrdersData, currentStore])
@@ -1229,6 +1257,7 @@ export default function MyOrders() {
     >
       <OrderList
         key={addressCode}
+        storageKey={`myOrders.${custnmbr}.${addressCode}`}
         orders={orderList}
         filteredOrders={filteredOrders}
         selectedOrder={selectedOrder}
