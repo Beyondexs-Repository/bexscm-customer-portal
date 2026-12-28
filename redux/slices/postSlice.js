@@ -1282,6 +1282,26 @@ export const PostMessages = createAsyncThunk(
   }
 );
 
+//******************************UPDATE_CHAT_READ/ MESSAGES **********************/
+
+export const updateChatRead = createAsyncThunk(
+  "PUT_Chat/read",
+  async ({ custnmbr, userId, upToMessageId }, { rejectWithValue }) => {
+    try {
+      const { data: result } = await axios.put(`${process.env.NEXT_PUBLIC_NRL_API_URL}/customerchat/read`,
+        { custnmbr, userId, upToMessageId },
+        { headers: { Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}` } }
+      )
+      if (result?.success === false) throw new Error(result?.message || "Failed to mark read.")
+      return result.data
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
+
+
+
 // ============================================================
 // SLICE  (Crea pattern — createSlice with extraReducers builder)
 // ============================================================

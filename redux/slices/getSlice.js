@@ -164,6 +164,17 @@ messageslistData: [],
 messageslistLoading: false,
 messageslistStatus: "idle",
 messageslistError: null,
+//MESSAGER_UNREADCOUT
+messagesunreadData: null,
+messagesunreadLoading: false,
+messagesunreadStatus: "idle",
+messagesunreadError: null,
+
+//MESSAGE_READERS
+messageReadersData: null,
+messageReadersLoading: false,
+messageReadersError: null,
+messageReadersRequestId: null,
 
 //***********METRICES DASHBOARD********************************/
 // Summary GET
@@ -1346,12 +1357,12 @@ export const GetMessageslist = createAsyncThunk(
   async (custNmbrArg, { rejectWithValue }) => {
     try {
       const custnmbr = custNmbrArg || localStorage.getItem("custnmbr")
-
+      const UserID = localStorage.getItem("UserID") 
       if (!custnmbr || custnmbr === "undefined") {
         return rejectWithValue("Customer number missing. Please log in again.")
       }
  
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customerchat/customer/${custnmbr}`
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customerchat/customer/${custnmbr}?pageSize=500&userId=${UserID}`
 
       const response = await axios.get(URL, {
         headers: {
@@ -1368,6 +1379,56 @@ export const GetMessageslist = createAsyncThunk(
  
       // The customer portal receives a bare array; also accept { data: [...] }
       return Array.isArray(result) ? result : result?.data ?? []
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
+
+export const GetMessageunreadCount = createAsyncThunk(
+  "GET_Messages/Unread_count",
+  async (custNmbrArg, { rejectWithValue }) => {
+    try {
+      const custnmbr = custNmbrArg || localStorage.getItem("custnmbr")
+      const userId = localStorage.getItem("UserID")
+      if (!custnmbr || custnmbr === "undefined" || !userId) {
+        return rejectWithValue("Customer number or user id missing.")
+      }
+
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customerchat/customer/${custnmbr}/unread?userId=${userId}`
+      const { data: result } = await axios.get(URL, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
+
+      if (result?.success === false) {
+        throw new Error(result?.Msg || result?.message || "Failed to fetch unread count.")
+      }
+      return result.data // { lastReadMessageId, latestMessageId, unreadCount }
+    } catch (error) {
+      return rejectWithValue(error.response ? error.response.data : error.message)
+    }
+  }
+)
+
+export const GetMessageReaders = createAsyncThunk(
+  "Messages_Readers/GET",
+  async (messageId, { rejectWithValue }) => {
+    try {
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/customerchat/message/${messageId}/readers`
+      const { data: result } = await axios.get(URL, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+        },
+      })
+
+      if (result?.success === false) {
+        throw new Error(result?.Msg || result?.message || "Failed to fetch readers.")
+      }
+      return result.data // { messageId, readBy: [], notReadBy: [] }
     } catch (error) {
       return rejectWithValue(error.response ? error.response.data : error.message)
     }
@@ -2033,6 +2094,42 @@ const getSlice = createSlice({
   state.messageslistData = []
 })
 
+
+
+
+.addCase(GetMessageunreadCount.pending, (state) => {
+  state.messagesunreadStatus = "loading"
+  state.messagesunreadLoading = true
+  state.messagesunreadError = null
+})
+.addCase(GetMessageunreadCount.fulfilled, (state, action) => {
+  state.messagesunreadStatus = "succeeded"
+  state.messagesunreadLoading = false
+  state.messagesunreadData = action.payload
+})
+.addCase(GetMessageunreadCount.rejected, (state, action) => {
+  state.messagesunreadStatus = "failed"
+  state.messagesunreadLoading = false
+  state.messagesunreadError = action.payload || action.error.message
+
+})
+
+.addCase(GetMessageReaders.pending, (state, action) => {
+  state.messageReadersLoading = true
+  state.messageReadersData = null
+  state.messageReadersError = null
+  state.messageReadersRequestId = action.meta.requestId
+})
+.addCase(GetMessageReaders.fulfilled, (state, action) => {
+  if (state.messageReadersRequestId !== action.meta.requestId) return
+  state.messageReadersLoading = false
+  state.messageReadersData = action.payload
+})
+.addCase(GetMessageReaders.rejected, (state, action) => {
+  if (state.messageReadersRequestId !== action.meta.requestId) return
+  state.messageReadersLoading = false
+  state.messageReadersError = action.payload || action.error.message
+})
 /*******************EMPLOYEE SCREEN GET API FUNCTIONS START***************************/
 
 //Userslist_GET_ADDCASE

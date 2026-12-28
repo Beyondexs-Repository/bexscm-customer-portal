@@ -2777,16 +2777,17 @@
 
 // CHANGED BY RADHIKA 23-12-2026 11-15AM
 //realtime sync for messages =============>
+// CHANGED BY RADHIKA 23-12-2026 11-15AM
 //realtime sync for messages =============>
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { useDispatch } from "react-redux"
+import { useDispatch, useSelector } from "react-redux"
 import { toast } from "sonner"
 import {
-  Camera, CheckCheck, ChevronUp, CircleX, Clock3, FileText, Loader2,
+  ArrowLeft, Camera, CheckCheck, EllipsisVertical, ChevronUp, CircleX, Clock3, FileText, Loader2,
   Maximize2, Mic, Paperclip, Search, Send, Square, X,
 } from "lucide-react"
 
@@ -2797,14 +2798,14 @@ import { LoadingState } from "@/components/ui/loading-state"
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
-import { ChatFileUpload, PostMessages } from "../../redux/slices/postSlice"
-import { GetMessageslist } from "../../redux/slices/getSlice"
+import { ChatFileUpload, PostMessages, updateChatRead } from "../../redux/slices/postSlice"
+import { GetMessageReaders, GetMessageslist, GetMessageunreadCount } from "../../redux/slices/getSlice"
 
 const fallbackAvatar = "https://api.dicebear.com/9.x/adventurer/svg?seed=Crate"
 const API_ORIGIN = "https://crateapi.bexlgems.com"
 
 // How often to check for new messages (ms)
-const POLL_INTERVAL = 1000
+const POLL_INTERVAL = 5000
 
 function formatTime(value) {
   if (!value) return ""
@@ -2964,6 +2965,96 @@ function Attachment({ attachment, sent }) {
   )
 }
 
+function ReaderRow({ user }) {
+  const role = formatRole(roleKeyMap[user.roles] ?? user.roles)
+
+  return (
+    <li className="flex items-center gap-3 border-b px-4 py-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold uppercase">
+        {user.name?.charAt(0) || "?"}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold">{user.name}</p>
+        <p className="text-xs text-muted-foreground">{role}</p>
+      </div>
+    </li>
+  )
+}
+
+// WhatsApp style "Message info" panel
+function MessageInfo({ message, onClose }) {
+  const { messageReadersData, messageReadersLoading, messageReadersError } = useSelector(
+    (state) => state.getSlice,
+  )
+  const [showRemaining, setShowRemaining] = useState(false)
+  const readBy = messageReadersData?.readBy ?? []
+  const notReadBy = messageReadersData?.notReadBy ?? []
+
+  return (
+    <aside
+      aria-label="Message info"
+      onKeyDown={(event) => event.key === "Escape" && onClose()}
+      className="absolute inset-y-0 right-0 z-20 flex w-full flex-col border-l bg-background shadow-xl sm:w-80"
+    >
+      <div className="flex items-center gap-3 border-b px-3 py-3">
+        <button type="button" autoFocus onClick={onClose} aria-label="Close message info" className="rounded-full p-1 hover:bg-muted">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <h3 className="font-semibold">Message info</h3>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="space-y-2 border-b bg-muted/40 p-4">
+          {message.text && (
+            <p className="line-clamp-6 whitespace-pre-line break-words text-sm">{message.text}</p>
+          )}
+          {message.attachments?.map((attachment) => (
+            <Attachment key={attachment.id} attachment={attachment} sent={false} />
+          ))}
+          <p className="text-right text-[11px] text-muted-foreground">
+            {formatDate(message.createdAt)} - {formatTime(message.createdAt)}
+          </p>
+        </div>
+
+        {messageReadersLoading ? (
+          <LoadingState>Loading...</LoadingState>
+        ) : messageReadersError ? (
+          <p role="alert" className="p-4 text-sm text-destructive">Could not load message info.</p>
+        ) : messageReadersData ? (
+          <>
+            <div className="flex items-center justify-between border-b px-4 py-3">
+              <span className="text-sm font-semibold text-brand">Seen by ({readBy.length})</span>
+              <CheckCheck className="h-4 w-4 text-brand" />
+            </div>
+
+            {readBy.length > 0 ? (
+              <ul>{readBy.map((user) => <ReaderRow key={user.userId} user={user} />)}</ul>
+            ) : (
+              <p className="px-4 py-3 text-sm text-muted-foreground">No one has read this yet.</p>
+            )}
+
+            {notReadBy.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={showRemaining}
+                  onClick={() => setShowRemaining((value) => !value)}
+                  className="w-full px-4 py-3 text-left text-sm text-muted-foreground hover:bg-muted"
+                >
+                  {notReadBy.length} remaining
+                </button>
+                {showRemaining && (
+                  <ul>{notReadBy.map((user) => <ReaderRow key={user.userId} user={user} />)}</ul>
+                )}
+              </>
+            )}
+          </>
+        ) : null}
+      </div>
+    </aside>
+  )
+}
+
 export default function Messages({ fullscreen = false }) {
   const t = useTranslations("messages")
   const dispatch = useDispatch()
@@ -2979,6 +3070,7 @@ export default function Messages({ fullscreen = false }) {
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
   const [error, setError] = useState("")
   const [isSending, setIsSending] = useState(false)
+  const [infoMessage, setInfoMessage] = useState(null) // message shown in "Message info"
   const messageAreaRef = useRef(null)
   const messageInputRef = useRef(null)
   const searchInputRef = useRef(null)
@@ -3091,12 +3183,50 @@ export default function Messages({ fullscreen = false }) {
     recorder.stream.getTracks().forEach((track) => track.stop())
   }, [])
 
+  // ───────────── Mark chat as read (then refresh the unread badge) ─────────────
+  const lastReadSentRef = useRef("")
+
+  const markRead = useCallback(async () => {
+    if (!open || document.hidden || !stickToBottomRef.current) return
+
+    const custnmbr = localStorage.getItem("custnmbr")
+    const userId = Number(localStorage.getItem("UserID"))
+    const upToMessageId = Math.max(
+      0,
+      ...messages
+        .filter((m) => m.status !== "sending" && m.status !== "failed")
+        .map((m) => Number(m.id) || 0),
+    )
+    const key = `${custnmbr}:${userId}:${upToMessageId}`
+    if (!custnmbr || !userId || !upToMessageId || lastReadSentRef.current === key) return
+
+    lastReadSentRef.current = key
+    try {
+      await dispatch(updateChatRead({ custnmbr, userId, upToMessageId })).unwrap()
+      dispatch(GetMessageunreadCount(custnmbr))
+    } catch {
+      lastReadSentRef.current = "" // retry next time
+    }
+  }, [open, messages, dispatch])
+
+  useEffect(() => {
+    markRead()
+    document.addEventListener("visibilitychange", markRead)
+    return () => document.removeEventListener("visibilitychange", markRead)
+  }, [markRead])
+
+  function openMessageInfo(item) {
+    setInfoMessage(item)
+    dispatch(GetMessageReaders(item.id))
+  }
+
   // Track whether the user is near the bottom of the list
   function handleMessageAreaScroll() {
     const el = messageAreaRef.current
     if (!el) return
 
     stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+    markRead()
   }
 
   // Auto-scroll only when the user is already at the bottom
@@ -3121,6 +3251,7 @@ export default function Messages({ fullscreen = false }) {
     // chat should really be removed from the database, otherwise the next
     // poll will bring the messages back.
     setMessages([])
+    setInfoMessage(null)
     setSearchQuery("")
     setSearchOpen(false)
     setClearDialogOpen(false)
@@ -3242,7 +3373,7 @@ export default function Messages({ fullscreen = false }) {
   }
 
   const chatBoxClass = fullscreen
-    ? "flex h-full min-h-0 flex-col overflow-hidden bg-background "
+    ? "relative flex h-full min-h-0 flex-col overflow-hidden bg-background"
     : "fixed bottom-0 right-6 z-50 flex h-[620px] w-[430px] flex-col overflow-hidden rounded-t-xl border bg-background shadow-2xl"
   const normalizedSearchQuery = searchQuery.trim().toLowerCase()
   const visibleMessages = normalizedSearchQuery
@@ -3368,85 +3499,128 @@ export default function Messages({ fullscreen = false }) {
                   </div>
                 )}
 
-                <div className="mt-auto flex items-center gap-2 pb-4 sm:gap-3 sm:pb-5">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    {formatDate(visibleMessages[visibleMessages.length - 1]?.createdAt)}
-                  </span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
+                <div className="mt-auto space-y-4 sm:space-y-5">
+                  {visibleMessages.map((item, index) => {
+                    const previous = visibleMessages[index - 1]
+                    const isNewDay =
+                      !previous ||
+                      new Date(previous.createdAt).toDateString() !== new Date(item.createdAt).toDateString()
 
-                <div className="space-y-4 sm:space-y-5">
-                  {visibleMessages.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`flex min-w-0 gap-2 sm:gap-3 ${item.type === "sent" ? "justify-end" : "items-start"}`}
-                    >
-                      {item.type === "received" && (
-                        <img
-                          src={item.senderAvatar || fallbackAvatar}
-                          alt={item.senderName || t("customer")}
-                          className="h-8 w-8 shrink-0 rounded-full object-cover sm:h-10 sm:w-10"
-                        />
-                      )}
-
-                      <div
-                        className={`min-w-0 max-w-[82%] sm:max-w-[520px] ${
-                          item.type === "sent"
-                            ? "rounded-2xl bg-primary px-3 py-2 text-primary-foreground sm:px-4"
-                            : "rounded-2xl bg-muted px-3 py-2 sm:px-4"
-                        }`}
-                      >
-                        {item.type !== "sent" && (
-                          <div className="mb-1 flex min-w-0 items-baseline gap-2 leading-5 justify-between">
-                            <span className="truncate text-sm font-semibold text-foreground">
-                              {item.senderName || t("customer")}
+                    return (
+                      <Fragment key={item.id}>
+                        {isNewDay && (
+                          <div className="flex items-center gap-2 sm:gap-3">
+                            <div className="h-px flex-1 bg-border" />
+                            <span className="text-xs font-semibold text-muted-foreground">
+                              {formatDate(item.createdAt)}
                             </span>
-                            {item.senderAccountStatus === "removed" ? (
-                              <Badge variant="destructive" className="shrink-0 text-[10px]">
-                                Removed
-                              </Badge>
-                            ) : item.senderAccountStatus === "inactive" ? (
-                              <Badge variant="outline" className="shrink-0 text-[10px] text-muted-foreground">
-                                Inactive
-                              </Badge>
-                            ) : item.senderRoleKey ? (
-                              <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
-                                ~ {formatRole(item.senderRoleKey)}
-                              </span>
-                            ) : null}
-                          </div>
-                        )}
-
-                        {item.text && (
-                          <p className="whitespace-pre-line break-words text-sm leading-relaxed">{item.text}</p>
-                        )}
-
-                        {item.attachments?.length > 0 && (
-                          <div className="mt-2 space-y-2">
-                            {item.attachments.map((attachment) => (
-                              <Attachment key={attachment.id} attachment={attachment} sent={item.type === "sent"} />
-                            ))}
+                            <div className="h-px flex-1 bg-border" />
                           </div>
                         )}
 
                         <div
-                          className={`mt-1 flex items-center justify-end gap-2 text-[11px] ${
-                            item.type === "sent" ? "text-primary-foreground/70" : "text-muted-foreground"
-                          }`}
+                          className={`flex min-w-0 gap-2 sm:gap-3 ${item.type === "sent" ? "justify-end" : "items-start"}`}
                         >
-                          <span>
-                            {formatDate(item.createdAt)} - {formatTime(item.createdAt)}
-                          </span>
-                          {item.type === "sent" && <MessageStatus status={item.status} />}
+                          {item.type === "received" && (
+                            <img
+                              src={item.senderAvatar || fallbackAvatar}
+                              alt={item.senderName || t("customer")}
+                              className="h-8 w-8 shrink-0 rounded-full object-cover sm:h-10 sm:w-10"
+                            />
+                          )}
+
+                          {item.type === "sent" && item.status === "sent" && (
+                            <button
+                              type="button"
+                              onClick={() => openMessageInfo(item)}
+                              aria-label="Message info"
+                              title="Message info"
+                              className="grid size-7 shrink-0 place-items-center self-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              <EllipsisVertical className="h-4 w-4" />
+                            </button>
+                          )}
+
+                          <div
+                            className={`min-w-0 max-w-[82%] sm:max-w-[520px] ${
+                              item.type === "sent"
+                                ? "rounded-2xl bg-primary px-3 py-2 text-primary-foreground sm:px-4"
+                                : "rounded-2xl bg-muted px-3 py-2 sm:px-4"
+                            }`}
+                          >
+                            {item.type !== "sent" && (
+                              <div className="mb-1 flex min-w-0 items-baseline gap-2 leading-5 justify-between">
+                                <span className="truncate text-sm font-semibold text-foreground">
+                                  {item.senderName || t("customer")}
+                                </span>
+                                {item.senderAccountStatus === "removed" ? (
+                                  <Badge variant="destructive" className="shrink-0 text-[10px]">
+                                    Removed
+                                  </Badge>
+                                ) : item.senderAccountStatus === "inactive" ? (
+                                  <Badge variant="outline" className="shrink-0 text-[10px] text-muted-foreground">
+                                    Inactive
+                                  </Badge>
+                                ) : item.senderRoleKey ? (
+                                  <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
+                                    ~ {formatRole(item.senderRoleKey)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            )}
+
+                            {item.text && (
+                              <p className="whitespace-pre-line break-words text-sm leading-relaxed">{item.text}</p>
+                            )}
+
+                            {item.attachments?.length > 0 && (
+                              <div className="mt-2 space-y-2">
+                                {item.attachments.map((attachment) => (
+                                  <Attachment key={attachment.id} attachment={attachment} sent={item.type === "sent"} />
+                                ))}
+                              </div>
+                            )}
+
+                            <div
+                              className={`mt-1 flex items-center justify-end gap-2 text-[11px] ${
+                                item.type === "sent" ? "text-primary-foreground/70" : "text-muted-foreground"
+                              }`}
+                            >
+                              <span>
+                                {formatDate(item.createdAt)} - {formatTime(item.createdAt)}
+                              </span>
+                              {item.type === "sent" && <MessageStatus status={item.status} />}
+                            </div>
+                          </div>
+
+                          {item.type === "received" && item.status === "sent" && (
+                            <button
+                              type="button"
+                              onClick={() => openMessageInfo(item)}
+                              aria-label="Message info"
+                              title="Message info"
+                              className="grid size-7 shrink-0 place-items-center self-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              <EllipsisVertical className="h-4 w-4" />
+                            </button>
+                          )}
+
                         </div>
-                      </div>
-                    </div>
-                  ))}
+                      </Fragment>
+                    )
+                  })}
                 </div>
               </div>
             )}
           </div>
+
+          {infoMessage && (
+            <MessageInfo
+              key={infoMessage.id}
+              message={infoMessage}
+              onClose={() => setInfoMessage(null)}
+            />
+          )}
 
           <div className="shrink-0 border-t bg-background px-1.5 py-1.5 sm:px-3 sm:py-2">
             {error && <div className="px-2 pb-2 text-xs font-medium text-destructive">{error}</div>}
