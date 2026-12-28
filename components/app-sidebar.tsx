@@ -133,7 +133,7 @@ import routes from "@/data/routes.json";
 import { can } from "@/lib/permissions";
 import { GetMessageunreadCount } from "../redux/slices/getSlice";
 
-const UNREAD_POLL_MS = 30000;
+const UNREAD_POLL_MS = 5000;
 
 const navKeys: Record<string, string> = {
   overview: "overview",

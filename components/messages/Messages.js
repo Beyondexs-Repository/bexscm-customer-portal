@@ -2777,8 +2777,7 @@
 
 // CHANGED BY RADHIKA 23-12-2026 11-15AM
 //realtime sync for messages =============>
-// CHANGED BY RADHIKA 23-12-2026 11-15AM
-//realtime sync for messages =============>
+
 "use client"
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
@@ -2787,6 +2786,7 @@ import { useTranslations } from "next-intl"
 import { useDispatch, useSelector } from "react-redux"
 import { toast } from "sonner"
 import {
+  ArrowRight,
   ArrowLeft, Camera, CheckCheck, EllipsisVertical, ChevronUp, CircleX, Clock3, FileText, Loader2,
   Maximize2, Mic, Paperclip, Search, Send, Square, X,
 } from "lucide-react"
@@ -2998,7 +2998,7 @@ function MessageInfo({ message, onClose }) {
     >
       <div className="flex items-center gap-3 border-b px-3 py-3">
         <button type="button" autoFocus onClick={onClose} aria-label="Close message info" className="rounded-full p-1 hover:bg-muted">
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowRight className="h-5 w-5" />
         </button>
         <h3 className="font-semibold">Message info</h3>
       </div>
@@ -3593,7 +3593,7 @@ export default function Messages({ fullscreen = false }) {
                             </div>
                           </div>
 
-                          {item.type === "received" && item.status === "sent" && (
+                          {/* {item.type === "received" && item.status === "sent" && (
                             <button
                               type="button"
                               onClick={() => openMessageInfo(item)}
@@ -3603,7 +3603,7 @@ export default function Messages({ fullscreen = false }) {
                             >
                               <EllipsisVertical className="h-4 w-4" />
                             </button>
-                          )}
+                          )} */}
 
                         </div>
                       </Fragment>
