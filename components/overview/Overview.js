@@ -236,6 +236,147 @@
 //   )
 // }
 
+// "use client"
+
+// import Link from "next/link"
+// import { useEffect, useState } from "react"
+// import { useDispatch } from "react-redux"
+// import {
+//   ChartNoAxesCombined,
+//   MessageCircle,
+//   ReceiptTextIcon,
+//   UploadCloudIcon,
+// } from "lucide-react"
+// import { useTranslations } from "next-intl"
+// import { GlobalUploadModal } from "@/components/upload/GlobalUploadModal"
+// import { LoadingState } from "@/components/ui/loading-state"
+// import QuickOrderGuide from "./QuickOrderGuide"
+// import WelcomeCard from "./WelcomeCard"
+// import RecentInvoicesTable from "../overview/Recentinvoicestable"
+// import RecommendedItems from "./RecommendedItems"
+// import { cn } from "@/lib/utils"
+// import { GetOverviewlist } from "../../redux/slices/getSlice"
+
+// const quickActions = [
+//   {
+//     key: "invoices",
+//     href: "/invoices",
+//     icon: ReceiptTextIcon,
+//   },
+//   {
+//     key: "chat",
+//     href: "/messages",
+//     icon: MessageCircle,
+//   },
+//   {
+//     key: "metrics",
+//     href: "/metrics",
+//     icon: ChartNoAxesCombined,
+//   },
+//   {
+//     key: "aiUpload",
+//     icon: UploadCloudIcon,
+//   },
+// ]
+
+// const quickActionClassName =
+//   "group flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3 sm:p-3"
+
+// function QuickActions() {
+//   const t = useTranslations("quickActions")
+
+//   return (
+//     <section aria-label={t("ariaLabel")} className="@container min-w-0">
+//       <div className="grid grid-cols-2 gap-2 @min-[64rem]:grid-cols-4">
+//         {quickActions.map((action) => {
+//           const Icon = action.icon
+
+//           const content = (
+//             <>
+//               <span className="icon-badge size-9 sm:size-10">
+//                 <Icon aria-hidden="true" className="size-4 sm:size-5" />
+//               </span>
+//               <span className="min-w-0">
+//                 <span className="block break-words text-xs font-semibold sm:text-sm">
+//                   {t(`${action.key}.title`)}
+//                 </span>
+//                 <span className="mt-0.5 hidden line-clamp-2 text-[11px] leading-snug text-muted-foreground sm:block">
+//                   {t(`${action.key}.description`)}
+//                 </span>
+//               </span>
+//             </>
+//           )
+
+//           if (action.key === "aiUpload") {
+//             return (
+//               <GlobalUploadModal
+//                 key={action.key}
+//                 trigger={
+//                   <button type="button" className={quickActionClassName}>
+//                     {content}
+//                   </button>
+//                 }
+//               />
+//             )
+//           }
+
+//           return (
+//             <Link key={action.key} href={action.href} className={quickActionClassName}>
+//               {content}
+//             </Link>
+//           )
+//         })}
+//       </div>
+//     </section>
+//   )
+// }
+
+// export default function Overview() {
+//   const dispatch = useDispatch()
+
+//   const [overviewReady, setOverviewReady] = useState(false)
+
+//   // One call feeds WelcomeCard (promotions) and RecommendedItems.
+//   // Fetched on every visit, not only when the status is "idle".
+//   useEffect(() => {
+//     let cancelled = false
+//     setOverviewReady(false)
+
+//     // a dispatched thunk resolves for success AND failure, so .finally always runs
+//     dispatch(GetOverviewlist()).finally(() => {
+//       if (!cancelled) setOverviewReady(true)
+//     })
+
+//     return () => {
+//       cancelled = true // ignore the result if the screen was left
+//     }
+//   }, [dispatch])
+
+//   return (
+//     <>
+//       {!overviewReady && <LoadingState className="flex-1">Loading home...</LoadingState>}
+
+//       {/* Always mounted (but hidden while loading) so the invoices and order guide
+//           start their own API calls right away instead of waiting for the overview call */}
+//       <main
+//         aria-hidden={!overviewReady}
+//         className={cn("gap-3 sm:gap-4", overviewReady ? "grid" : "hidden")}
+//       >
+//         <WelcomeCard />
+//         <QuickActions />
+//         {/* <RecommendedItems /> */}
+//         <div className="grid items-stretch gap-3 sm:gap-4 lg:grid-cols-3">
+//           <div className="order-1 h-full min-h-0 min-w-0 lg:order-2 lg:col-span-1">
+//             <QuickOrderGuide />
+//           </div>
+//           <div className="order-2 h-full min-h-0 min-w-0 lg:order-1 lg:col-span-2">
+//             <RecentInvoicesTable />
+//           </div>
+//         </div>
+//       </main>
+//     </>
+//   )
+// }
 "use client"
 
 import Link from "next/link"
@@ -256,6 +397,7 @@ import RecentInvoicesTable from "../overview/Recentinvoicestable"
 import RecommendedItems from "./RecommendedItems"
 import { cn } from "@/lib/utils"
 import { GetOverviewlist } from "../../redux/slices/getSlice"
+import { useSelectedStoreNo } from "@/hooks/useSelectedStoreNo"
 
 const quickActions = [
   {
@@ -336,6 +478,10 @@ export default function Overview() {
 
   const [overviewReady, setOverviewReady] = useState(false)
 
+  // TODO: replace "201" with the store selected in your header,
+  // read from the same place your Invoices / My Orders pages get addressCode.
+const addressCode = useSelectedStoreNo()
+
   // One call feeds WelcomeCard (promotions) and RecommendedItems.
   // Fetched on every visit, not only when the status is "idle".
   useEffect(() => {
@@ -343,14 +489,14 @@ export default function Overview() {
     setOverviewReady(false)
 
     // a dispatched thunk resolves for success AND failure, so .finally always runs
-    dispatch(GetOverviewlist()).finally(() => {
+    dispatch(GetOverviewlist({ addressCode })).finally(() => {
       if (!cancelled) setOverviewReady(true)
     })
 
     return () => {
       cancelled = true // ignore the result if the screen was left
     }
-  }, [dispatch])
+  }, [dispatch, addressCode]) // refetches when the store changes
 
   return (
     <>

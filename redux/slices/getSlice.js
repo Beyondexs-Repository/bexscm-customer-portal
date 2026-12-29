@@ -843,31 +843,78 @@ export const GetPromotionlist= createAsyncThunk(
 )
 
 //OVERVIEW_DASHBOARD
+// export const GetOverviewlist = createAsyncThunk(
+//   "overview/fetchHome",
+//   async (custNmbrArg, { rejectWithValue }) => {
+//     try {
+//       // guard against being passed a click event
+//       const argValue = typeof custNmbrArg === "string" ? custNmbrArg : null
+//       const custnmbr = argValue || localStorage.getItem("custnmbr")
+
+//       if (!custnmbr) return rejectWithValue("Customer number not found.")
+
+//       const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/home/${encodeURIComponent(custnmbr)}?addressCode=201?take=6&invoiceTake=5&orderTake=5`
+
+//       const response = await axios.get(URL, {
+//         headers: {
+//           Accept: "application/json",
+//           Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+//         },
+//       })
+
+//       const result = response.data
+
+//       if (result?.success === false) {
+//         return rejectWithValue(
+//           result?.Msg || result?.message || "Failed to fetch home data.",
+//         )
+//       }
+
+//       const data = result?.data ?? {}
+//       return {
+//         promotions: data.promotions ?? [],
+//         recommendedItems: data.recommendedItems ?? [],
+//         recentInvoices: data.recentInvoices ?? [],
+//         recentOrders: data.recentOrders ?? [],
+//       }
+//     } catch (error) {
+//       const data = error.response?.data
+//       return rejectWithValue(
+//         data?.Msg ||
+//           data?.message ||
+//           (typeof data === "string" ? data : null) ||
+//           error.message,
+//       )
+//     }
+//   },
+// )
 export const GetOverviewlist = createAsyncThunk(
   "overview/fetchHome",
-  async (custNmbrArg, { rejectWithValue }) => {
+  // Usage: dispatch(GetOverviewlist({ addressCode }))
+  async ({ custnmbr: custArg, addressCode } = {}, { rejectWithValue }) => {
     try {
-      // guard against being passed a click event
-      const argValue = typeof custNmbrArg === "string" ? custNmbrArg : null
-      const custnmbr = argValue || localStorage.getItem("custnmbr")
-
+      const custnmbr = custArg || localStorage.getItem("custnmbr")
       if (!custnmbr) return rejectWithValue("Customer number not found.")
 
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/home/${encodeURIComponent(custnmbr)}?take=6&invoiceTake=5&orderTake=5`
+     const params = {}
+const store = String(addressCode ?? "").trim()
+if (store) params.addressCode = store
+Object.assign(params, { take: 6, invoiceTake: 5, orderTake: 5 })
 
-      const response = await axios.get(URL, {
-        headers: {
-          Accept: "application/json",
-          Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+      const response = await axios.get(
+        `${process.env.NEXT_PUBLIC_NRL_API_URL}/home/${encodeURIComponent(custnmbr)}`,
+        {
+          params,
+          headers: {
+            Accept: "application/json",
+            Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+          },
         },
-      })
+      )
 
       const result = response.data
-
       if (result?.success === false) {
-        return rejectWithValue(
-          result?.Msg || result?.message || "Failed to fetch home data.",
-        )
+        return rejectWithValue(result?.Msg || result?.message || "Failed to fetch home data.")
       }
 
       const data = result?.data ?? {}
@@ -880,10 +927,7 @@ export const GetOverviewlist = createAsyncThunk(
     } catch (error) {
       const data = error.response?.data
       return rejectWithValue(
-        data?.Msg ||
-          data?.message ||
-          (typeof data === "string" ? data : null) ||
-          error.message,
+        data?.Msg || data?.message || (typeof data === "string" ? data : null) || error.message,
       )
     }
   },
@@ -2256,22 +2300,40 @@ const getSlice = createSlice({
   state.deptData = []
 })
 //overview_dshboard
- .addCase(GetOverviewlist.pending, (state) => {
-      state.overviewStatus = "loading"
-      state.overviewLoading = true
-      state.overviewError = null
-    })
-    .addCase(GetOverviewlist.fulfilled, (state, action) => {
-      state.overviewStatus = "succeeded"
-      state.overviewLoading = false
-      state.overviewData = action.payload
-    })
-    .addCase(GetOverviewlist.rejected, (state, action) => {
-      state.overviewStatus = "failed"
-      state.overviewLoading = false
-      state.overviewError = action.payload || action.error?.message || "Something went wrong."
-    })
+//  .addCase(GetOverviewlist.pending, (state) => {
+//       state.overviewStatus = "loading"
+//       state.overviewLoading = true
+//       state.overviewError = null
+//     })
+//     .addCase(GetOverviewlist.fulfilled, (state, action) => {
+//       state.overviewStatus = "succeeded"
+//       state.overviewLoading = false
+//       state.overviewData = action.payload
+//     })
+//     .addCase(GetOverviewlist.rejected, (state, action) => {
+//       state.overviewStatus = "failed"
+//       state.overviewLoading = false
+//       state.overviewError = action.payload || action.error?.message || "Something went wrong."
+//     })
 
+.addCase(GetOverviewlist.pending, (state, action) => {
+  state.overviewRequestId = action.meta.requestId
+  state.overviewStatus = "loading"
+  state.overviewLoading = true
+  state.overviewError = null
+})
+.addCase(GetOverviewlist.fulfilled, (state, action) => {
+  if (state.overviewRequestId !== action.meta.requestId) return
+  state.overviewStatus = "succeeded"
+  state.overviewLoading = false
+  state.overviewData = action.payload
+})
+.addCase(GetOverviewlist.rejected, (state, action) => {
+  if (state.overviewRequestId !== action.meta.requestId) return
+  state.overviewStatus = "failed"
+  state.overviewLoading = false
+  state.overviewError = action.payload || action.error?.message || "Something went wrong."
+})
 //GET_REPORTSTO_LIST
 .addCase(ReportsToGet.pending, (state) => {
   state.reportsToStatus = "loading"
