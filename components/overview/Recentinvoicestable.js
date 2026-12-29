@@ -98,6 +98,7 @@ export default function RecentOrdersTable() {
   const errorMessage =
     typeof error === "string" ? error : error?.message || "Something went wrong"
 
+  
   const displayOrders = useMemo(
     () => recentOrders.map((order, index) => {
       const orderNumber = normalizeOrderNumber(
@@ -111,7 +112,9 @@ export default function RecentOrdersTable() {
         key: order.id ?? order.orderNumber ?? `${orderNumber}-${index}`,
         orderId: String(order.id ?? order.orderId ?? orderNumber),
         orderNumber: orderNumber || "—",
-        orderHref: orderNumber ? `/my-orders?id=${encodeURIComponent(orderNumber)}` : "/my-orders",
+        // Shown in the ORDER NO. column; orderNumber is still used for the link and reorder
+        displayNumber: order.gpOrderNumber || orderNumber || "—",
+        orderHref: order.gpOrderNumber ? `/my-orders?id=${encodeURIComponent(order.gpOrderNumber)}` : "/my-orders",
         placedOn: formatDate(order.orderDate, locale),
         deliveryDate: formatDate(deliveryDate, locale),
         orderType: order.type ?? order.createType ?? order.source ?? order.Source ?? "—",
@@ -150,7 +153,7 @@ export default function RecentOrdersTable() {
         throw new Error("Only delivered orders can be reordered.")
       }
 
-      setReorderOrder({ ...details, displayOrderNumber: order.orderNumber === "—" ? undefined : order.orderNumber })
+      setReorderOrder({ ...details, displayOrderNumber: order.displayNumber === "—" ? undefined : order.displayNumber })
     } catch (error) {
       if (reorderRequest.current === request) {
         toast.error(typeof error === "string" ? error : error?.Msg || error?.message || "Unable to load order items.")
@@ -216,9 +219,9 @@ export default function RecentOrdersTable() {
                   <Link
                     href={order.orderHref}
                     className="block truncate text-sm font-bold after:absolute after:inset-0 after:rounded-xl"
-                    aria-label={`View order ${order.orderNumber}`}
+                    aria-label={`View order ${order.displayNumber}`}
                   >
-                    {order.orderNumber}
+                    {order.displayNumber}
                   </Link>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -283,9 +286,9 @@ export default function RecentOrdersTable() {
                       <Link
                         href={order.orderHref}
                         className="font-semibold text-foreground hover:text-primary hover:underline"
-                        aria-label={`View order ${order.orderNumber}`}
+                        aria-label={`View order ${order.displayNumber}`}
                       >
-                        {order.orderNumber}
+                        {order.displayNumber}
                       </Link>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs">
