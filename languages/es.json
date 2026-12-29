@@ -586,7 +586,7 @@
     "description": "Descubre todos los productos"
   },
   "aiUpload": {
-    "title": "Carga con IA",
+    "title": "Importer",
     "description": "Importa artículos a tu carrito"
   },
   "chat": {
@@ -660,7 +660,10 @@
     "itemsAdded": "{count} artículo(s) agregado(s) al carrito",
     "addedToCart": "Agregado al carrito",
     "addFailed": "No se pudo agregar al carrito"
-  }
+  },
+  "searchPlaceholder": "Rechercher par nom ou numéro d’article",
+"noResults": "Aucun article correspondant",
+"clearSearch": "Effacer la recherche"
 },
 "invoicesPage": {
   "stats": {

@@ -954,7 +954,7 @@ const SOP_STATUS = {
 }
 
 // [value, label] pairs for the two dropdowns
-export const orderTypeOptions = [["all", "All Types"], ["app", "App"], ["others", "Others"]]
+export const orderTypeOptions = [["all", "All Types"], ["app", "App"], ["others", "External"]]
 export const orderStatusOptions = [["all", "All Statuses"], ...Object.entries(SOP_STATUS)]
 
 function toOrder({ orderNo, details: rawDetails }) {

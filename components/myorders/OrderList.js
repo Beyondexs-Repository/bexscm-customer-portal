@@ -1089,9 +1089,11 @@ import {
   CalendarClock,
   ChevronRight,
   CircleDollarSign,
+  Package,
   PackageCheck,
   RefreshCw,
   Truck,
+  Weight,
 } from "lucide-react"
 import { LuNotepadText } from "react-icons/lu"
 
@@ -1170,9 +1172,13 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
     >
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
+          {/* <p className="min-w-0 truncate text-xs font-bold">
+            {t("orderNumber", 
+              { number: normalizeOrderNumber(order.orderNumber || order.gpOrderNumber) })}
+          </p> */}
           <p className="min-w-0 truncate text-xs font-bold">
-            {t("orderNumber", { number: normalizeOrderNumber(order.orderNumber || order.gpOrderNumber) })}
-          </p>
+  #{normalizeOrderNumber(order.orderNumber || order.gpOrderNumber)}
+</p>
 
           {order.status && (<Badge className={cn("h-auto shrink-0 px-2 py-0.5 text-[10px] leading-none ring-1", statusStyles[String(order.status).trim().toLowerCase() === "open" ? "green" : order.statusTone || "blue"])}>
             {order.status}
@@ -1187,10 +1193,15 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
           )}
         </p>
 
-        <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2 md:hidden">
+        <div className="mt-3 grid grid-cols-3 gap-2 md:hidden">
           <div>
             <p className="text-[11px] text-muted-foreground">Cases</p>
             <p className="text-xs font-bold leading-snug">{order.totalCases}</p>
+          </div>
+
+          <div>
+            <p className="text-[11px] text-muted-foreground">Weight</p>
+            <p className="text-xs font-bold leading-snug">{order.weight ?? 0}</p>
           </div>
 
           <div>
@@ -1205,8 +1216,8 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
         <p className="break-words text-xs font-bold leading-snug">{order.salesPerson || "—"}</p>
       </div>
       <div className="hidden min-w-0 md:block">
-        <p className="text-[11px] text-muted-foreground">Route</p>
-        <p className="break-words text-xs font-bold leading-snug">{order.route || "—"}</p>
+        <p className="text-[11px] text-muted-foreground">Weight</p>
+        <p className="break-words text-xs font-bold leading-snug">{order.weight ?? 0}</p>
       </div>
       <div className="hidden min-w-0 md:block">
         <p className="text-[11px] text-muted-foreground">Cases</p>
@@ -1315,12 +1326,12 @@ export default function OrderList({
           onClick={() => onStatusFilterChange("all")}
         />
         <StatCard
-          icon={Truck}
+          icon={Package}
           value={orders.reduce((sum, order) => sum + (order.totalCases || 0), 0)}
           label="Total Cases"
         />
         <StatCard
-          icon={Truck}
+          icon={Weight}
           value={orders.reduce((sum, order) => sum + (order.weight || 0), 0)}
           label="Total Weight"
         />

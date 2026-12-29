@@ -1102,23 +1102,28 @@ export const myOrderitemsRating = createAsyncThunk(
   "MyOrder/itemsRatings",
   async ({ data }, { rejectWithValue }) => {
     try {
-      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/itemratings/batch`
-      console.log("PostLogin URL:", URL)
+      const userId = localStorage.getItem("UserID")
+      if (!userId) return rejectWithValue("User id is missing. Please log in again.")
 
-      const response = await axios.post(
-        URL, data, {
+      data.set("UserId", userId)
+
+      const URL = `${process.env.NEXT_PUBLIC_NRL_API_URL}/itemratings/batch`
+
+      const response = await axios.post(URL, data, {
         headers: {
           Accept: "application/json",
           Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
         },
-      }
-      )
+      })
 
-      return response.data;
+      const result = response.data
+      if (result?.success === false) {
+        return rejectWithValue(result?.Msg || result?.message || "Failed to save ratings.")
+      }
+
+      return result
     } catch (error) {
-      return rejectWithValue(
-        error.response ? error.response.data : error.message
-      );
+      return rejectWithValue(error.response ? error.response.data : error.message)
     }
   }
 )

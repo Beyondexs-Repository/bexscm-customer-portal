@@ -621,7 +621,7 @@
       "description": "Explore all products"
     },
     "aiUpload": {
-      "title": "AI Upload",
+      "title": "import",
       "description": "Import items into your cart"
     },
     "chat": {
@@ -698,7 +698,10 @@
       "itemsAdded": "{count} item(s) added to cart",
       "addedToCart": "Added to cart",
       "addFailed": "Failed to add to cart"
-    }
+    },
+    "searchPlaceholder": "Search by item name or number",
+"noResults": "No matching items",
+"clearSearch": "Clear search"
   },
   "invoicesPage": {
     "stats": {
