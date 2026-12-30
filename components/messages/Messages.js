@@ -4729,12 +4729,11 @@ import {
 import { ChatFileUpload, PostMessages, updateChatRead } from "../../redux/slices/postSlice"
 import { GetItems, GetMessageReaders, GetMessageslist, GetMessageunreadCount } from "../../redux/slices/getSlice"
 import ItemImage from "@/components/myorders/ItemImage"
-import { AlertTriangle, Package2, UserRound } from "lucide-react"
+import { AlertTriangle, Package2 } from "lucide-react"
 import { findCatalogProduct } from "@/lib/catalog-products"
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images"
 import { resolveItemImageUrl } from "@/lib/api/itemsApi"
 
-const fallbackAvatar = "https://api.dicebear.com/9.x/adventurer/svg?seed=Crate"
 const API_ORIGIN = "https://crateapi.bexlgems.com"
 
 // How often to check for new messages (ms)
@@ -4763,8 +4762,15 @@ function formatDate(value) {
   }).format(date)
 }
 
-function getAvatar(user) {
-  return user?.avatar || fallbackAvatar
+function InitialsAvatar({ name, className }) {
+  const initials = name?.trim().split(/\s+/).slice(0, 2)
+    .map((part) => Array.from(part)[0]).join("").toUpperCase() || "?"
+
+  return (
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-brand-foreground ${className}`}>
+      {initials}
+    </span>
+  )
 }
 
 function formatRole(roleKey) {
@@ -4809,7 +4815,6 @@ function mapApiMessage(row, currentUserId) {
     senderRoleKey:
       roleKeyMap[row.senderRoles] ?? String(row.senderRoles ?? "").toLowerCase(),
     senderAccountStatus: "active",
-    senderAvatar: "",
     type: Number(row.userId) === currentUserId ? "sent" : "received",
     text: row.messageText ?? "",
     status: "sent",
@@ -4840,7 +4845,6 @@ const previewUser = {
   id: 1,
   name: "Crate Inc",
   roleKey: "store-manager",
-  avatar: "",
 }
 
 function MessageStatus({ status }) {
@@ -4908,9 +4912,7 @@ function ReaderRow({ user }) {
 
   return (
     <li className="flex items-center gap-3 border-b px-4 py-3">
-       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold uppercase">
-        {user.name?.charAt(0) || "?"}
-      </span>
+      <InitialsAvatar name={user.name} className="size-10" />
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold">{user.name}</p>
         <p className="text-xs text-muted-foreground">{role}</p>
@@ -4942,16 +4944,8 @@ function MessageInfo({ message, onClose }) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="space-y-2 border-b bg-muted/40 p-4">
-          {message.text && (
-            <p className="line-clamp-6 whitespace-pre-line break-words text-sm">{message.text}</p>
-          )}
-          {message.attachments?.map((attachment) => (
-            <Attachment key={attachment.id} attachment={attachment} sent={false} />
-          ))}
-          <p className="text-right text-[11px] text-muted-foreground">
-            {formatDate(message.createdAt)} - {formatTime(message.createdAt)}
-          </p>
+        <div className="flex justify-end border-b bg-muted/40 p-4">
+          <MessageBubble message={message} issue={parseItemIssue(message.text)} showTail className="max-w-full" />
         </div>
 
         {messageReadersLoading ? (
@@ -5062,7 +5056,7 @@ function ItemIssueCard({ issue, attachments = [] }) {
         </div>
 
         {(issue.review || photo) && (
-          <div className="flex items-start justify-between gap-3 rounded-lg border-l-4 border-red-500 bg-muted/60 p-3">
+          <div className="flex items-start justify-between gap-3 rounded-lg border-l-4 border-brand bg-muted/60 p-3">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wide">Review</p>
               {issue.review && (
@@ -5082,6 +5076,72 @@ function ItemIssueCard({ issue, attachments = [] }) {
         ))}
       </div>
     </>
+  )
+}
+
+function MessageBubble({ message, issue, showTail, className, children }) {
+  const isSent = message.type === "sent"
+  const tailFill = issue
+    ? (children ? "fill-card" : "fill-red-100 dark:fill-red-950")
+    : (isSent ? "fill-primary" : "fill-muted")
+
+  return (
+    <div className={`relative min-w-0 ${className} ${issue ? "w-[360px]" : ""}`}>
+      {showTail && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 10 10"
+          className={`pointer-events-none absolute top-0 size-2.5 ${
+            isSent ? "left-full -ml-px -scale-x-100" : "right-full -mr-px"
+          } ${tailFill} ${issue ? "stroke-border" : ""}`}
+        >
+          <path
+            d={issue
+              ? "M10 .5H2C.9 .5 .6 1.4 1.45 2.05C4.8 4.6 9.5 5.4 9.5 9.25H10"
+              : "M10 0H2C.9 0 .6 .9 1.45 1.55C4.8 4.1 9 4.9 9 8.75V10H10Z"}
+          />
+        </svg>
+      )}
+      <div
+        className={`rounded-2xl ${showTail ? (isSent ? "rounded-tr-none" : "rounded-tl-none") : ""} ${
+          issue
+            ? "overflow-hidden border bg-card pb-2 text-card-foreground shadow-sm"
+            : isSent
+              ? "bg-primary px-3 py-2 text-primary-foreground sm:px-4"
+              : "bg-muted px-3 py-2 sm:px-4"
+        }`}
+      >
+        {children}
+
+        {issue ? (
+          <ItemIssueCard issue={issue} attachments={message.attachments} />
+        ) : (
+          <>
+            {message.text && (
+              <p className="whitespace-pre-line break-words text-sm leading-relaxed">{message.text}</p>
+            )}
+            {message.attachments?.length > 0 && (
+              <div className="mt-2 space-y-2">
+                {message.attachments.map((attachment) => (
+                  <Attachment key={attachment.id} attachment={attachment} sent={isSent} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        <div
+          className={`mt-1 flex items-center justify-end gap-2 text-[11px] ${
+            issue ? "px-4 text-muted-foreground" : isSent ? "text-primary-foreground/70" : "text-muted-foreground"
+          }`}
+        >
+          <span>
+            {issue ? formatTime(message.createdAt) : `${formatDate(message.createdAt)} - ${formatTime(message.createdAt)}`}
+          </span>
+          {isSent && <MessageStatus status={message.status} />}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -5321,7 +5381,6 @@ export default function Messages({ fullscreen = false }) {
         senderName,
         senderRoleKey: previewUser.roleKey,
         senderAccountStatus: "active",
-        senderAvatar: previewUser.avatar,
         type: "sent",
         text,
         status: "sending",
@@ -5469,7 +5528,7 @@ export default function Messages({ fullscreen = false }) {
           {!fullscreen && (
             <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
-                <img src={getAvatar(currentUser)} alt={t("customer")} className="h-9 w-9 rounded-full object-cover" />
+                <InitialsAvatar name={currentUser.name} className="size-9" />
                 <div className="min-w-0">
                   <h3 className="truncate font-semibold">{t("newMessage")}</h3>
                 </div>
@@ -5543,12 +5602,14 @@ export default function Messages({ fullscreen = false }) {
                       !previous ||
                       new Date(previous.createdAt).toDateString() !== new Date(item.createdAt).toDateString()
 
-                    // Same user + same role, one after another on the same day = one group
+                    const isSameSender =
+                      previous?.senderId != null && item.senderId != null
+                        ? String(previous.senderId) === String(item.senderId)
+                        : item.senderName && previous?.senderName === item.senderName
                     const isFirstInGroup =
-                      isNewDay ||
-                      previous.senderId !== item.senderId ||
-                      previous.senderName !== item.senderName ||
-                      previous.senderRoleKey !== item.senderRoleKey
+                      isNewDay || previous.type !== item.type || !isSameSender
+                    const isSent = item.type === "sent"
+                    const showSender = !isSent && isFirstInGroup
 
                     return (
                       <Fragment key={item.id}>
@@ -5562,34 +5623,12 @@ export default function Messages({ fullscreen = false }) {
                           </div>
                         )}
 
-                        {item.type === "received" && isFirstInGroup && (
-                          <div className="mb-1 flex min-w-0 flex-wrap items-center gap-2 pl-10 sm:pl-[52px]">
-                            <span className="truncate text-sm font-semibold text-orange-600">
-                              {item.senderName || t("customer")}
-                            </span>
-                            {item.senderAccountStatus === "removed" ? (
-                              <Badge variant="destructive" className="text-[10px]">Removed</Badge>
-                            ) : item.senderAccountStatus === "inactive" ? (
-                              <Badge variant="outline" className="text-[10px] text-muted-foreground">Inactive</Badge>
-                            ) : item.senderRoleKey ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                                <UserRound aria-hidden="true" className="size-3" />
-                                {formatRole(item.senderRoleKey)}
-                              </span>
-                            ) : null}
-                          </div>
-                        )}
-
                         <div
-                          className={`flex min-w-0 gap-2 sm:gap-3 ${item.type === "sent" ? "justify-end" : "items-start"} ${isFirstInGroup ? "" : "-mt-2 sm:-mt-3"}`}
+                          className={`flex min-w-0 gap-2 sm:gap-3 ${isSent ? "justify-end pr-2.5" : "items-start"} ${isFirstInGroup ? "" : "-mt-2 sm:-mt-3"}`}
                         >
                           {item.type === "received" && (
-                            isFirstInGroup ? (
-                              <img
-                                src={item.senderAvatar || fallbackAvatar}
-                                alt={item.senderName || t("customer")}
-                                className="h-8 w-8 shrink-0 rounded-full object-cover sm:h-10 sm:w-10"
-                              />
+                            showSender ? (
+                              <InitialsAvatar name={item.senderName || t("customer")} className="size-8 sm:size-10" />
                             ) : (
                               <div aria-hidden="true" className="w-8 shrink-0 sm:w-10" />
                             )
@@ -5607,40 +5646,29 @@ export default function Messages({ fullscreen = false }) {
                             </button>
                           )}
 
-                          <div
-                            className={`min-w-0 max-w-[82%] sm:max-w-[520px] ${
-                              issue
-                                ? "w-[360px] overflow-hidden rounded-2xl border bg-card pb-2 text-card-foreground shadow-sm"
-                                : item.type === "sent"
-                                ? "rounded-2xl bg-primary px-3 py-2 text-primary-foreground sm:px-4"
-                                : "rounded-2xl bg-muted px-3 py-2 sm:px-4"
-                            }`}
+                          <MessageBubble
+                            message={item}
+                            issue={issue}
+                            showTail={isFirstInGroup}
+                            className="max-w-[82%] sm:max-w-[520px]"
                           >
-                            {!issue && item.text && (
-                              <p className="whitespace-pre-line break-words text-sm leading-relaxed">{item.text}</p>
-                            )}
-
-                            {issue && <ItemIssueCard issue={issue} attachments={item.attachments} />}
-
-                            {!issue && item.attachments?.length > 0 && (
-                              <div className="mt-2 space-y-2">
-                                {item.attachments.map((attachment) => (
-                                  <Attachment key={attachment.id} attachment={attachment} sent={item.type === "sent"} />
-                                ))}
+                            {showSender && (
+                              <div className={`flex min-w-0 flex-wrap items-center gap-2 ${issue ? "px-4 pt-2 pb-3" : "mb-1"}`}>
+                                <span className="truncate text-sm font-semibold text-orange-600">
+                                  {item.senderName || t("customer")}
+                                </span>
+                                {item.senderAccountStatus === "removed" ? (
+                                  <Badge variant="destructive" className="text-[10px]">Removed</Badge>
+                                ) : item.senderAccountStatus === "inactive" ? (
+                                  <Badge variant="outline" className="text-[10px] text-muted-foreground">Inactive</Badge>
+                                ) : item.senderRoleKey ? (
+                                  <span className="ml-auto text-right text-[11px] text-muted-foreground">
+                                    ~ {formatRole(item.senderRoleKey)}
+                                  </span>
+                                ) : null}
                               </div>
                             )}
-
-                            <div
-                              className={`mt-1 flex items-center justify-end gap-2 text-[11px] ${
-                                issue ? "px-4 text-muted-foreground" : item.type === "sent" ? "text-primary-foreground/70" : "text-muted-foreground"
-                              }`}
-                            >
-                              <span>
-                                {issue ? formatTime(item.createdAt) : `${formatDate(item.createdAt)} - ${formatTime(item.createdAt)}`}
-                              </span>
-                              {item.type === "sent" && <MessageStatus status={item.status} />}
-                            </div>
-                          </div>
+                          </MessageBubble>
 
                           {/* {item.type === "received" && item.status === "sent" && (
                             <button
@@ -5775,7 +5803,7 @@ export default function Messages({ fullscreen = false }) {
           >
             <div className="flex w-full items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-3">
-                <img src={getAvatar(currentUser)} alt={t("avatar")} className="h-8 w-8 rounded-full object-cover" />
+                <InitialsAvatar name={currentUser.name} className="size-8" />
                 <span className="truncate font-semibold">{t("newMessage")}</span>
               </div>
 
