@@ -409,6 +409,7 @@ import {
   Package,
   Scale,
   Download,
+  AlertTriangle,
   Loader2,
 } from "lucide-react"
 
@@ -434,6 +435,21 @@ import { can, canAct } from "@/lib/permissions"
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
 const rowOptions = [10, 20, 50, 100]
 const clean = (value) => String(value ?? "").trim()
+const statusOptions = [["all", "All"], ["open", "Open"], ["overdue", "Overdue"]]
+
+// Same rule for the Overdue card and the Open / Overdue filter
+function isOverdue(invoice) {
+  const days = invoice.terms.match(/\d+/)?.[0] // "Net 21" -> 21
+  const date = parseHistoryDate(invoice.invoiceDate)
+  if (!days || !date || Number.isNaN(date.getTime()) || invoice.total <= 0) return false
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const dueDate = new Date(date)
+  dueDate.setHours(0, 0, 0, 0)
+  dueDate.setDate(dueDate.getDate() + Number(days))
+  return dueDate < today
+}
 
 export default function InvoicesPageClient() {
   const t = useTranslations("invoicesPage")
@@ -458,7 +474,10 @@ export default function InvoicesPageClient() {
     setDraftQuery(query)
   }
 
-  const filters = invoiceFilters(searchParams)
+  // Invoices have no Order Type / Order Status filter; "due" holds the Invoice Status
+  const filters = { ...invoiceFilters(searchParams), type: "all", status: "all" }
+  const requestedDue = searchParams.get("due")
+  const due = requestedDue === "open" || requestedDue === "overdue" ? requestedDue : "all"
   const { from: fromDate, to: toDate } = filters
   const customerbiinvoicesdata = useSelector((state) => state.getSlice.customerbiinvoicesdata)
   const error = useSelector((state) => state.getSlice.customerbiinvoiceserror)
@@ -536,13 +555,17 @@ useEffect(() => {
   const searchText = draftQuery.trim()
   const normalizedQuery = searchText.toLowerCase()
   // The invoice endpoint already scopes the records to the requested dates.
-  const filteredInvoices = sortHistory(
+  const matchedInvoices = sortHistory(
     allInvoices.filter((invoice) => matchesOrderFilters(invoice, filters) && (
       !normalizedQuery || [invoice.invoiceNo, invoice.salesRep, invoice.route, invoice.shipTo]
         .some((value) => value.toLowerCase().includes(normalizedQuery))
     )),
     { sort: filters.sort },
     (invoice) => invoice.invoiceDate,
+  )
+
+  const filteredInvoices = matchedInvoices.filter(
+    (invoice) => due === "all" || isOverdue(invoice) === (due === "overdue"),
   )
 
   const totals = filteredInvoices.reduce(
@@ -555,48 +578,56 @@ useEffect(() => {
   )
 
 
-  const today = new Date()
-today.setHours(0, 0, 0, 0)
+  // Counted before the status filter, so the card stays the same on All / Open / Overdue
+  const overdue = matchedInvoices.filter(isOverdue).reduce(
+    (sum, invoice) => ({ amount: sum.amount + invoice.total, count: sum.count + 1 }),
+    { amount: 0, count: 0 },
+  )
 
-// Overdue = InvoiceDate + Terms days is before today
-const overdue = filteredInvoices.reduce(
-  (sum, invoice) => {
-    const days = invoice.terms.match(/\d+/)?.[0] // "Net 21" -> 21
-    const date = parseHistoryDate(invoice.invoiceDate)
-    if (!days || !date || Number.isNaN(date.getTime()) || invoice.total <= 0) return sum
+const invoiceCount = `${filteredInvoices.length.toLocaleString(locale)} ${filteredInvoices.length === 1 ? "invoice" : "invoices"}`
 
-    const dueDate = new Date(date)
-    dueDate.setHours(0, 0, 0, 0)
-    dueDate.setDate(dueDate.getDate() + Number(days))
-
-    return dueDate < today
-      ? { amount: sum.amount + invoice.total, count: sum.count + 1 }
-      : sum
-  },
-  { amount: 0, count: 0 },
-)
-
-  const stats = [
-    // { label: t("stats.totalInvoices"), value: filteredInvoices.length.toLocaleString(locale), icon: ReceiptText },
-    {
-    label: "Outstanding",
-    value: money.format(totals.amount),
-    note: `${filteredInvoices.length.toLocaleString(locale)} ${filteredInvoices.length === 1 ? "invoice" : "invoices"}`,
+const stats = [
+  {
+    label: "Total Invoices",
+    value: filteredInvoices.length.toLocaleString(locale),
     icon: ReceiptText,
   },
-{
-  label: "Overdue",
-  value: money.format(overdue.amount),
-  note: overdue.count > 0 ? `⚠ ${overdue.count} overdue` : "0 overdue",
-  danger: overdue.amount > 0,
-},  {
-      label: "Total Weight",
-      value: totals.weight.toLocaleString(locale, { maximumFractionDigits: 1 }),
-      icon: Scale,
+  { label: "Total Billed", value: money.format(totals.amount), icon: DollarSign },
+  {
+    label: "Overdue",
+    value: money.format(overdue.amount),
+    note: `${overdue.count} overdue`,
+    danger: overdue.amount > 0,
+    icon: AlertTriangle,
+    onClick: () => changeFilters({ ...filters, status: "overdue" }),
   },
-  { label: "Total billed", value: money.format(totals.amount), icon: DollarSign },
+  {
+    label: "Total Weight",
+    value: totals.weight.toLocaleString(locale, { maximumFractionDigits: 1 }),
+    icon: Scale,
+  },
+]
+//   const stats = [
+//     // { label: t("stats.totalInvoices"), value: filteredInvoices.length.toLocaleString(locale), icon: ReceiptText },
+//     {
+//     label: "Outstanding",
+//     value: money.format(totals.amount),
+//     note: `${filteredInvoices.length.toLocaleString(locale)} ${filteredInvoices.length === 1 ? "invoice" : "invoices"}`,
+//     icon: ReceiptText,
+//   },
+// {
+//   label: "Overdue",
+//   value: money.format(overdue.amount),
+//   note: overdue.count > 0 ? `⚠ ${overdue.count} overdue` : "0 overdue",
+//   danger: overdue.amount > 0,
+// },  {
+//       label: "Total Weight",
+//       value: totals.weight.toLocaleString(locale, { maximumFractionDigits: 1 }),
+//       icon: Scale,
+//   },
+//   { label: "Total billed", value: money.format(totals.amount), icon: DollarSign },
 
-  ]
+//   ]
 
   const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / pageSize))
   const currentPage = Math.min(Math.max(requestedPage, 1), totalPages)
@@ -606,7 +637,9 @@ const overdue = filteredInvoices.reduce(
   const rangeParams = invoiceFilterParams(filters)
 
   function changeFilters(next) {
-    const params = invoiceFilterParams(next)
+    const params = invoiceFilterParams({ ...next, type: "all", status: "all" })
+    const nextDue = next.status
+    if (nextDue !== "all") params.set("due", nextDue)
     params.set("rows", String(pageSize))
     if (searchText) params.set("query", searchText)
     router.push(`/invoices?${params}`, { scroll: false })
@@ -639,18 +672,37 @@ const overdue = filteredInvoices.reduce(
     <main className="space-y-4 p-2 sm:space-y-5 sm:p-4">
       {!invoicesReady && <span role="status" className="sr-only">{t("loading")}</span>}
       <div aria-busy={!invoicesReady} className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-       {stats.map(({ label, value, note, danger, icon: Icon }) => {
+       {stats.map(({ label, value, note, danger, onClick, icon: Icon }) => {
   const red = invoicesReady && danger
   const muted = red ? "text-red-700 dark:text-red-300" : "text-muted-foreground"
 
   return (
-    <Card key={label} className={`py-2.5 sm:py-4 ${red ? "bg-red-50 ring-red-200 dark:bg-red-950/40 dark:ring-red-800" : ""}`}>
+    <Card
+      key={label}
+      {...(onClick && {
+        role: "button",
+        tabIndex: 0,
+        "aria-pressed": due === "overdue",
+        onClick,
+        onKeyDown: (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault()
+            onClick()
+          }
+        },
+      })}
+      className={`py-2.5 sm:py-4 ${onClick ? "cursor-pointer hover:shadow-md" : ""} ${red ? "bg-red-50 ring-red-200 dark:bg-red-950/40 dark:ring-red-800" : ""}`}>
       <CardContent className="flex items-center gap-1.5 px-2.5 sm:gap-3 sm:px-4">
-        {Icon && (
+        {/* {Icon && (
           <span className="icon-badge size-7 sm:size-10">
             <Icon aria-hidden="true" className="size-3.5 sm:size-5" />
           </span>
-        )}
+        )} */}
+        {Icon && (
+  <span className={`icon-badge size-7 sm:size-10 ${red ? "!bg-red-100 !text-red-700 dark:!bg-red-900 dark:!text-red-200" : ""}`}>
+    <Icon aria-hidden="true" className="size-3.5 sm:size-5" />
+  </span>
+)}
         <div className="min-w-0">
           <p className={`text-[10px] leading-3 font-medium sm:text-xs sm:leading-normal ${muted}`}>{label}</p>
           {invoicesReady ? (
@@ -669,7 +721,10 @@ const overdue = filteredInvoices.reduce(
       </div>
 
       <OrderHistoryFilters
-        filters={filters}
+        filters={{ ...filters, status: due }}
+        hideType
+        statusLabel="Invoice Status"
+        statusChoices={statusOptions}
         records={allInvoices}
         onChange={changeFilters}
         search={draftQuery}
@@ -776,7 +831,7 @@ const overdue = filteredInvoices.reduce(
                   totalPages={totalPages}
                   pageSize={pageSize}
                   query={searchText}
-                  basePath={`/invoices?${rangeParams}`}
+                  basePath={`/invoices?${rangeParams}${due === "all" ? "" : `&due=${due}`}`}
                 />
               </div>
             ) : (

@@ -1146,11 +1146,11 @@ function StatCard({ icon: Icon, value, label, active, onClick }) {
           <Icon aria-hidden="true" className="size-4" />
         </div>
         <div className="min-w-0">
-          <p className="break-words text-base font-bold leading-none tracking-normal sm:text-lg">
-            {value}
-          </p>
           <p className="mt-1 text-[10px] font-semibold leading-tight text-muted-foreground sm:text-[11px]">
             {label}
+          </p>
+           <p className="mt-2 break-words text-base font-bold leading-none tracking-normal sm:text-lg">
+            {value}
           </p>
         </div>
       </div>

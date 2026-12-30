@@ -4729,7 +4729,7 @@ import {
 import { ChatFileUpload, PostMessages, updateChatRead } from "../../redux/slices/postSlice"
 import { GetItems, GetMessageReaders, GetMessageslist, GetMessageunreadCount } from "../../redux/slices/getSlice"
 import ItemImage from "@/components/myorders/ItemImage"
-import { AlertTriangle, Package2 } from "lucide-react"
+import { AlertTriangle, Package2, UserRound } from "lucide-react"
 import { findCatalogProduct } from "@/lib/catalog-products"
 import { getCategoryPlaceholderImage } from "@/lib/category-placeholder-images"
 import { resolveItemImageUrl } from "@/lib/api/itemsApi"
@@ -5046,15 +5046,23 @@ function ItemIssueCard({ issue, attachments = [] }) {
       <div className="space-y-3 px-4 pt-3">
         <div className="flex items-start gap-3">
           <ItemIssueImage itemNumber={issue.itemNumber} name={issue.name} />
-          <div className="min-w-0 space-y-1 break-words text-sm">
-            <p className="font-bold">{issue.name} (Item {issue.itemNumber})</p>
-            <p>Brand: {issue.brand} | Pack size: {issue.packSize}</p>
-            <p>{issue.orderTags.join(" | ")}</p>
+          <div className="min-w-0 break-words">
+            <p className="text-sm font-bold leading-snug">{issue.name}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {[issue.brand, issue.packSize].filter(Boolean).join(" · ")}
+            </p>
+            {issue.itemNumber && <p className="text-xs text-muted-foreground">Item {issue.itemNumber}</p>}
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-1.5">
+          {issue.orderTags.map((tag) => (
+            <span key={tag} className="rounded-md bg-muted px-2 py-1 text-[11px] font-medium">{tag}</span>
+          ))}
+        </div>
+
         {(issue.review || photo) && (
-          <div className="flex items-start justify-between gap-3 rounded-lg bg-muted/60 p-3">
+          <div className="flex items-start justify-between gap-3 rounded-lg border-l-4 border-red-500 bg-muted/60 p-3">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wide">Review</p>
               {issue.review && (
@@ -5535,6 +5543,13 @@ export default function Messages({ fullscreen = false }) {
                       !previous ||
                       new Date(previous.createdAt).toDateString() !== new Date(item.createdAt).toDateString()
 
+                    // Same user + same role, one after another on the same day = one group
+                    const isFirstInGroup =
+                      isNewDay ||
+                      previous.senderId !== item.senderId ||
+                      previous.senderName !== item.senderName ||
+                      previous.senderRoleKey !== item.senderRoleKey
+
                     return (
                       <Fragment key={item.id}>
                         {isNewDay && (
@@ -5547,15 +5562,37 @@ export default function Messages({ fullscreen = false }) {
                           </div>
                         )}
 
+                        {item.type === "received" && isFirstInGroup && (
+                          <div className="mb-1 flex min-w-0 flex-wrap items-center gap-2 pl-10 sm:pl-[52px]">
+                            <span className="truncate text-sm font-semibold text-orange-600">
+                              {item.senderName || t("customer")}
+                            </span>
+                            {item.senderAccountStatus === "removed" ? (
+                              <Badge variant="destructive" className="text-[10px]">Removed</Badge>
+                            ) : item.senderAccountStatus === "inactive" ? (
+                              <Badge variant="outline" className="text-[10px] text-muted-foreground">Inactive</Badge>
+                            ) : item.senderRoleKey ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                                <UserRound aria-hidden="true" className="size-3" />
+                                {formatRole(item.senderRoleKey)}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
+
                         <div
-                          className={`flex min-w-0 gap-2 sm:gap-3 ${item.type === "sent" ? "justify-end" : "items-start"}`}
+                          className={`flex min-w-0 gap-2 sm:gap-3 ${item.type === "sent" ? "justify-end" : "items-start"} ${isFirstInGroup ? "" : "-mt-2 sm:-mt-3"}`}
                         >
                           {item.type === "received" && (
-                            <img
-                              src={item.senderAvatar || fallbackAvatar}
-                              alt={item.senderName || t("customer")}
-                              className="h-8 w-8 shrink-0 rounded-full object-cover sm:h-10 sm:w-10"
-                            />
+                            isFirstInGroup ? (
+                              <img
+                                src={item.senderAvatar || fallbackAvatar}
+                                alt={item.senderName || t("customer")}
+                                className="h-8 w-8 shrink-0 rounded-full object-cover sm:h-10 sm:w-10"
+                              />
+                            ) : (
+                              <div aria-hidden="true" className="w-8 shrink-0 sm:w-10" />
+                            )
                           )}
 
                           {item.type === "sent" && item.status === "sent" && (
@@ -5579,27 +5616,6 @@ export default function Messages({ fullscreen = false }) {
                                 : "rounded-2xl bg-muted px-3 py-2 sm:px-4"
                             }`}
                           >
-                            {item.type !== "sent" && (
-                              <div className={`mb-1 flex min-w-0 items-baseline gap-2 leading-5 justify-between ${issue ? "px-4 pt-2" : ""}`}>
-                                <span className="truncate text-sm font-semibold text-foreground">
-                                  {item.senderName || t("customer")}
-                                </span>
-                                {item.senderAccountStatus === "removed" ? (
-                                  <Badge variant="destructive" className="shrink-0 text-[10px]">
-                                    Removed
-                                  </Badge>
-                                ) : item.senderAccountStatus === "inactive" ? (
-                                  <Badge variant="outline" className="shrink-0 text-[10px] text-muted-foreground">
-                                    Inactive
-                                  </Badge>
-                                ) : item.senderRoleKey ? (
-                                  <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
-                                    ~ {formatRole(item.senderRoleKey)}
-                                  </span>
-                                ) : null}
-                              </div>
-                            )}
-
                             {!issue && item.text && (
                               <p className="whitespace-pre-line break-words text-sm leading-relaxed">{item.text}</p>
                             )}
@@ -5620,7 +5636,7 @@ export default function Messages({ fullscreen = false }) {
                               }`}
                             >
                               <span>
-                                {formatDate(item.createdAt)} - {formatTime(item.createdAt)}
+                                {issue ? formatTime(item.createdAt) : `${formatDate(item.createdAt)} - ${formatTime(item.createdAt)}`}
                               </span>
                               {item.type === "sent" && <MessageStatus status={item.status} />}
                             </div>

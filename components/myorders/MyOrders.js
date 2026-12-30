@@ -950,12 +950,16 @@ const SOP_STATUS = {
   6: "Shipped",
   7: "Ready to Post Invoice",
   8: "In Process",
-  9: "Complete",
+  9: "Completed",
 }
 
 // [value, label] pairs for the two dropdowns
 export const orderTypeOptions = [["all", "All Types"], ["app", "App"], ["others", "External"]]
-export const orderStatusOptions = [["all", "All Statuses"], ...Object.entries(SOP_STATUS)]
+// export const orderStatusOptions = [["all", "All Statuses"], ...Object.entries(SOP_STATUS)]
+export const orderStatusOptions = [
+  ["all", "All Statuses"],
+  ...["1", "8", "6", "9"].map((code) => [code, SOP_STATUS[code]]),
+]
 
 function toOrder({ orderNo, details: rawDetails }) {
   const details = rawDetails ?? {} // the API sends null for some orders
