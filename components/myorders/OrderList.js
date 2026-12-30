@@ -1255,6 +1255,10 @@ export default function OrderList({
   const [currentPage, setCurrentPage] = useSessionState(saveKey && `${saveKey}.page`, 1)
   const [pageSize, setPageSize] = useSessionState(saveKey && `${saveKey}.pageSize`, 5)
   const statusFilter = filters.status
+  // Past = completed App orders. "9" is the Complete status code.
+  // The tab is its own state, so switching it never changes Order Type or Order Status
+  const [period, setPeriod] = useSessionState(saveKey && `${saveKey}.period`, "upcoming")
+  const isPast = period === "past"
 
   if (previousSearch !== initialSearch) {
     setPreviousSearch(initialSearch)
@@ -1274,9 +1278,14 @@ export default function OrderList({
   // Instant client-side search across order number, status, and type.
   const searchedOrders = useMemo(() => {
     const query = searchText.trim().toLowerCase()
-    if (!query) return filteredOrders
+    // Past = Complete orders, Upcoming = the rest. A ?id= link shows its order on either tab.
+    const completeLabel = orderStatusOptions.find(([value]) => value === "9")?.[1]
+    const periodOrders = initialSearch && searchText === initialSearch
+      ? filteredOrders
+      : filteredOrders.filter((order) => (order.status === completeLabel) === isPast)
+    if (!query) return periodOrders
 
-    return filteredOrders.filter((order) => {
+    return periodOrders.filter((order) => {
       const orderNumber = String(order.orderNumber ?? "").toLowerCase()
       const orderId = String(order.id ?? "").toLowerCase()
       const apiOrderId = String(order.orderId ?? "").toLowerCase()
@@ -1299,7 +1308,7 @@ export default function OrderList({
         placedAt.includes(query)
       )
     })
-  }, [filteredOrders, searchText])
+  }, [filteredOrders, searchText, initialSearch, isPast])
 
   const totalItems = searchedOrders.length
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
@@ -1323,7 +1332,7 @@ export default function OrderList({
           value={orders.length}
           label={t("totalOrders")}
           active={statusFilter === "all"}
-          onClick={() => onStatusFilterChange("all")}
+          onClick={() => updateFilters({ ...filters, type: "all", status: "all" })}
         />
         <StatCard
           icon={Package}
@@ -1345,10 +1354,31 @@ export default function OrderList({
       {/* Main Order List Section */}
       <section className={cn("flex flex-col rounded-lg border bg-background p-3 shadow-sm sm:p-4", isLoading && "flex-1")}>
         <div className="space-y-3 border-b pb-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl">
-            <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-brand" />
-            {t("recentOrders")}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl">
+              <LuNotepadText aria-hidden="true" className="size-4 shrink-0 text-brand" />
+              {t("recentOrders")}
+            </h2>
+            <div role="group" aria-label="Order period" className="flex rounded-lg bg-muted p-1">
+              {[
+                { label: "Upcoming", value: "upcoming" },
+                { label: "Past", value: "past" },
+              ].map((tab) => (
+                <button
+                  key={tab.label}
+                  type="button"
+                  aria-pressed={period === tab.value}
+                  onClick={() => { setPeriod(tab.value); setCurrentPage(1) }}
+                  className={cn(
+                    "min-w-24 rounded-md px-4 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                    period === tab.value ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground hover:bg-background",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <OrderHistoryFilters
             filters={filters}
             records={orders}

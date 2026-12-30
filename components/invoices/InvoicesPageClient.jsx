@@ -554,15 +554,48 @@ useEffect(() => {
     { amount: 0, cases: 0, weight: 0 },
   )
 
+
+  const today = new Date()
+today.setHours(0, 0, 0, 0)
+
+// Overdue = InvoiceDate + Terms days is before today
+const overdue = filteredInvoices.reduce(
+  (sum, invoice) => {
+    const days = invoice.terms.match(/\d+/)?.[0] // "Net 21" -> 21
+    const date = parseHistoryDate(invoice.invoiceDate)
+    if (!days || !date || Number.isNaN(date.getTime()) || invoice.total <= 0) return sum
+
+    const dueDate = new Date(date)
+    dueDate.setHours(0, 0, 0, 0)
+    dueDate.setDate(dueDate.getDate() + Number(days))
+
+    return dueDate < today
+      ? { amount: sum.amount + invoice.total, count: sum.count + 1 }
+      : sum
+  },
+  { amount: 0, count: 0 },
+)
+
   const stats = [
-    { label: t("stats.totalInvoices"), value: filteredInvoices.length.toLocaleString(locale), icon: ReceiptText },
-    { label: t("stats.totalAmount"), value: money.format(totals.amount), icon: DollarSign },
-    { label: "Total Cases", value: totals.cases.toLocaleString(locale), icon: Package },
+    // { label: t("stats.totalInvoices"), value: filteredInvoices.length.toLocaleString(locale), icon: ReceiptText },
     {
+    label: "Outstanding",
+    value: money.format(totals.amount),
+    note: `${filteredInvoices.length.toLocaleString(locale)} ${filteredInvoices.length === 1 ? "invoice" : "invoices"}`,
+    icon: ReceiptText,
+  },
+{
+  label: "Overdue",
+  value: money.format(overdue.amount),
+  note: overdue.count > 0 ? `⚠ ${overdue.count} overdue` : "0 overdue",
+  danger: overdue.amount > 0,
+},  {
       label: "Total Weight",
       value: totals.weight.toLocaleString(locale, { maximumFractionDigits: 1 }),
       icon: Scale,
-    },
+  },
+  { label: "Total billed", value: money.format(totals.amount), icon: DollarSign },
+
   ]
 
   const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / pageSize))
@@ -606,23 +639,33 @@ useEffect(() => {
     <main className="space-y-4 p-2 sm:space-y-5 sm:p-4">
       {!invoicesReady && <span role="status" className="sr-only">{t("loading")}</span>}
       <div aria-busy={!invoicesReady} className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <Card key={label} className="py-2.5 sm:py-4">
-            <CardContent className="flex items-center gap-1.5 px-2.5 sm:gap-3 sm:px-4">
-              <span className="icon-badge size-7 sm:size-10">
-                <Icon aria-hidden="true" className="size-3.5 sm:size-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] leading-3 font-medium text-muted-foreground sm:text-xs sm:leading-normal">{label}</p>
-                {invoicesReady ? (
-                  <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold tabular-nums sm:mt-1 sm:text-xl">{value}</p>
-                ) : (
-                  <InvoiceValueSkeleton />
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+       {stats.map(({ label, value, note, danger, icon: Icon }) => {
+  const red = invoicesReady && danger
+  const muted = red ? "text-red-700 dark:text-red-300" : "text-muted-foreground"
+
+  return (
+    <Card key={label} className={`py-2.5 sm:py-4 ${red ? "bg-red-50 ring-red-200 dark:bg-red-950/40 dark:ring-red-800" : ""}`}>
+      <CardContent className="flex items-center gap-1.5 px-2.5 sm:gap-3 sm:px-4">
+        {Icon && (
+          <span className="icon-badge size-7 sm:size-10">
+            <Icon aria-hidden="true" className="size-3.5 sm:size-5" />
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className={`text-[10px] leading-3 font-medium sm:text-xs sm:leading-normal ${muted}`}>{label}</p>
+          {invoicesReady ? (
+            <>
+              <p className={`mt-0.5 whitespace-nowrap text-[11px] font-semibold tabular-nums sm:mt-1 sm:text-xl ${red ? muted : ""}`}>{value}</p>
+              {note && <p className={`text-[10px] sm:text-xs ${muted}`}>{note}</p>}
+            </>
+          ) : (
+            <InvoiceValueSkeleton />
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+})}
       </div>
 
       <OrderHistoryFilters
