@@ -121,9 +121,9 @@ export default function InvoiceSkeleton() {
         ))}
       </div>
       <div className="@container">
-        <div className="grid grid-cols-2 gap-3 @min-[36rem]:grid-cols-3 @min-[55rem]:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+        <div className="grid grid-cols-2 gap-3 @min-[36rem]:grid-cols-3 @min-[55rem]:grid-cols-[minmax(0,1fr)_repeat(3,10rem)]">
           {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="grid gap-1.5 first:col-span-full @min-[55rem]:first:col-span-1">
+            <div key={index} className="grid gap-1.5 first:col-span-full @min-[55rem]:first:col-span-1 @min-[55rem]:first:max-w-md">
               <Skeleton className="h-4 w-20 max-w-full" />
               <Skeleton className="h-9 w-full" />
             </div>

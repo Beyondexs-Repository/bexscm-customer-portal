@@ -212,9 +212,9 @@ export default function OrderHistoryFilters({
   return (
     <div className="@container">
       <div className={`grid grid-cols-2 items-end gap-3 ${hideType
-        ? "@min-[36rem]:grid-cols-3 @min-[55rem]:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]"
+        ? "@min-[36rem]:grid-cols-3 @min-[55rem]:grid-cols-[minmax(0,1fr)_repeat(3,10rem)]"
         : "@min-[36rem]:grid-cols-4 @min-[55rem]:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]"}`}>
-        <div className="col-span-full grid min-w-0 gap-1.5 @min-[55rem]:col-span-1">
+        <div className={`col-span-full grid min-w-0 gap-1.5 @min-[55rem]:col-span-1 ${hideType ? "@min-[55rem]:max-w-md" : ""}`}>
           <label htmlFor="history-search" className="flex items-center gap-1.5 text-xs font-semibold">
             <Search aria-hidden="true" className="size-3.5 text-muted-foreground" />
             {orders("search")}
