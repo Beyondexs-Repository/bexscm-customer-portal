@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { formatProductPrice } from "@/lib/catalog-products"
 
-export default function QuickOrderModal({ entries, children }) {
+export default function QuickOrderModal({ entries, canViewPrice = false, children }) {
   const t = useTranslations("quickOrderGuide")
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
@@ -30,11 +30,12 @@ export default function QuickOrderModal({ entries, children }) {
           entry.packSize,
           entry.brand,
           entry.unit,
-          entry.price,
-          entry.sku && formatProductPrice(entry.price, entry.unit),
+          // hidden prices must not be searchable either
+          canViewPrice && entry.price,
+          canViewPrice && entry.sku && formatProductPrice(entry.price, entry.unit),
           entry.guideName,
         ]
-          .filter((value) => value != null)
+          .filter((value) => value != null && value !== false)
           .join(" ")
           .toLowerCase()
 

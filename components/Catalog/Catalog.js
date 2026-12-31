@@ -1270,6 +1270,7 @@
 //   );
 // }
 
+
 "use client";
 import { useDispatch, useSelector } from "react-redux";
 import { GetItems } from "../../redux/slices/getSlice"; 
@@ -1295,9 +1296,11 @@ import {
   List,
   LayoutGrid,
   Plus,
+  BookOpen,
+  Info,
 } from "lucide-react";
 import { CatalogListView } from "./CatalogListView";
-import { CatalogCard } from "./CatalogCard";
+import { CatalogCard, useCanViewPrice } from "./CatalogCard";
 import { toast } from "sonner";
 
 import { fetchItemsApi, resolveItemImageUrl } from "@/lib/api/itemsApi";
@@ -1693,6 +1696,26 @@ function CatalogLayoutToggle({ layout, onChange }) {
   );
 }
 
+// Page title on the left, price notice on the right (hidden when prices are hidden)
+function CatalogHeading({ className }) {
+  const canViewPrice = useCanViewPrice();
+
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-2", className)}>
+      <h1 className="flex min-w-0 items-center gap-2 text-lg font-bold lg:text-xl">
+        <BookOpen aria-hidden="true" className="size-5 shrink-0 text-brand" />
+        Catalog
+      </h1>
+      {canViewPrice && (
+        <p className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200">
+          <Info aria-hidden="true" className="size-4 shrink-0" />
+          Prices are subject to change
+        </p>
+      )}
+    </div>
+  );
+}
+
 function CatalogFilterControls({
   searchQuery,
   categoryName,
@@ -1716,6 +1739,9 @@ function CatalogFilterControls({
   const isMobile = layout === "mobile";
   const t = useTranslations("catalog");
   const searchId = useId();
+  // No price sorting for roles that cannot see prices
+  const canViewPrice = useCanViewPrice();
+  const visibleSortOptions = canViewPrice ? sortOptions : sortOptions.filter((option) => !option.startsWith("Price"));
   const getAllLabel = (option) => (option === "All" ? t("all") : option);
   const getSortLabel = (option) => t(sortLabelKeys[option]);
 
@@ -1775,7 +1801,7 @@ function CatalogFilterControls({
           label={t("sortBy")}
           icon={ArrowDownWideNarrow}
           value={sortBy}
-          options={sortOptions}
+          options={visibleSortOptions}
           onChange={onSortChange}
           getOptionLabel={getSortLabel}
         />
@@ -2563,6 +2589,8 @@ const rawItems = useMemo(() => {
         <MobileDeliveryInfo />
       </div>
 
+      <CatalogHeading className="mb-2 shrink-0 md:hidden" />
+
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
         <div className="mb-2 flex shrink-0 items-center gap-2 md:hidden">
         <SheetTrigger asChild>
@@ -2618,6 +2646,7 @@ const rawItems = useMemo(() => {
       </Sheet>
 
       <section className="@container/catalog-filters mb-3 hidden min-w-0 shrink-0 rounded-lg border bg-background p-3 shadow-sm md:block lg:p-4">
+        <CatalogHeading className="mb-3" />
         <CatalogFilterControls
           productLayout={layout}
           onLayoutChange={handleLayoutChange}

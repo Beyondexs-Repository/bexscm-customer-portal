@@ -362,7 +362,7 @@
     "ordersDelivered": "Pedidos entregados",
     "upcomingOrders": "Pedidos próximos",
     "totalSpend": "Gasto total",
-    "recentOrders": "Mis pedidos",
+    "recentOrders": "pedidos",
     "filterHint": "Filtra por estado, tipo de pedido o dirección de orden.",
     "orderType": "Tipo de pedido",
     "allTypes": "Todos los tipos",

@@ -115,6 +115,13 @@ edituserLoading: false,
 edituserStatus: "idle",
 edituserError: null,
 
+//REPORTING_MANAGER_DROPDOWN
+reportMgrData: [],          // [{ role, label, managers: [{ userId, name }] }]
+reportMgrLoading: false,
+reportMgrStatus: "idle",
+reportMgrError: null,
+reportMgrRequestId: null,
+
 //GET_TERRITORY_LIST
 territoryData: [],
 territoryLoading: false,
@@ -968,6 +975,65 @@ export const Getuserslist = createAsyncThunk(
     }
   }
 )
+//REORTING_MANAGER_DROPDOWN_LIST
+// How many hierarchy levels each new-user role sends
+const REPORT_MGR_LEVELS = { T: 1, A: 2, S: 3, D: 4, E: 4 }
+const REPORT_MGR_KEYS = ["territoryIds", "areaIds", "locationIds", "departmentIds"]
+
+//REPORTING_MANAGER_DROPDOWN_LIST
+export const GetReportMgrlist = createAsyncThunk(
+  "EMPLOYEE/REPORTIN_MANAGER_GET",
+  // Usage: dispatch(GetReportMgrlist({ role: "A", territoryIds: [10], areaIds: [25] }))
+  async (args = {}, { rejectWithValue, signal }) => {
+    try {
+      const custnmbr = args.custnmbr || localStorage.getItem("custnmbr")
+      if (!custnmbr || custnmbr === "undefined") {
+        return rejectWithValue("Customer number missing. Please log in again.")
+      }
+
+      const levels = REPORT_MGR_LEVELS[args.role]
+      if (!levels) return []
+
+      // Only send the levels this role needs, so old selections are not sent.
+      // Several IDs are sent as repeated keys: areaIds=25&areaIds=26
+      const params = new URLSearchParams()
+      REPORT_MGR_KEYS.slice(0, levels).forEach((key) => {
+        ;[].concat(args[key] ?? [])
+          .filter((id) => id !== "" && id !== null && id !== undefined)
+          .forEach((id) => params.append(key, id))
+      })
+      params.append("roles", args.role)
+
+      const response = await axios.get(
+        `${process.env.NEXT_PUBLIC_NRL_API_URL}/users/reporting-managers/${encodeURIComponent(custnmbr)}`,
+        {
+          params,
+          signal,
+          headers: {
+            Accept: "application/json",
+            Authorization: `${process.env.NEXT_PUBLIC_AUTH_TOKEN}`,
+          },
+        },
+      )
+
+      const result = response.data
+      if (result?.success === false) {
+        return rejectWithValue(
+          result?.error || result?.Msg || result?.message || "Failed to fetch reporting managers.",
+        )
+      }
+
+      return result?.data?.groups ?? []
+    } catch (error) {
+      const data = error.response?.data
+      return rejectWithValue(
+        data?.error || data?.Msg || data?.message ||
+          (typeof data === "string" ? data : null) || error.message,
+      )
+    }
+  },
+)
+
 
 //TERRITORY_LIST
 export const GetTerritorylist = createAsyncThunk(
@@ -1803,6 +1869,14 @@ const getSlice = createSlice({
       state.orderGuideGroupsStatus = "idle"
     },
 
+clearReportMgrList: (state) => {
+  state.reportMgrRequestId = null
+  state.reportMgrData = []
+  state.reportMgrLoading = false
+  state.reportMgrStatus = "idle"
+  state.reportMgrError = null
+},
+
   clearAreaList: (state) => {
     state.areaRequestId = null
     state.areaData = []
@@ -2213,6 +2287,28 @@ const getSlice = createSlice({
   state.edituserData = null
 })
 
+.addCase(GetReportMgrlist.pending, (state, action) => {
+  state.reportMgrRequestId = action.meta.requestId
+  state.reportMgrStatus = "loading"
+  state.reportMgrLoading = true
+  state.reportMgrError = null
+  state.reportMgrData = []
+})
+.addCase(GetReportMgrlist.fulfilled, (state, action) => {
+  if (state.reportMgrRequestId !== action.meta.requestId) return // stale
+  state.reportMgrRequestId = null
+  state.reportMgrStatus = "succeeded"
+  state.reportMgrLoading = false
+  state.reportMgrData = action.payload
+})
+.addCase(GetReportMgrlist.rejected, (state, action) => {
+  if (state.reportMgrRequestId !== action.meta.requestId) return // stale
+  state.reportMgrRequestId = null
+  state.reportMgrStatus = "failed"
+  state.reportMgrLoading = false
+  state.reportMgrError = action.payload || action.error.message
+  state.reportMgrData = []
+})
 //GET_TERRITORY_LIST_GET
 .addCase(GetTerritorylist.pending, (state) => {
   state.territoryStatus = "loading"
@@ -2455,6 +2551,7 @@ export const {
   resetGetSlice,
   clearOrderGroupItems,
   clearOrderGuideGroups,
+  clearReportMgrList,
   clearAreaList,
   clearLocationList,
   clearDepartmentList,

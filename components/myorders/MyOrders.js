@@ -918,6 +918,7 @@ import { useSearchParams } from "next/navigation"
 
 import { normalizeOrderNumber } from "@/lib/reorder-draft"
 import { cn } from "@/lib/utils"
+import { can } from "@/lib/permissions"
 import { getCustomerNumber } from "@/lib/customer"
 import { GetBiOrderDetails, GetBiOrdersHeader, GetItems } from "../../redux/slices/getSlice"
 import { useSelectedStoreNo } from "@/hooks/useSelectedStoreNo"
@@ -954,10 +955,10 @@ const SOP_STATUS = {
 }
 
 // [value, label] pairs for the two dropdowns
-export const orderTypeOptions = [["all", "All Types"], ["app", "App"], ["others", "External"]]
+export const orderTypeOptions = [["all", "All"], ["app", "App"], ["others", "External"]]
 // export const orderStatusOptions = [["all", "All Statuses"], ...Object.entries(SOP_STATUS)]
 export const orderStatusOptions = [
-  ["all", "All Statuses"],
+  ["all", "All"],
   ...["1", "8", "6", "9"].map((code) => [code, SOP_STATUS[code]]),
 ]
 
@@ -1088,6 +1089,15 @@ export function useSessionState(key, initialValue) {
   }, [key, loadedKey, value])
 
   return [value, setValue, !key || loadedKey === key]
+}
+
+// false until the role is read, so prices never flash for employees
+export function useCanViewPrice() {
+  const [allowed, setAllowed] = useState(false)
+  useEffect(() => {
+    setAllowed(can(localStorage.getItem("roles"), "catalog.price"))
+  }, [])
+  return allowed
 }
 
 export default function MyOrders() {

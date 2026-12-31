@@ -63,6 +63,8 @@ export default function ReorderDialog({ order, savedDraft, canRemoveItems, onClo
   const [draft, setDraft] = useState(() => savedDraft ?? createDraft(order))
   const [isAdding, setIsAdding] = useState(false)
 
+  // the dialog only renders in the browser, so localStorage is available
+  const canViewPrice = can(window.localStorage.getItem("roles"), "catalog.price")
   const { items } = draft
   const orderNumber = normalizeOrderNumber(draft.orderNumber)
   const formatCurrency = (amount) => format.number(amount, { style: "currency", currency: "USD" })
@@ -254,7 +256,7 @@ export default function ReorderDialog({ order, savedDraft, canRemoveItems, onClo
                       </div>
                       <div className="absolute right-0 bottom-0 text-right text-sm leading-snug">
                         <p className="font-bold">{t("units", { count: item.quantity })}</p>
-                        <p>{formatCurrency(item.quantity * item.unitPrice)}</p>
+                        {canViewPrice && <p>{formatCurrency(item.quantity * item.unitPrice)}</p>}
                       </div>
                     </div>
                   </div>
@@ -270,10 +272,12 @@ export default function ReorderDialog({ order, savedDraft, canRemoveItems, onClo
               <span className="font-semibold">{t("totalUnits")}</span>
               <span className="font-bold">{totalUnits}</span>
             </div>
-            <div className="flex justify-between gap-3">
-              <span className="font-semibold">{t("orderTotal")}</span>
-              <span className="font-bold">{formatCurrency(totalPrice)}</span>
-            </div>
+            {canViewPrice && (
+              <div className="flex justify-between gap-3">
+                <span className="font-semibold">{t("orderTotal")}</span>
+                <span className="font-bold">{formatCurrency(totalPrice)}</span>
+              </div>
+            )}
           </div>
           <div className="flex justify-end gap-2 border-t py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isAdding}>Cancel</Button>

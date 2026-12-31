@@ -396,6 +396,7 @@ import WelcomeCard from "./WelcomeCard"
 import RecentInvoicesTable from "../overview/Recentinvoicestable"
 import RecommendedItems from "./RecommendedItems"
 import { cn } from "@/lib/utils"
+import { can } from "@/lib/permissions"
 import { GetOverviewlist } from "../../redux/slices/getSlice"
 import { useSelectedStoreNo } from "@/hooks/useSelectedStoreNo"
 
@@ -403,6 +404,7 @@ const quickActions = [
   {
     key: "invoices",
     href: "/invoices",
+    permission: "invoice.list",
     icon: ReceiptTextIcon,
   },
   {
@@ -413,6 +415,7 @@ const quickActions = [
   {
     key: "metrics",
     href: "/metrics",
+    permission: "metrics.view",
     icon: ChartNoAxesCombined,
   },
   {
@@ -424,13 +427,16 @@ const quickActions = [
 const quickActionClassName =
   "group flex min-w-0 items-center gap-2 rounded-xl border bg-card p-2.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3 sm:p-3"
 
-function QuickActions() {
+function QuickActions({ role }) {
   const t = useTranslations("quickActions")
+
+  // Cards without a permission key are shown to everyone
+  const actions = quickActions.filter((action) => !action.permission || can(role, action.permission))
 
   return (
     <section aria-label={t("ariaLabel")} className="@container min-w-0">
-      <div className="grid grid-cols-2 gap-2 @min-[64rem]:grid-cols-4">
-        {quickActions.map((action) => {
+      <div className={cn("grid grid-cols-2 gap-2", actions.length === 4 && "@min-[64rem]:grid-cols-4")}>
+        {actions.map((action) => {
           const Icon = action.icon
 
           const content = (
@@ -477,6 +483,12 @@ export default function Overview() {
   const dispatch = useDispatch()
 
   const [overviewReady, setOverviewReady] = useState(false)
+  // Read after mount: localStorage is not available during server rendering
+  const [role, setRole] = useState(null)
+  useEffect(() => {
+    setRole(localStorage.getItem("roles"))
+  }, [])
+  const showInvoices = can(role, "dashboard.recentInvoices")
 
   // TODO: replace "201" with the store selected in your header,
   // read from the same place your Invoices / My Orders pages get addressCode.
@@ -509,15 +521,17 @@ const addressCode = useSelectedStoreNo()
         className={cn("gap-3 sm:gap-4", overviewReady ? "grid" : "hidden")}
       >
         <WelcomeCard />
-        <QuickActions />
+        <QuickActions role={role} />
         {/* <RecommendedItems /> */}
         <div className="grid items-stretch gap-3 sm:gap-4 lg:grid-cols-3">
-          <div className="order-1 h-full min-h-0 min-w-0 lg:order-2 lg:col-span-1">
+          <div className={cn("order-1 h-full min-h-0 min-w-0 lg:order-2", showInvoices ? "lg:col-span-1" : "lg:col-span-3")}>
             <QuickOrderGuide />
           </div>
-          <div className="order-2 h-full min-h-0 min-w-0 lg:order-1 lg:col-span-2">
-            <RecentInvoicesTable />
-          </div>
+          {showInvoices && (
+            <div className="order-2 h-full min-h-0 min-w-0 lg:order-1 lg:col-span-2">
+              <RecentInvoicesTable />
+            </div>
+          )}
         </div>
       </main>
     </>

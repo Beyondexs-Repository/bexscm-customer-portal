@@ -1086,6 +1086,7 @@ import {
 import { useCart, useQuickOrders } from "@/app/context/app-context"
 import { useGuideProducts } from "@/hooks/useGuideProducts"
 import { formatProductPrice } from "@/lib/catalog-products"
+import { can } from "@/lib/permissions"
 import { requireCustomerNumber } from "@/lib/customer"
 import { GetoverviewquickorderGuideList, GetQuickOrderItems } from "../../redux/slices/getSlice"
 import { PostCart, PostCartcatelog, PutOrderGuideQuikorders, PutQuickOrderItems, QuickOrdeguidetocartPOST } from "../../redux/slices/postSlice"
@@ -1114,6 +1115,12 @@ export default function QuickOrderGuide() {
   const t = useTranslations("quickOrderGuide")
   const cartText = useTranslations("cart")
   const dispatch = useDispatch()
+
+  // false until the role is read, so the price never flashes for employees
+  const [canViewPrice, setCanViewPrice] = useState(false)
+  useEffect(() => {
+    setCanViewPrice(can(localStorage.getItem("roles"), "catalog.price"))
+  }, [])
 
   const { fetchCustomerCart, items: cartItems, incrementItem, decrementItem, setCartOpen, selectedCartGroupID, cartGroups } = useCart()
   const { setQuickOrders } = useQuickOrders()
@@ -1446,9 +1453,11 @@ export default function QuickOrderGuide() {
                               <span className="block truncate text-[11px] leading-4 text-muted-foreground" title={entry.sku + " | Pack Size: " + (entry.packSize || "—")}>
                                 {entry.sku} · Pack Size: {entry.packSize || "—"}
                               </span>
-                              <span className="mt-1.5 block truncate text-xs font-semibold">
-                                {formatProductPrice(entry.price, entry.unit)}
-                              </span>
+                              {canViewPrice && (
+                                <span className="mt-1.5 block truncate text-xs font-semibold">
+                                  {formatProductPrice(entry.price, entry.unit)}
+                                </span>
+                              )}
                             </>
                           ) : (
                             <span className="block truncate text-[11px] text-muted-foreground">
@@ -1588,7 +1597,7 @@ export default function QuickOrderGuide() {
           </div>
         </div>
 
-        <QuickOrderModal entries={entries}>{renderList}</QuickOrderModal>
+        <QuickOrderModal entries={entries} canViewPrice={canViewPrice}>{renderList}</QuickOrderModal>
       </div>
       {renderList(entries)}
     </section>

@@ -1493,6 +1493,7 @@ function formatDisplayDate(value) {
   useEffect(() => {
     setRole(localStorage.getItem("roles"))
   }, [])
+  const canViewPrice = can(role, "catalog.price")
 
   const handleOpenInvoice = async () => {
     if (!invoiceNumber || isOpeningInvoice) return
@@ -1622,7 +1623,7 @@ function formatDisplayDate(value) {
       </div>
 
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className={cn("grid gap-2 sm:gap-3", canViewPrice ? "grid-cols-3" : "grid-cols-2")}>
           <div className="min-w-0 rounded-lg bg-emerald-50 p-2 text-foreground dark:bg-emerald-800/5 dark:ring-1 dark:ring-emerald-900/80 sm:p-3">
             <span aria-hidden="true" className="icon-badge mb-2 size-7">
               <CalendarClock className="size-4" />
@@ -1649,17 +1650,19 @@ function formatDisplayDate(value) {
             </p>
           </div>
 
-          <div className="min-w-0 rounded-lg bg-emerald-50 p-2 text-foreground dark:bg-emerald-800/5 dark:ring-1 dark:ring-emerald-900/80 sm:p-3">
-            <span aria-hidden="true" className="icon-badge mb-2 size-7">
-              <CircleDollarSign className="size-4" />
-            </span>
-            <p className="text-[10px] text-muted-foreground dark:text-emerald-100/70 sm:text-[11px]">
-              {t("orderTotal")}
-            </p>
-            <p className="truncate text-sm font-bold leading-tight sm:text-lg">
-              {formatCurrency(order.total)}
-            </p>
-          </div>
+          {canViewPrice && (
+            <div className="min-w-0 rounded-lg bg-emerald-50 p-2 text-foreground dark:bg-emerald-800/5 dark:ring-1 dark:ring-emerald-900/80 sm:p-3">
+              <span aria-hidden="true" className="icon-badge mb-2 size-7">
+                <CircleDollarSign className="size-4" />
+              </span>
+              <p className="text-[10px] text-muted-foreground dark:text-emerald-100/70 sm:text-[11px]">
+                {t("orderTotal")}
+              </p>
+              <p className="truncate text-sm font-bold leading-tight sm:text-lg">
+                {formatCurrency(order.total)}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Customer Details Card */}
@@ -1761,7 +1764,7 @@ function formatDisplayDate(value) {
 
                 <div className="max-w-20 shrink-0 text-right sm:max-w-none">
                   <p className="text-xs font-bold leading-snug">{t("units", { count: item.quantity })}</p>
-                  <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>
+                  {canViewPrice && <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>}
                 </div>
               </div>
             )
@@ -1797,7 +1800,7 @@ function formatDisplayDate(value) {
 
                 <div className="max-w-20 shrink-0 text-right sm:max-w-none">
                   <p className="text-xs font-bold leading-snug">{t("units", { count: item.quantity })}</p>
-                  <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>
+                  {canViewPrice && <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>}
                   {feedback?.rating === "up" && (
                     <span role="img" aria-label="Liked" className="mt-2 ml-auto grid size-7 place-items-center rounded-full bg-green-600 text-white">
                       <ThumbsUp aria-hidden="true" className="size-4" />
@@ -1871,7 +1874,7 @@ function formatDisplayDate(value) {
 
               <div className="max-w-20 shrink-0 text-right sm:max-w-none">
                 <p className="text-xs font-bold leading-snug">{t("units", { count: item.quantity })}</p>
-                <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>
+                {canViewPrice && <p className="mt-1 text-xs leading-snug">{formatCurrency(item.price)}</p>}
               </div>
             </div>
           ))} */}
@@ -1883,10 +1886,12 @@ function formatDisplayDate(value) {
             <span className="font-bold">{totalItems}</span>
           </div>
 
-          <div className="flex justify-between gap-3">
-            <span className="font-semibold">{t("orderTotal")}</span>
-            <span className="font-bold">{formatCurrency(order.total)}</span>
-          </div>
+          {canViewPrice && (
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold">{t("orderTotal")}</span>
+              <span className="font-bold">{formatCurrency(order.total)}</span>
+            </div>
+          )}
         </div>
       </div>
 

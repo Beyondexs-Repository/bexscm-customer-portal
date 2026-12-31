@@ -1083,7 +1083,7 @@
 // Cjanged by Radhika at 21-12-2026 --4 o clk
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import {
   CalendarClock,
@@ -1104,7 +1104,7 @@ import { LoadingState } from "@/components/ui/loading-state"
 import PaginationCustom from "@/components/ui/pagination-custom"
 import { cn, formatDeliveryDate } from "@/lib/utils"
 
-import { formatCurrency, statusStyles, orderTypeOptions, orderStatusOptions, useSessionState } from "./MyOrders"
+import { formatCurrency, statusStyles, orderTypeOptions, orderStatusOptions, useSessionState, useCanViewPrice } from "./MyOrders"
 import { isDeliveredOrder, isUpcomingOrder, orderType } from "@/lib/order-history-filters"
 import { normalizeOrderNumber } from "@/lib/reorder-draft"
 
@@ -1160,13 +1160,17 @@ function StatCard({ icon: Icon, value, label, active, onClick }) {
 
 export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showChevron = true }) {
   const t = useTranslations("myOrders")
+  const canViewPrice = useCanViewPrice()
   return (
     <button
       type="button"
       disabled={!canViewOrderDetails}
       onClick={() => onSelect(order.id)}
       className={cn(
-        "grid w-full grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border bg-card p-3 text-left shadow-sm transition-colors enabled:hover:bg-muted/50 disabled:cursor-default sm:p-4 md:grid-cols-[minmax(0,2fr)_minmax(7rem,1.2fr)_minmax(4rem,0.8fr)_minmax(6rem,1fr)_minmax(5rem,0.8fr)_auto] md:items-center md:gap-4 lg:gap-6",
+        "grid w-full grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border bg-card p-3 text-left shadow-sm transition-colors enabled:hover:bg-muted/50 disabled:cursor-default sm:p-4 md:items-center md:gap-4 lg:gap-6",
+        canViewPrice
+          ? "md:grid-cols-[minmax(0,2fr)_minmax(7rem,1.2fr)_minmax(4rem,0.8fr)_minmax(6rem,1fr)_minmax(5rem,0.8fr)_auto]"
+          : "md:grid-cols-[minmax(0,2fr)_minmax(7rem,1.2fr)_minmax(4rem,0.8fr)_minmax(6rem,1fr)_auto]",
         selected && "border-primary",
       )}
     >
@@ -1193,7 +1197,7 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
           )}
         </p>
 
-        <div className="mt-3 grid grid-cols-3 gap-2 md:hidden">
+        <div className={cn("mt-3 grid gap-2 md:hidden", canViewPrice ? "grid-cols-3" : "grid-cols-2")}>
           <div>
             <p className="text-[11px] text-muted-foreground">Cases</p>
             <p className="text-xs font-bold leading-snug">{order.totalCases}</p>
@@ -1204,10 +1208,12 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
             <p className="text-xs font-bold leading-snug">{order.weight ?? 0}</p>
           </div>
 
-          <div>
-            <p className="text-[11px] text-muted-foreground">{t("total")}</p>
-            <p className="text-xs font-bold leading-snug">{formatCurrency(order.total)}</p>
-          </div>
+          {canViewPrice && (
+            <div>
+              <p className="text-[11px] text-muted-foreground">{t("total")}</p>
+              <p className="text-xs font-bold leading-snug">{formatCurrency(order.total)}</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1223,10 +1229,12 @@ export function OrderRow({ order, selected, onSelect, canViewOrderDetails, showC
         <p className="text-[11px] text-muted-foreground">Cases</p>
         <p className="break-words text-xs font-bold leading-snug">{order.totalCases}</p>
       </div>
-      <div className="hidden pr-2 text-right md:block">
-        <p className="text-[11px] text-muted-foreground">{t("total")}</p>
-        <p className="whitespace-nowrap text-xs font-bold">{formatCurrency(order.total)}</p>
-      </div>
+      {canViewPrice && (
+        <div className="hidden pr-2 text-right md:block">
+          <p className="text-[11px] text-muted-foreground">{t("total")}</p>
+          <p className="whitespace-nowrap text-xs font-bold">{formatCurrency(order.total)}</p>
+        </div>
+      )}
 {showChevron && (
       <ChevronRight className="mt-1 size-4 text-muted-foreground md:mt-0" />
       )}
@@ -1248,6 +1256,7 @@ export default function OrderList({
   storageKey,
 }) {
   const t = useTranslations("myOrders")
+  const canViewPrice = useCanViewPrice()
   // A ?id= link takes priority over the saved search and page
   const saveKey = initialSearch ? null : storageKey
   const [searchText, setSearchText] = useSessionState(saveKey && `${saveKey}.search`, initialSearch)
@@ -1259,6 +1268,15 @@ export default function OrderList({
   // The tab is its own state, so switching it never changes Order Type or Order Status
   const [period, setPeriod] = useSessionState(saveKey && `${saveKey}.period`, "upcoming")
   const isPast = period === "past"
+  // Past tab: All + Completed. Upcoming tab: every status except Completed.
+  const statusChoices = orderStatusOptions.filter(([value]) => value === "all" || (value === "9") === isPast)
+
+  // If the selected status is not in this tab's list, go back to All
+  useEffect(() => {
+    if (statusChoices.some(([value]) => value === statusFilter)) return
+    setCurrentPage(1)
+    onFiltersChange({ ...filters, status: "all" })
+  }, [isPast, statusFilter])
 
   if (previousSearch !== initialSearch) {
     setPreviousSearch(initialSearch)
@@ -1326,7 +1344,7 @@ export default function OrderList({
   return (
     <div className={cn("flex flex-col gap-4 pb-2 xl:pb-0", isLoading && "flex-1")}>
       {/* Dashboard Count Stat Cards - Based on order list */}
-      <section className="grid shrink-0 grid-cols-2 gap-3 min-[1420px]:grid-cols-4">
+      <section className={cn("grid shrink-0 grid-cols-2 gap-3", canViewPrice ? "min-[1420px]:grid-cols-4" : "min-[1420px]:grid-cols-3")}>
         <StatCard
           icon={Truck}
           value={orders.length}
@@ -1344,11 +1362,13 @@ export default function OrderList({
           value={orders.reduce((sum, order) => sum + (order.weight || 0), 0)}
           label="Total Weight"
         />
-        <StatCard
-          icon={CircleDollarSign}
-          value={formatCurrency(totalThisMonth)}
-          label={t("totalSpend")}
-        />
+        {canViewPrice && (
+          <StatCard
+            icon={CircleDollarSign}
+            value={formatCurrency(totalThisMonth)}
+            label={t("totalSpend")}
+          />
+        )}
       </section>
 
       {/* Main Order List Section */}
@@ -1383,7 +1403,7 @@ export default function OrderList({
             filters={filters}
             records={orders}
             typeOptions={orderTypeOptions}
-            statusChoices={orderStatusOptions}
+            statusChoices={statusChoices}
             onChange={updateFilters}
             search={searchText}
             onSearch={(value) => { setSearchText(value); setCurrentPage(1) }}

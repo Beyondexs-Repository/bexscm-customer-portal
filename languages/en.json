@@ -396,7 +396,7 @@
     "ordersDelivered": "Orders Delivered",
     "upcomingOrders": "Upcoming Orders",
     "totalSpend": "Total Spend",
-    "recentOrders": "My Orders",
+    "recentOrders": "Orders",
     "filterHint": "Filter by status, order type, or sort direction.",
     "orderType": "Order Type",
     "allTypes": "All Types",
@@ -621,7 +621,7 @@
       "description": "Explore all products"
     },
     "aiUpload": {
-      "title": "import",
+      "title": "Import",
       "description": "Import items into your cart"
     },
     "chat": {

@@ -145,7 +145,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { OrderGuidePickerDialog } from "./OrderGuidePickerDialog";
-import { ProductImage } from "./CatalogCard";
+import { ProductImage, useCanViewPrice } from "./CatalogCard";
 import { QuantityInput } from "../Catalog/Quantityinput";
 import { ProductDetailsLink } from "./ProductDetailsLink";
 import { QuickOrderButton } from "./QuickOrderButton";
@@ -160,6 +160,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
   onQuantitySet, onAddToCart, reorderMode, targetGroup, onDirectAdd, isDirectAdding,
   isInQuickOrder, onQuickOrder }) {
   const t = useTranslations("catalog");
+  const canViewPrice = useCanViewPrice();
   const isTargetMode = Boolean(targetGroup && onDirectAdd);
   const { quickOrders, addProductToQuickOrder, removeProductFromQuickOrder } = useQuickOrders();
   const [guideProduct, setGuideProduct] = useState(null); // product shown in the order guide dialog
@@ -183,9 +184,11 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
               <th scope="col" className="px-3 py-3 font-medium">
                 Pack Size
               </th>
-              <th scope="col" className="px-3 py-3 font-medium">
-                Price
-              </th>
+              {canViewPrice && (
+                <th scope="col" className="px-3 py-3 font-medium">
+                  Price
+                </th>
+              )}
               <th scope="col" className="w-56 px-3 py-3 font-medium">
                 Quantity &amp; Order
               </th>
@@ -226,7 +229,7 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                               {product.name}
                             </ProductDetailsLink>
                           </div>
-                          <p className="shrink-0 whitespace-nowrap text-sm font-bold lg:hidden">${product.price.toFixed(2)}</p>
+                          {canViewPrice && <p className="shrink-0 whitespace-nowrap text-sm font-bold lg:hidden">${product.price.toFixed(2)}</p>}
                         </div>
                         <span className="mt-1 inline-block rounded bg-secondary px-1.5 text-[10px] text-secondary-foreground lg:hidden">{product.category}</span>
                         <p className="mt-1 text-[11px] text-muted-foreground lg:text-xs">
@@ -275,9 +278,11 @@ export function CatalogListView({ products, selectedIds, onSelect, getCartState,
                   <td className="hidden whitespace-nowrap px-3 py-3 text-muted-foreground lg:table-cell">
                     {t("packSize", { unit: product.packSize  })}
                   </td>
-                  <td className="hidden px-3 py-3 font-semibold lg:table-cell">
-                    ${product.price.toFixed(2)}
-                  </td>
+                  {canViewPrice && (
+                    <td className="hidden px-3 py-3 font-semibold lg:table-cell">
+                      ${product.price.toFixed(2)}
+                    </td>
+                  )}
                   <td className="col-start-2 min-w-0 pt-2 lg:px-3 lg:py-3">
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-2 lg:flex">
                       <div className="grid h-8 min-w-0 grid-cols-3 overflow-hidden rounded-md border bg-background text-foreground lg:w-20 lg:shrink-0">

@@ -23,6 +23,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { cn } from "@/lib/utils";
 import { QuantityInput } from "@/components/Catalog/Quantityinput";
 import ProductImage from "@/components/product-image";
+import { useCanViewPrice } from "@/components/Catalog/CatalogCard";
 
 const orderButtonClassName =
   "h-11 gap-1 rounded-full px-2 py-0 text-[13px] font-bold leading-tight md:h-10 md:px-1 md:text-[10px] md:@min-[400px]:px-2 md:@min-[400px]:text-xs md:@min-[480px]:text-sm";
@@ -79,7 +80,7 @@ function ProductGallery({ product }) {
 
 export function ProductDetails({ productId, backHref }) {
   const t = useTranslations("catalog");
-
+  const canViewPrice = useCanViewPrice();
 
   const {
     items: cartItems,
@@ -264,9 +265,11 @@ if (!product) {
           </p>
 
           <div className="mt-4 border-b pb-4">
-            <p className="text-3xl font-bold">
-              {formatPrice(product.price, product.unit)}
-            </p>
+            {canViewPrice && (
+              <p className="text-3xl font-bold">
+                {formatPrice(product.price, product.unit)}
+              </p>
+            )}
             <p className="mt-2 text-sm font-semibold text-green-600">
               {t("inStock")}
             </p>

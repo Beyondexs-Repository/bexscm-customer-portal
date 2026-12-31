@@ -178,7 +178,7 @@
 //old by 08-12-2026
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Loader2, Package2, Plus, ShoppingCart, Star } from "lucide-react";
 import { useQuickOrders } from "@/app/context/app-context";
@@ -191,6 +191,16 @@ import { OrderGuidePickerDialog } from "./OrderGuidePickerDialog";
 import { isProductInGroup, isProductInOrderGuide } from "@/lib/order-guide-membership";
 import { ProductDetailsLink } from "./ProductDetailsLink";
 import { QuickOrderButton } from "./QuickOrderButton";
+import { can } from "@/lib/permissions";
+
+// false until the role is read, so the price never flashes for employees
+export function useCanViewPrice() {
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    setAllowed(can(localStorage.getItem("roles"), "catalog.price"));
+  }, []);
+  return allowed;
+}
 
 function preventTooltipForVisibleName(event) {
   const { clientWidth, scrollWidth } = event.currentTarget;
@@ -217,6 +227,7 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
   onQuantityChange, onQuantitySet, onAddToCart, targetGroup, onDirectAdd, isDirectAdding,
   reorderMode, isInReorder, isInQuickOrder, onQuickOrder }) {
   const t = useTranslations("catalog");
+  const canViewPrice = useCanViewPrice();
   const isTargetMode = Boolean(targetGroup && onDirectAdd);
   const actionLabel = isInReorder ? "addedShort" : reorderMode ? "addToReorder" : isInCart ? "addedToCart" : "addToCart";
   const { quickOrders, addProductToQuickOrder, removeProductFromQuickOrder } = useQuickOrders();
@@ -298,9 +309,11 @@ export function CatalogCard({ product, selected, onSelect, quantity, isInCart, i
           </div>
         </div>
 
-        <p className="text-sm font-bold lg:text-base">
-          {`$${Number(product.price).toFixed(2)} `}
-        </p>
+        {canViewPrice && (
+          <p className="text-sm font-bold lg:text-base">
+            {`$${Number(product.price).toFixed(2)} `}
+          </p>
+        )}
 {/* 
         <div className="grid gap-1.5 grid-cols-[3.8rem_1fr] lg:grid-cols-[4.25rem_1fr]">
           <div className="grid h-8 grid-cols-3 overflow-hidden rounded-md border bg-background">

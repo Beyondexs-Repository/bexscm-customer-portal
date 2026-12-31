@@ -12973,14 +12973,16 @@ const [isSavingEssential, setIsSavingEssential] = useState(false);
             </>
           )}
 
-          <p
-            className={cn(
-              "pt-2 text-[0.95rem] font-bold lg:text-base",
-              listLayout && "text-sm lg:text-sm",
-            )}
-          >
-            {formatProductPrice(product.price, product.unit)}
-          </p>
+          {can(role, "catalog.price") && (
+            <p
+              className={cn(
+                "pt-2 text-[0.95rem] font-bold lg:text-base",
+                listLayout && "text-sm lg:text-sm",
+              )}
+            >
+              {formatProductPrice(product.price, product.unit)}
+            </p>
+          )}
         </div>
 
         {canPlaceOrder && (
@@ -14414,6 +14416,12 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
             </h1>
 
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {can(role, "catalog.price") && (
+                <p className="mr-4 flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200">
+                  <Info aria-hidden="true" className="size-4 shrink-0" />
+                  Prices are subject to change
+                </p>
+              )}
               {canAddProducts && selectedCount > 0 && (
                 <Button size="sm" className="h-9 grow sm:h-8 sm:grow-0" disabled={isUpdatingQuickOrder} onClick={addSelectedToQuickOrder}>
                   {isUpdatingQuickOrder ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
@@ -14687,7 +14695,7 @@ const isSameGuide = Number(targetOrderId) === Number(selectedOrder?.id);
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{activeProduct.name}</p>
-                      <p className="text-sm text-muted-foreground">{formatProductPrice(activeProduct.price, activeProduct.unit)}</p>
+                      {can(role, "catalog.price") && <p className="text-sm text-muted-foreground">{formatProductPrice(activeProduct.price, activeProduct.unit)}</p>}
                     </div>
                   </div>
                 ) : null}
